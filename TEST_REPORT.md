@@ -1,3 +1,23 @@
+# Viewbreak 4.0.0 overnight QA
+
+Linux Godot 4.7.2, Compatibility renderer for visual checks. Source and both exported game packs are tested separately. No native Android/Windows launch claim.
+
+| Lane | v4 result |
+| --- | --- |
+| Smoke | 69 assertions including the new difficulty selector, startup and core play. |
+| Difficulty and telemetry | 396 desktop + 396 synthetic touch assertions across three difficulty modes and four sectors, including real projectile hits, misses and spawn pressure. |
+| Debrief | 35 checks each in three input layouts; direct return to sector selection verified. |
+| Disk scores | 77 on desktop + 77 in wide synthetic touch; score namespaces stay distinct, lower scores do not replace bests, malformed values are ignored without a runtime error. |
+| Rendered picker burst | Actual Linux llvmpipe: five rounds and 140 rapid selections; no growth during the fixture (23,855,291 texture bytes and 127 nodes per sample) and no shutdown leak report. Baseline had 112 shutdown texture messages across the same four-cycle comparison; spaced inputs did not reproduce growth. |
+| Arena scenery | Four independent 1,200-tick animation samples, 112 navigation paths and unchanged static collider signatures. Arena captures are Linux simulated touch. |
+| Sustained load | 1,697 checks across eight forced scenes, 128 live bots, 1,024 cumulative, 64 swaps. This does not represent ordinary gameplay or native-device FPS. |
+
+See [checksums](docs/BUILD-SHA256SUMS.txt) and [overnight log](OVERNIGHT_LOG.md).
+
+---
+
+## Previous checkpoints
+
 # Viewbreak 3.0.0 overnight QA
 
 Godot 4.7.2 on Linux. The same project opened normally and passed the actual `--smoke-test` entry point. An independent reviewer ran the integrated source separately.
@@ -67,3 +87,12 @@ Linux llvmpipe same-frame picker-spam fixture retained 9,786,672 bytes of
 texture memory across 14 preview rebuilds in the unchanged baseline; v3 emitted
 the same 28 shader-side texture messages on exit. Six spaced-input rounds were
 stable for both. No native GPU claim. Fix is queued for the next cycle.
+
+### Exact 4.0.0 exports
+
+The ARM64 APK (40000) and standalone Windows EXE use the same frozen game
+source. Both game packs passed 69 smoke assertions, format-independent score
+round-trips, modes, results, HUD, view-switch and prior camera/relay/navigation
+lanes in Linux Godot. Development APK signing/alignment and Windows PE/PCK were
+verified. The prior launcher-themed compatibility warning does not indicate a
+native install test. Native operating system launch and performance remain open.

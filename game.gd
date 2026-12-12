@@ -44,6 +44,11 @@ const ENEMY_HITS := {
 }
 const STORY_FILE := "res://assets/viewbreak/dispatch_story.json"
 const ROUTE_TARGETS := [500, 1200, 2400]
+const RUN_PROFILES := [
+	{"label": "Standard", "records": "scores", "damage": 1.0, "interval": 1.0, "crowd": 0},
+	{"label": "Scout", "records": "scores_scout", "damage": 0.72, "interval": 1.35, "crowd": -2},
+	{"label": "Surge", "records": "scores_surge", "damage": 1.25, "interval": 0.79, "crowd": 2},
+]
 const RELAY_ROUTES := [
 	[Vector3(0, 0, 12.0), Vector3(1.5, 0, -5.0), Vector3(-2, 0, -19.0)],
 	[Vector3(1.5, 0, 12.0), Vector3(-3, 0, 2.5), Vector3(0, 0, -14.0)],
@@ -149,6 +154,28 @@ var chain_left := 0.0
 var rank_index := 0
 var best_score := 0
 var previous_run_best := 0
+var run_difficulty := 0
+var run_shots := 0
+var run_hits := 0
+var run_kills := 0
+var run_switches := 0
+
+func set_run_difficulty(index: int) -> void:
+	if state == "menu":
+		run_difficulty = clampi(index, 0, RUN_PROFILES.size() - 1)
+
+func _difficulty_label() -> String:
+	return str(RUN_PROFILES[run_difficulty].label)
+
+func sector_best_score(index: int, difficulty: int = -1) -> int:
+	if index < 0 or index >= MAPS.size():
+		return 0
+	var profile: Dictionary = RUN_PROFILES[run_difficulty if difficulty < 0 else clampi(difficulty, 0, RUN_PROFILES.size() - 1)]
+	var value: Variant = record.get_value(str(profile.records), str(MAPS[index].id), 0)
+	return maxi(0, int(value)) if value is int else 0
+
+func _enemy_attack_damage() -> int:
+	return maxi(1, roundi(float(active_map.damage) * float(RUN_PROFILES[run_difficulty].damage)))
 var aim_lock := false
 var heat_level := 1
 var hit_feedback := 0.0
@@ -293,6 +320,10 @@ func start() -> void:
 	player.add_child(shield)
 	health = 100
 	score = 0
+	run_shots = 0
+	run_hits = 0
+	run_kills = 0
+	run_switches = 0
 	chain = 0
 	chain_left = 0
 	rank_index = 0
@@ -305,11 +336,11 @@ func start() -> void:
 	interceptor_name = str(INTERCEPTORS[map_index].name)
 	interceptor_wait = 0.0
 	relay_beacon.position = relay_position() + Vector3.UP * 0.11
-	best_score = int(record.get_value("scores", str(active_map.id), 0))
+	best_score = sector_best_score(map_index)
 	previous_run_best = best_score
 	_clear_touch()
 	elapsed = 0
-	spawn_timer = 2.8
+	spawn_timer = 2.8 * float(RUN_PROFILES[run_difficulty].interval)
 	fire_timer = 0
 	dash_timer = 0
 	dash_left = 0
@@ -326,7 +357,7 @@ func start() -> void:
 	shoulder.fov = scope_fov
 	overhead.position = player.position + Vector3.UP * 32.0
 	state = "play"
-	_set_scope(false)
+	_set_scope(false, false)
 	transition = 0.0
 	motion_lock = true
 	lock_origin = get_viewport().get_mouse_position()
@@ -348,7 +379,7 @@ func start() -> void:
 func pause_game() -> void:
 	if state != "play":
 		return
-	_set_scope(false)
+	_set_scope(false, false)
 	state = "pause"
 	ui.show_page("pause")
 
@@ -358,10 +389,10 @@ func resume_game() -> void:
 	lock_origin = get_viewport().get_mouse_position()
 	ui.show_page("play")
 
-func main_menu() -> void:
-	_set_scope(false)
+func main_menu(target_page: String = "menu") -> void:
+	_set_scope(false, false)
 	state = "menu"
-	ui.show_page("menu")
+	ui.show_page("maps" if target_page == "maps" else "menu")
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(ui):
@@ -543,7 +574,7 @@ func _shoulder_avatar_covers_aim() -> bool:
 	var guard := get_viewport().get_visible_rect().size.y * (24.0 / 720.0)
 	return Rect2(minimum, maximum - minimum).grow(guard).has_point(aim_screen)
 
-func _set_scope(enabled: bool) -> void:
+func _set_scope(enabled: bool, deliberate := true) -> void:
 	if not is_instance_valid(player):
 		return
 	_clear_touch()
@@ -567,6 +598,8 @@ func _set_scope(enabled: bool) -> void:
 			lock_origin = get_viewport().get_mouse_position()
 		motion_lock = true
 	if scoped != enabled:
+		if deliberate and state == "play":
+			run_switches += 1
 		transition = SCOPE_SWITCH_TIME
 		if enabled and grace_cooldown <= 0:
 			grace_left = SCOPE_GRACE
@@ -637,9 +670,10 @@ func _physics_process(delta: float) -> void:
 		aim_lock = false
 	_pose_viewmodel()
 	spawn_timer -= delta
-	if spawn_timer <= 0 and relay_stage < 3 and bots.size() < (6 + heat_level):
+	var profile: Dictionary = RUN_PROFILES[run_difficulty]
+	if spawn_timer <= 0 and relay_stage < 3 and bots.size() < (6 + heat_level + int(profile.crowd)):
 		_spawn_bot()
-		spawn_timer = maxf(1.8, 5.5 - float(heat_level - 1) * 0.78) * active_map.spawn_scale
+		spawn_timer = maxf(1.8, 5.5 - float(heat_level - 1) * 0.78) * active_map.spawn_scale * float(profile.interval)
 	_update_bots(delta)
 	_update_bolts(delta)
 	if state != "play":
@@ -778,8 +812,9 @@ func _ability() -> void:
 		_burst(player.position + Vector3.UP * 0.3, CYAN, 8)
 
 func _fire() -> void:
-	if fire_timer > 0:
+	if state != "play" or fire_timer > 0:
 		return
+	run_shots += 1
 	fire_timer = FIRE_RECOVERY
 	var direction := -Basis.from_euler(Vector3(pitch, yaw, 0)).z
 	var origin := player.position + Vector3.UP * 1.54
@@ -984,7 +1019,7 @@ func _update_bots(delta: float) -> void:
 					_bolt(eye, (player.position + Vector3.UP * 1.08 - eye).normalized(), false)
 				else:
 					_burst(player.position + Vector3.UP * 0.9, active_map.accent, 5)
-					_damage(active_map.damage)
+					_damage(_enemy_attack_damage())
 					if state != "play":
 						return
 		Models.animate(bot.model, "walk" if moving else "idle", elapsed, 0.7, delta)
@@ -1001,7 +1036,7 @@ func _update_bolts(delta: float) -> void:
 			if bolt.friendly and hit.collider is Area3D:
 				_hit_bot(hit.collider.get_parent())
 			elif hit.collider == player and state == "play":
-				_damage(active_map.damage)
+				_damage(_enemy_attack_damage())
 		if bolt.life <= 0 or not hit.is_empty():
 			node.queue_free()
 			bolts.remove_at(i)
@@ -1016,15 +1051,17 @@ func _hit_bot(body: Object) -> void:
 		if bot.body != body:
 			continue
 		bot.hp -= 1
+		run_hits += 1
 		if bot.boss:
 			interceptor_hp = maxi(0, bot.hp)
 		hit_feedback = 0.14
 		if bot.hp <= 0:
+			run_kills += 1
 			chain += 1
 			chain_left = 5.5
 			score += (1600 if bot.boss else 100) + mini(chain - 1, 4) * 25
 			best_score = maxi(best_score, score)
-			if rank_index < ROUTE_TARGETS.size() and score >= ROUTE_TARGETS[rank_index]:
+			if run_difficulty == 0 and rank_index < ROUTE_TARGETS.size() and score >= ROUTE_TARGETS[rank_index]:
 				while rank_index < ROUTE_TARGETS.size() and score >= ROUTE_TARGETS[rank_index]:
 					rank_index += 1
 				_notice(["BRONZE SIGNAL", "SILVER SIGNAL", "GOLD SIGNAL"][rank_index - 1], 2.4)
@@ -1035,7 +1072,7 @@ func _hit_bot(body: Object) -> void:
 			bots.remove_at(i)
 			if bot.boss:
 				_save_run_record()
-				_set_scope(false)
+				_set_scope(false, false)
 				state = "victory"
 				ui.show_page("victory")
 		return
@@ -1045,7 +1082,7 @@ func _enemy_tint() -> Color:
 
 func _save_run_record() -> void:
 	if best_score > previous_run_best and not simulate:
-		record.set_value("scores", str(active_map.id), best_score)
+		record.set_value(str(RUN_PROFILES[run_difficulty].records), str(active_map.id), best_score)
 		record.save(RECORD_PATH)
 
 func _damage(amount: int = 12) -> void:
@@ -1055,7 +1092,7 @@ func _damage(amount: int = 12) -> void:
 	damage_flash = 0.32
 	if health == 0:
 		_save_run_record()
-		_set_scope(false)
+		_set_scope(false, false)
 		defeat_time = 0.0
 		state = "defeat"
 		ui.show_page("defeat")
@@ -1144,6 +1181,12 @@ func _smoke_test() -> void:
 	_click_button("Practice weakest")
 	_expect(ui.page == "maps" and map_index >= 0 and map_index < MAPS.size() and character_index == daily_courier,
 		"practice picks a valid sector without replacing the courier")
+	_click_button("Difficulty: Standard")
+	_expect(run_difficulty == 1 and ui.page == "maps", "Scout mode selectable before deploy")
+	_click_button("Difficulty: Scout")
+	_expect(run_difficulty == 2 and ui.page == "maps", "Surge mode selectable before deploy")
+	_click_button("Difficulty: Surge")
+	_expect(run_difficulty == 0 and ui.page == "maps", "Standard mode retains default smoke rules")
 	_click_button("Back")
 	await get_tree().process_frame
 	for index in Roster.CHARACTERS.size():

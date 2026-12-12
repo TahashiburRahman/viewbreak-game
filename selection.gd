@@ -26,6 +26,9 @@ var threat_figure: Node3D
 var threat_name: Label
 var threat_description: Label
 var clock := 0.0
+var pending_preview := -1
+var difficulty_button: Button
+var difficulty_hint: Label
 var dispatch_hint: Label
 var featured: Vector2i
 
@@ -45,7 +48,7 @@ func setup(interface: CanvasLayer, characters: bool) -> void:
 	for side in ["left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, 66)
 	for side in ["top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 34)
+		margin.add_theme_constant_override("margin_" + side, 34 if characters else 24)
 	add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
@@ -66,6 +69,17 @@ func setup(interface: CanvasLayer, characters: bool) -> void:
 	var header_space := Control.new()
 	header_space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(header_space)
+	if not characters:
+		header.add_theme_constant_override("separation", 10)
+		difficulty_button = ui._button("", _cycle_difficulty)
+		difficulty_button.custom_minimum_size.x = 228
+		header.add_child(difficulty_button)
+		difficulty_hint = ui._label("", 15, SOFT)
+		difficulty_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		difficulty_hint.size_flags_stretch_ratio = 3.0
+		difficulty_hint.custom_minimum_size.x = 292
+		header.add_child(difficulty_hint)
+		_update_difficulty()
 	header.add_child(ui._label("CHARACTER", 14, CYAN if characters else SOFT))
 	header.add_child(ui._label(" / ", 14, SOFT))
 	header.add_child(ui._label("MAP", 14, SOFT if characters else CYAN))
@@ -151,8 +165,23 @@ func setup(interface: CanvasLayer, characters: bool) -> void:
 
 	_choose(ui.game.character_index if characters else ui.game.map_index)
 
+func _cycle_difficulty() -> void:
+	ui.game.set_run_difficulty((ui.game.run_difficulty + 1) % 3)
+	_update_difficulty()
+	dispatch_hint.text = _record_hint(ui.game.map_index)
+
+func _update_difficulty() -> void:
+	var mode: int = ui.game.run_difficulty
+	difficulty_button.text = "Difficulty: " + ["Standard", "Scout", "Surge"][mode]
+	difficulty_hint.text = [
+		"Classic pressure  /  Earn ranks\nTap difficulty to switch modes.",
+		"Less damage, fewer arrivals\nSeparate best  /  No ranks",
+		"More damage, faster arrivals\nSeparate best  /  No ranks"
+	][mode]
+	difficulty_hint.add_theme_color_override("font_color", [SOFT, CYAN, Color("#ffbc62")][mode])
+
 func _sector_best(index: int) -> int:
-	return maxi(0, int(ui.game.record.get_value("scores", str(entries[index].id), 0)))
+	return ui.game.sector_best_score(index)
 
 func _shortcut() -> void:
 	if choose_character:
@@ -171,6 +200,8 @@ func _shortcut() -> void:
 
 func _record_hint(index: int) -> String:
 	var best := _sector_best(index)
+	if ui.game.run_difficulty != 0:
+		return "%s best %06d" % ["Scout" if ui.game.run_difficulty == 1 else "Surge", best]
 	var ranks := ["Bronze", "Silver", "Gold"]
 	for i in ui.game.ROUTE_TARGETS.size():
 		var target: int = ui.game.ROUTE_TARGETS[i]
@@ -253,9 +284,9 @@ func _choose(index: int) -> void:
 		threat_name.add_theme_color_override("font_color", accent)
 		threat_description.text = entry.threat
 	if DisplayServer.get_name() != "headless":
-		_show_preview(index, accent)
-		if not choose_character:
-			_show_threat(entry.kind, accent)
+		# Rebuilding several 3D previews in one tick wastes allocations, and
+		# tearing them down before their first draw can leak GLES textures.
+		pending_preview = index
 
 func _show_preview(index: int, accent: Color) -> void:
 	if is_instance_valid(exhibit):
@@ -350,6 +381,13 @@ func _stage_mesh(stage: Node3D, shape: Mesh, at: Vector3, tint: Color, glow := f
 	stage.add_child(mesh)
 
 func _process(delta: float) -> void:
+	if pending_preview >= 0:
+		var index := pending_preview
+		pending_preview = -1
+		var entry: Dictionary = entries[index]
+		_show_preview(index, entry.accent)
+		if not choose_character:
+			_show_threat(entry.kind, entry.accent)
 	var model := figure if choose_character else threat_figure
 	if not is_instance_valid(model):
 		return

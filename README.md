@@ -1,4 +1,4 @@
-# Viewbreak 3.0.0
+# Viewbreak 4.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,10 +8,10 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 3.0.0 package |
+| Platform | Viewbreak 4.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-3.0.0-Android.apk` · signed test APK, build 30000 |
-| Windows (x64) | `Viewbreak-3.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-4.0.0-Android.apk` · signed test APK, build 40000 |
+| Windows (x64) | `Viewbreak-4.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
 
@@ -24,7 +24,11 @@ Review packages are delivered separately. This page does not claim a public rele
 
 Recorded in Godot on Linux using the touch layout and scripted gameplay input. Not a phone or Windows device recording.
 
-## 3.0.0 sector selection
+## Difficulty selection (4.0.0)
+
+![Surge selected in the real Linux Godot touch layout](docs/screenshots/v4-surge-picker.jpg)
+
+## Sector selection (3.0.0)
 
 ![Actual v3 sector selection running in Linux Godot at a wide touch layout](docs/screenshots/v3-sector-picker.jpg)
 
@@ -40,7 +44,7 @@ These are historical Linux Godot captures from 2.1.0. They do not show the curre
 
 ## How a mission works
 
-Choose a survivor and a sector, then **Deploy**. **Daily dispatch** previews a rotating offline pairing; **Practice weakest** finds the sector with your lowest recorded score without replacing your survivor. Each sector shows the current best and next rank. Link three amber relays in
+Choose a survivor and a sector, then **Deploy**. **Standard** retains the original scoring and ranks, **Scout** eases enemy damage and crowd pressure, and **Surge** increases both. Each mode saves separate best scores. The after-action screen reports shots, accuracy, takedowns and camera switches, with a shortcut back to sector selection. **Daily dispatch** previews a rotating offline pairing; **Practice weakest** finds the sector with your lowest recorded score without replacing your survivor. Each sector shows the current best and next rank. Link three amber relays in
 overhead view. When the last relay connects, defeat the interceptor to complete
 the mission. Regular defeats are worth 100 points with a quick-chain bonus;
 the interceptor is worth 1,600. Try for Bronze (500), Silver (1,200) or Gold

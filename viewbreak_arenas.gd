@@ -15,6 +15,8 @@ const MOSS := Color("#849373")
 const CRYSTAL := Color("#ae8fd0")
 
 var arena_id: String
+var _scenery: MultiMeshInstance3D
+var _phase := 0.0
 
 func _init(id: String) -> void:
 	arena_id = id
@@ -35,6 +37,7 @@ func _ready() -> void:
 			_shell("746467","754058","ffb163","ffe0c6")
 			_floodline()
 	_flush()
+	_build_skyline_motion()
 	for point in pickup_points:
 		_pickup_landmark(point)
 	_build_navigation()
@@ -47,7 +50,8 @@ func _part(p: Vector3, s: Vector3, tint: Color, kind := "box", rot := Vector3.ZE
 		batches[key] = []
 	batches[key].append([Transform3D(Basis.from_euler(rot).scaled_local(s), p), tint])
 
-func _flush() -> void:
+func _flush() -> MultiMeshInstance3D:
+	var last: MultiMeshInstance3D
 	for key: String in batches:
 		var multi := MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D
@@ -80,7 +84,60 @@ func _flush() -> void:
 		group.material_override = mat
 		group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(group)
+		last = group
 	batches.clear()
+	return last
+
+# A single rigid batch outside the playfield. No lighting pulses, particles or collision.
+func _build_skyline_motion() -> void:
+	match arena_id:
+		"orbit":
+			_part(Vector3.ZERO, Vector3(1.6, 1.9, 1.4), CREAM)
+			_part(Vector3(0, 0, 0.75), Vector3(0.98, 1.1, 0.22), SIGNAL)
+			for side in [-1, 1]:
+				_part(Vector3(side * 2.84, 0, 0), Vector3(4.15, 1.62, 0.18), STEEL_BLUE)
+				for i in 4:
+					_part(Vector3(side * (1.38 + i), 0, 0.12), Vector3(0.9, 1.39, 0.09), COAL)
+		"quarantine":
+			for i in 3:
+				var angle := i * TAU / 3
+				var axis := Vector3.RIGHT.rotated(Vector3.BACK, angle)
+				_part(axis * 1.35, Vector3(2.7, 0.4, 0.14), CREAM, "box", Vector3(0, 0, angle))
+				_part(axis * 2.54, Vector3(0.32, 0.43, 0.17), SCARLET, "box", Vector3(0, 0, angle))
+			_part(Vector3.ZERO, Vector3(0.72, 0.72, 0.45), COAL)
+		"rift":
+			for i in 3:
+				var angle := i * TAU / 3
+				var axis := Vector3.RIGHT.rotated(Vector3.BACK, angle)
+				_part(axis * 5.4, Vector3(1.16, 1.16, 0.6), CRYSTAL, "box", Vector3(0, 0, angle + PI / 4))
+				_part(axis * 4.15, Vector3(0.49, 0.49, 0.4), CREAM, "box", Vector3(0, 0, angle + PI / 4))
+		_:
+			_part(Vector3.ZERO, Vector3(3.1, 1.57, 1.05), SIGNAL)
+			_part(Vector3(0, 0.2, 0.54), Vector3(2.85, 0.77, 0.1), INK)
+			for side in [-1, 1]:
+				_part(Vector3(side * 0.78, 0.78, 0), Vector3(0.13, 1.13, 0.15), COAL)
+	_scenery = _flush()
+	_pose_scenery()
+
+# The roof tick already follows the live round; motion pauses with gameplay.
+func update_roofs(player_position: Vector3) -> void:
+	super.update_roofs(player_position)
+	_phase = fmod(_phase + get_physics_process_delta_time() * TAU / 20.0, TAU)
+	_pose_scenery()
+
+func _pose_scenery() -> void:
+	match arena_id:
+		"orbit":
+			_scenery.position = Vector3(13 + 5 * sin(_phase), 12 + 2 * cos(_phase), -42)
+			_scenery.rotation.z = -0.27
+		"quarantine":
+			_scenery.position = Vector3(6, 12.5, -28)
+			_scenery.rotation.z = _phase * 2
+		"rift":
+			_scenery.position = Vector3(0, 6, -28)
+			_scenery.rotation.z = -_phase
+		_:
+			_scenery.position = Vector3(5.9 * sin(_phase), 2.85, -27.5)
 
 func _shell(base: String, top: String, horizon: String, light: String) -> void:
 	var env := (get_child(0) as WorldEnvironment).environment
@@ -197,7 +254,7 @@ func _floodline() -> void:
 		for edge: int in [-1, 1]:
 			_tile(s * (14.5 + edge * 3.18), 0, 0.18, 51, COAL, 0.031)
 			_tile(s * (14.5 + edge * 2.96), 0, 0.10, 51, CONCRETE, 0.032)
-		for drain in range(-21, 24, 6):
+		for drain: int in [-22, -18, -12, -5, 2, 9, 17, 23]:
 			_tile(s * 4.0, drain, 0.58, 1.45, INK, 0.04)
 			for rib in range(-2, 3):
 				_tile(s * 4.0, drain + rib * 0.236, 0.52, 0.08, CONCRETE, 0.054)
@@ -342,6 +399,7 @@ func _clinic() -> void:
 		_tile(2.6,i,1.58,2.86,Color("cbb994"),0.059)
 	_part(Vector3(0,4.5,-30),Vector3(21,9,7),Color("aa563c"))
 	_part(Vector3(0,2.6,-26.32),Vector3(6,5.2,0.22),mint)
+	_part(Vector3(6, 11, -28.28), Vector3(0.25, 3.15, 0.25), COAL)
 	_part(Vector3(0,9.2,-30),Vector3(22,0.5,7.5),CREAM)
 	for i in [-8,-5,5,8]:
 		for j in [2,4,6,8]:

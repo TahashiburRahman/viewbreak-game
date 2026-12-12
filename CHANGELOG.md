@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.0.0 · endurance cycle 2 (Android build 40000)
+
+- Added Scout and Surge difficulty to the sector picker, with independent records and Standard-only rank thresholds.
+- Added an after-action breakdown and direct sector redeploy, preserving the chosen loadout.
+- Fixed retained textures from burst input in live picker previews and made malformed local score values safe.
+- Improved arena landmark readability without changing collisions.
+
 ## 3.0.0 · endurance cycle 1 (Android build 30000)
 
 - Added offline Daily dispatch, Practice weakest, and sector best/next-rank display.

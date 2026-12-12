@@ -457,6 +457,9 @@ func show_page(name: String) -> void:
 	scrim.color = Color(0.025, 0.03, 0.058, 0.68 if name == "menu" else 0.8)
 	menu.add_child(scrim)
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if name == "defeat" or name == "victory":
+		_build_results(name == "victory")
+		return
 	var width := 480.0 if name == "controls" or name == "settings" else 412.0
 	var height := 574.0 if name == "settings" else 420.0 if name == "controls" else 365.0
 	var content := _panel(menu, Vector2(0.5, 0.5), Rect2(-width / 2, -height / 2, width, height))
@@ -469,20 +472,6 @@ func show_page(name: String) -> void:
 			content.add_child(_button("Settings", func(): _open_settings("pause")))
 			content.add_child(_button("Main menu", game.main_menu))
 			content.add_child(_button("Exit game", func(): get_tree().quit()))
-		"defeat", "victory":
-			content.add_child(_label("Dispatch complete" if name == "victory" else "Signal lost", 38))
-			content.add_child(_label("%06d  /  RUN SCORE" % game.score, 22, CYAN))
-			content.add_child(_label("SECTOR BEST  %06d" % game.best_score, 17, MUTED))
-			content.add_child(_label("SIGNAL  /  %s" % ["UNRANKED", "BRONZE", "SILVER", "GOLD"][game.rank_index], 17, LILAC))
-			content.add_child(_label("TIME  %02d:%02d   /   HAZARD  %d" % [int(game.elapsed) / 60, int(game.elapsed) % 60, game.heat_level], 16, MUTED))
-			var finale: String = str(game.story_beat().get("victory", "")) if name == "victory" else ""
-			if not finale.is_empty():
-				var note := _label(finale, 16, LILAC)
-				note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				content.add_child(note)
-			content.add_child(_button("Restart", game.start, true))
-			content.add_child(_button("Main menu", game.main_menu))
-			content.add_child(_button("Exit game", func(): get_tree().quit()))
 		"controls":
 			content.add_child(_label("Controls", 34))
 			var lines := ["Drag on the field to move; lift to stop.", "Tap Scope to enter your selected combat view.", "Swipe to aim; tap the field to fire.", "Tap Overhead to run again.", "Dash on the ground. Shield in the scope.", "Walk across a mint cross to recover health."] if game.touch_mode else ["Move the cursor to walk or run", "Hold right-click to aim in 3D", "Release right-click to return overhead", "Left-click to interact or fire", "Scroll to change zoom", "Middle-click to dash or shield", "Escape or Mouse Back pauses the run"]
@@ -491,6 +480,77 @@ func show_page(name: String) -> void:
 			content.add_child(_button("Back", func(): show_page("menu"), true))
 		"settings":
 			_build_settings(content)
+
+func _results_tile(row: HBoxContainer, title: String, result: String, color: Color) -> void:
+	var tile := PanelContainer.new()
+	tile.add_theme_stylebox_override("panel", _style(PANEL, Color("#395767")))
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(tile)
+	var labels := VBoxContainer.new()
+	labels.add_theme_constant_override("separation", 1)
+	tile.add_child(labels)
+	labels.add_child(_label(title, 14, MUTED))
+	labels.add_child(_label(result, 25, color))
+
+func _build_results(won: bool) -> void:
+	# Read the finished run once, not the user's choices for the next deployment.
+	var center := CenterContainer.new()
+	menu.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var frame := PanelContainer.new()
+	frame.name = "Debrief"
+	frame.custom_minimum_size.x = 748
+	var accent := CYAN if won else LILAC
+	var paper := _style(INK, accent)
+	paper.border_width_top = 4
+	paper.content_margin_top = 20
+	paper.content_margin_bottom = 20
+	paper.content_margin_left = 24
+	paper.content_margin_right = 24
+	frame.add_theme_stylebox_override("panel", paper)
+	center.add_child(frame)
+	var report := VBoxContainer.new()
+	report.add_theme_constant_override("separation", 12)
+	frame.add_child(report)
+	var difficulty: String = game._difficulty_label().to_upper()
+	report.add_child(_label("%s   /   %s   /   AFTER ACTION" % [game.active_map.name.to_upper(), difficulty], 16, accent))
+	var heading := HBoxContainer.new()
+	report.add_child(heading)
+	var title := _label("Dispatch complete" if won else "Signal lost", 35)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_child(title)
+	heading.add_child(_label("%06d  SCORE" % game.score, 28, CYAN))
+	var rank: String = ["UNRANKED", "BRONZE", "SILVER", "GOLD"][game.rank_index]
+	if game.run_difficulty != 0:
+		rank = "NO RANKS IN " + difficulty
+	var record := "NEW SECTOR BEST" if game.score > game.previous_run_best else "SECTOR BEST"
+	report.add_child(_label("%s   /   %s  %06d" % [rank, record, game.best_score], 17, MUTED))
+	var stats := HBoxContainer.new()
+	stats.add_theme_constant_override("separation", 10)
+	report.add_child(stats)
+	var accuracy := "No shots" if game.run_shots == 0 else "%d%%" % roundi(game.run_hits * 100.0 / game.run_shots)
+	_results_tile(stats, "TAKEDOWNS", str(game.run_kills), WHITE)
+	_results_tile(stats, "ACCURACY", accuracy, WHITE)
+	_results_tile(stats, "VIEW SWITCHES", str(game.run_switches), WHITE)
+	var seconds := int(game.elapsed)
+	report.add_child(_label("TIME  %02d:%02d    /    HAZARD  %d    /    RELAYS  %d/3    /    HITS  %d/%d" % [
+		seconds / 60, seconds % 60, game.heat_level, game.relay_stage, game.run_hits, game.run_shots], 16, MUTED))
+	var finale: String = str(game.story_beat().get("victory", "")) if won else ""
+	if not finale.is_empty():
+		var note := _label(finale, 17, LILAC)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		report.add_child(note)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 10)
+	report.add_child(actions)
+	for button: Button in [_button("Restart", game.start, true), _button("Sector select", _results_to_maps), _button("Main menu", game.main_menu), _button("Exit game", func(): get_tree().quit())]:
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		actions.add_child(button)
+
+func _results_to_maps() -> void:
+	if page not in ["defeat", "victory"]:
+		return
+	game.main_menu("maps")
 
 func _build_title() -> void:
 	var print_layer := PrintLayer.new()

@@ -1,4 +1,8 @@
-# Viewbreak 3.0.0 overnight checkpoint
+# Viewbreak 4.0.0 overnight checkpoint
+
+## Cycle 2
+
+Scout and Surge alter pressure without changing the Standard rules. Separate records, after-action stats, and direct sector redeploy complete the loop. Burst picker previews are coalesced to one rebuild per frame, and invalid stored score values fall back to zero.
 
 ## Cycle 1
 
