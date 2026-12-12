@@ -1,3 +1,17 @@
+# Viewbreak 12.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Input events were synthesized; no physical controller, Android deployment, or native Windows launch was verified.
+
+| Lane | v12 result |
+| --- | --- |
+| Source | 71/71 smoke, clean normal launch and staged editor import. |
+| Sprint splits | 88 checks in each of desktop and two touch layouts plus rendered touch. Timeout partial splits, pause time, scope continuity, retry reset and current PB schema covered. Scripted live-physics routes finished all four arenas without teleporting. |
+| Scope input | Q, right-mouse takeover, offset releases, focus loss and controller handoff tested. 449 targeted checks in the independent combined matrix, including 400 alternating transitions in the separate focused probe. |
+| Memory pace and Relay Drill | 213 pace headless assertions, 71 rendered, and 63 crossing/tap regressions. Fast pointer events now link a crossed ring without granting hovering, wrong order or a finger-lift bridge. Default pace and focus suspension behavior preserved. |
+| Independent integrated matrix | 1,514 pass (1,205 targeted, 309 cross-feature). 12/12 keyboard-driven Sprints, all four sectors and three layouts, saved PB equality and return to normal Mission. |
+| Arena and footage | 220 route/path hashes, 70 colliders, 4,800 scenery samples and batch counts unchanged. Actual Linux photo proof shows the inlays in both views. Captured scripted touch splits of 1.017, 3.817 and 6.350 seconds; not human timing. |
+| Packages | Both exact game packs passed 71 smoke plus 8444 supplemental assertions. Signed/aligned APK build 120000 preserves app ID and prior signer. Native target execution and update are not verified. |
+
 # Viewbreak 11.0.0 overnight QA
 
 Godot 4.7.2 on Linux. All touch, keyboard and controller events are synthetic. Native Android/Windows launches remain untested.

@@ -1,3 +1,3 @@
-8140f42248be6fe8b0b459a1f9b53d6a71553807b79f369cd8eddf7cb841e6d7  Viewbreak-11.0.0-Android.apk
-b7bee1d5e0e344a55687a205a72138065b898d2a0a1c0e8e6364f3fbf9e1e1df  Viewbreak-11.0.0-Windows-x64.zip
-fd6ed7b4884b98821ce3a2a1b8cb20a5eca8dd4a815beae8c921082a3793561c  Viewbreak.exe
+7307f701e75f1b0cce5faa9a439d7f4fe67cd083717efdedecb06f756383b9d2  Viewbreak-12.0.0-Android.apk
+629a3708b10b9ae9506cc9a06061dfe0894cee682c10f14130c1c32025d7cf8a  Viewbreak-12.0.0-Windows-x64.zip
+c9c249d064b3a99d0cb7ec6a15caa02705dfe3ff7497f82de3af7e34e9bef64b  Viewbreak.exe

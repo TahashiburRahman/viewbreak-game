@@ -120,6 +120,8 @@ var rng := RandomNumberGenerator.new()
 
 var state := "menu"
 var scoped := false
+var scope_key_down := false
+var scope_mouse_held := false
 var transition := 0.0
 var motion_lock := false
 var lock_origin := Vector2.ZERO
@@ -174,6 +176,7 @@ var previous_run_best := 0
 var run_difficulty := 0
 var run_format := MISSION
 var sprint := false
+var sprint_splits: Array[int] = []
 var sprint_records := preload("res://sprint_records.gd").new()
 var wave_index := 1
 var waves_cleared := 0
@@ -426,6 +429,7 @@ func start() -> void:
 	heat_level = 1
 	hit_feedback = 0
 	relay_stage = 0
+	sprint_splits.clear()
 	relay_requires_clear = false
 	first_scope_hint = true
 	interceptor_hp = 0
@@ -500,6 +504,7 @@ func resume_game() -> void:
 
 func main_menu(target_page: String = "menu") -> void:
 	sprint = false
+	sprint_splits.clear()
 	_set_scope(false, false)
 	state = "menu"
 	ui.show_page("maps" if target_page == "maps" else "menu")
@@ -522,6 +527,7 @@ func _notification(what: int) -> void:
 		return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and not simulate:
 		pad_held.clear()
+		scope_key_down = false
 		if state == "loading":
 			pause_on_deploy = true
 		elif state == "play":
@@ -667,7 +673,27 @@ func _move_axis() -> Vector2:
 			int(walk_keys.has(KEY_S)) - int(walk_keys.has(KEY_W))).normalized()
 	return _stick(pad_move) if pad_id >= 0 else touch_axis
 
+func _scope_key(event: InputEventKey) -> bool:
+	var key := event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+	if key != KEY_Q:
+		return false
+	if not event.pressed:
+		scope_key_down = false
+		return state == "play"
+	if state != "play" or event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
+		return false
+	if not scope_key_down and not event.echo:
+		scope_key_down = true
+		# Do not strand the player in scope after a held mouse button is released.
+		if not scope_mouse_held:
+			_clear_pad()
+			_set_scope(not scoped)
+	return true
+
 func _input(event: InputEvent) -> void:
+	if not touch_mode and event is InputEventKey and _scope_key(event):
+		get_viewport().set_input_as_handled()
+		return
 	if state == "play" and event is InputEventKey and _walk_key(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -700,8 +726,15 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
-			if scoped != event.pressed:
-				_set_scope(event.pressed)
+			if event.pressed:
+				scope_mouse_held = true
+				if not scoped:
+					_set_scope(true)
+				else:
+					# Transfer a latched view to hold-to-look without realigning it.
+					ui.refresh()
+			elif scope_mouse_held:
+				_set_scope(false)
 			get_viewport().set_input_as_handled()
 		elif scoped and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			_fire()
@@ -813,6 +846,8 @@ func _shoulder_avatar_covers_aim() -> bool:
 	return Rect2(minimum, maximum - minimum).grow(guard).has_point(aim_screen)
 
 func _set_scope(enabled: bool, deliberate := true) -> void:
+	if not enabled:
+		scope_mouse_held = false
 	walk_keys.clear()
 	if not deliberate:
 		_clear_pad()
@@ -1120,6 +1155,9 @@ func _update_dispatch(delta: float) -> void:
 	if scoped or not near or relay_requires_clear:
 		return
 	relay_stage += 1
+	if sprint:
+		# Round cumulative timestamps first. Displayed legs sum to the saved PB.
+		sprint_splits.append(clampi(roundi(elapsed * 1000.0), 1, 29999))
 	sound.cue(&"relay")
 	if relay_stage == 3:
 		relay_beacon.hide()
@@ -1131,6 +1169,9 @@ func _update_dispatch(delta: float) -> void:
 		_notice(str(lines[2]) if lines.size() > 2 else "ALL SIGNALS LINKED  •  INTERCEPTOR INBOUND", 2.8)
 	else:
 		relay_beacon.position = relay_position() + Vector3.UP * 0.11
+		if sprint:
+			_notice("RELAY %d   /   %.3fs total" % [relay_stage, sprint_splits.back() / 1000.0], 1.8)
+			return
 		var lines: Array = story_beat().get("relays", [])
 		_notice(str(lines[relay_stage - 1]) if lines.size() >= relay_stage else "RELAY %d LINKED  •  KEEP MOVING" % relay_stage, 1.8)
 
@@ -1374,6 +1415,11 @@ func _advance_wave() -> void:
 	relay_beacon.visible = not scoped
 	relay_requires_clear = player.position.distance_to(relay_position()) <= 0.92
 	_notice("CIRCUIT %d CLEARED  •  EXTRACT VIA PAUSE OR CONTINUE" % waves_cleared, 3.7)
+
+func sprint_leg_ms(index: int) -> int:
+	if index < 0 or index >= sprint_splits.size():
+		return 0
+	return sprint_splits[index] - (sprint_splits[index - 1] if index > 0 else 0)
 
 # Practice ends without visiting normal dispatch score/history writers.
 func _end_sprint(won: bool) -> void:

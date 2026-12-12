@@ -1,5 +1,12 @@
 # Changelog
 
+## 12.0.0 · endurance cycle 10 (Android build 120000)
+
+- Relay Sprint shows cumulative splits and individual legs, including partial timing on timeout. Personal-best format is unchanged.
+- Desktop Q toggles combat view without changing the right-mouse hold flow or the controller switch. HUD identifies the active control.
+- Signal Memory offers Slow, Normal and Fast playback while retaining the same recall sequence and focus behavior.
+- Fast mouse or touch swipes now count when crossing the actual target ring in Relay Drill. New static inlays identify all relay sites.
+
 ## 11.0.0 · endurance cycle 9 (Android build 110000)
 
 - Relay Sprint saves a separate personal best per sector and awards Bronze, Silver or Gold for successful times. No ranked scores or Recent runs entries are affected.

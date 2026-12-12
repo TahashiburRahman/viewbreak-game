@@ -505,6 +505,9 @@ func refresh() -> void:
 		chain_bar.value = game.chain_left
 	if game.sprint:
 		location_text.text = "RELAY SPRINT"
+		var count: int = game.sprint_splits.size()
+		if count > 0:
+			location_text.text += "   /   LEG %d  +%.3fs" % [count, game.sprint_leg_ms(count - 1) / 1000.0]
 	elif game.run_format == game.ENDLESS:
 		location_text.text = "%s   /   CIRCUIT %02d" % [game.active_map.name, game.wave_index]
 	if game.relay_stage < 3:
@@ -543,9 +546,9 @@ func refresh() -> void:
 		var projected: Vector2 = game.shoulder.unproject_position(game.aim_point)
 		reticle.aim_screen = projected.clamp(available.position, available.end)
 	reticle.queue_redraw()
-	var pause_caption := "Release RMB" if game.scoped and not game.touch_mode else "Pause"
-	if game.pad_id >= 0 and game.scoped and not game.touch_mode:
-		pause_caption = "LB: return"
+	var pause_caption := "Pause"
+	if game.scoped and not game.touch_mode:
+		pause_caption = "Release RMB" if game.scope_mouse_held else "LB: return" if game.pad_id >= 0 else "Q: return"
 	extract_hint.visible = game.run_format == game.ENDLESS and game.waves_cleared > 0 and pause_caption == "Pause"
 	if pause_button.text != pause_caption:
 		pause_button.text = pause_caption
@@ -722,7 +725,7 @@ func show_page(name: String) -> void:
 			content.add_child(_button("Exit game", func(): get_tree().quit()))
 		"controls":
 			content.add_child(_label("Controls", 34))
-			var lines := ["Drag to move or use WASD on a keyboard.", "Tap Scope to enter your selected combat view.", "Swipe to aim; tap the field to fire.", "Tap Overhead to run again.", "Dash on the ground. Shield in the scope.", "Walk across a mint cross to recover health."] if game.touch_mode else ["Move with WASD or the cursor in overhead", "Hold right-click to aim in 3D", "Release right-click to return overhead", "Left-click to interact or fire", "Scroll to change zoom", "Middle-click to dash or shield", "Escape or Mouse Back pauses the run"]
+			var lines := ["Drag to move or use WASD on a keyboard.", "Tap Scope to enter your selected combat view.", "Swipe to aim; tap the field to fire.", "Tap Overhead to run again.", "Dash on the ground. Shield in the scope.", "Walk across a mint cross to recover health."] if game.touch_mode else ["Move with WASD or the cursor in overhead", "Tap Q to switch views, or hold right-click", "Release right-click to return overhead", "Left-click to interact or fire", "Scroll to change zoom", "Middle-click to dash or shield", "Escape or Mouse Back pauses the run"]
 			for line in lines:
 				content.add_child(_label(line, 18, MUTED))
 			content.add_child(_label("GAMEPAD   /   MENU & PLAY", 16, CYAN))
@@ -753,7 +756,7 @@ func _build_results(won: bool) -> void:
 	if game.sprint:
 		var times: RefCounted = game.sprint_records
 		var sector: String = game.active_map.id
-		var summary := _panel(menu, Vector2(0.5, 0.5), Rect2(-316, -236, 632, 472))
+		var summary := _panel(menu, Vector2(0.5, 0.5), Rect2(-316, -272, 632, 544))
 		summary.name = "SprintSummary"
 		summary.add_theme_constant_override("separation", 12)
 		summary.add_child(_label("RELAY SPRINT   /   " + game.active_map.name.to_upper(), 17, CYAN))
@@ -764,6 +767,17 @@ func _build_results(won: bool) -> void:
 		summary.add_child(split)
 		_results_tile(split, "PREVIOUS BEST", times.display(times.previous), WHITE)
 		_results_tile(split, "SECTOR BEST", times.display(times.best(sector)), CYAN)
+		var legs := HBoxContainer.new()
+		legs.name = "SprintSplits"
+		legs.add_theme_constant_override("separation", 10)
+		summary.add_child(legs)
+		for i in 3:
+			var reached: bool = i < game.sprint_splits.size()
+			var heading := "RELAY %d" % (i + 1)
+			if reached:
+				heading += "   +%.3fs" % (game.sprint_leg_ms(i) / 1000.0)
+			var stamp: String = times.display(game.sprint_splits[i]) if reached else "Unlinked"
+			_results_tile(legs, heading, stamp, WHITE if reached else MUTED)
 		summary.add_child(_label(times.goal(sector), 20, LILAC))
 		summary.add_child(_label("Practice only. No ranked points or run history.", 16, MUTED))
 		summary.add_child(_button("Retry sprint", game.start, true))

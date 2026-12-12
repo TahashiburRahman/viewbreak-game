@@ -7,6 +7,10 @@ const TAGS := ["NORTH", "EAST", "SOUTH", "WEST"]
 const NEUTRAL := Color("#203448")
 const AMBER := Color("#ffbc62")
 const MINT := Color("#62dad2")
+const BEATS := [1.4, 0.9, 0.5]
+var pace := 1
+var pace_readout: Label
+var pace_choices: Array[Button] = []
 var phase := Phase.READY
 var sequence: Array[int] = []
 var cursor := 0
@@ -52,7 +56,24 @@ func setup(interface: CanvasLayer) -> void:
 		pad.add_theme_color_override("font_disabled_color", ui.MUTED)
 		row.add_child(pad)
 		pads.append(pad)
-	stack.add_child(ui._label("Practice only   /   No timer, points or run history", 17, ui.MUTED))
+	var speeds := HBoxContainer.new()
+	speeds.add_theme_constant_override("separation", 12)
+	stack.add_child(speeds)
+	pace_readout = ui._label("", 18, MINT)
+	pace_readout.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pace_readout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	speeds.add_child(pace_readout)
+	var group := ButtonGroup.new()
+	for index in BEATS.size():
+		var choice: Button = ui._button(["Slow", "Normal", "Fast"][index], _set_pace.bind(index))
+		choice.custom_minimum_size.x = 132
+		choice.add_theme_color_override("font_hover_pressed_color", ui.INK)
+		choice.toggle_mode = true
+		choice.button_group = group
+		speeds.add_child(choice)
+		pace_choices.append(choice)
+	_set_pace(pace)
+	stack.add_child(ui._label("Practice only   /   Untimed answers, no points or run history", 17, ui.MUTED))
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 12)
 	stack.add_child(actions)
@@ -66,6 +87,15 @@ func setup(interface: CanvasLayer) -> void:
 	actions.add_child(advance)
 	advance.hide()
 	_new_round(3)
+
+# Pace is local to this practice session. A replay can slow down the
+# very same pattern without generating new clues or resetting the round.
+func _set_pace(index: int) -> void:
+	if phase == Phase.WATCH or index < 0 or index >= BEATS.size():
+		return
+	pace = index
+	pace_choices[pace].button_pressed = true
+	pace_readout.text = "Clue pace   /   %.1f s each" % BEATS[pace]
 
 func _leave() -> void:
 	ui.show_page("controls")
@@ -98,7 +128,7 @@ func _replay() -> void:
 		return
 	phase = Phase.WATCH
 	cursor = 0
-	remaining = 0.9
+	remaining = BEATS[pace]
 	replay.hide()
 	_paint()
 
@@ -135,7 +165,7 @@ func _process(delta: float) -> void:
 		replay.text = "Replay sequence"
 		replay.show()
 	else:
-		remaining = 0.9
+		remaining = BEATS[pace]
 	_paint()
 
 func _answer(index: int) -> void:
@@ -158,6 +188,8 @@ func _answer(index: int) -> void:
 	_paint()
 
 func _paint() -> void:
+	for choice in pace_choices:
+		choice.disabled = phase == Phase.WATCH
 	status.text = "ROUND %d / 5     •     %d ANCHORS" % [sequence.size() - 2, sequence.size()]
 	if phase == Phase.WATCH:
 		prompt.text = "Watch %d / %d      •      %d / %s" % [cursor + 1, sequence.size(), sequence[cursor] + 1, TAGS[sequence[cursor]]]

@@ -1,4 +1,4 @@
-# Viewbreak 11.0.0
+# Viewbreak 12.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,12 +8,18 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 11.0.0 package |
+| Platform | Viewbreak 12.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-11.0.0-Android.apk` · signed test APK, build 110000 |
-| Windows (x64) | `Viewbreak-11.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-12.0.0-Android.apk` · signed test APK, build 120000 |
+| Windows (x64) | `Viewbreak-12.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
+
+## Relay splits, keyboard scope and Memory pace (12.0.0)
+
+[Street-level relay markings](docs/screenshots/v12-relay-inlays.jpg) · [Signal Memory pace selector](docs/screenshots/v12-memory-pace.jpg)
+
+Relay Sprint shows your time at each completed relay and a breakdown on the results screen. Desktop **Q** toggles overhead and combat view; right-mouse hold still works. Signal Memory offers **Slow**, **Normal** and **Fast** playback with no change to your saved runs.
 
 ## Sprint medals, WASD and reticle contrast (11.0.0)
 
@@ -48,7 +54,13 @@ After a run, choose one optional rematch goal: **Link 2 relays**, **3 takedowns*
 
 Open **Relay Drill** from the survivor picker to practice planning overhead, changing views and clearing a target. It’s replayable and doesn’t affect mission records. **Settings → Reticle** offers Etched, Bold and Ring sights; **Reduced Motion** calms decorative animation while leaving input timing unchanged.
 
-## Current gameplay: a saved Gold Sprint (11.0.0)
+## Current gameplay: a three-relay split (12.0.0)
+
+[![Relay Sprint results with three split times](docs/screenshots/viewbreak-12.0.0-relay-splits.jpg)](docs/video/viewbreak-12.0.0-relay-splits.mp4)
+
+[Watch the 10-second split-timing excerpt](docs/video/viewbreak-12.0.0-relay-splits.mp4): scripted touch completed each relay at 1.017, 3.817 and 6.350 seconds. The final split matches the local best exactly. Recorded in Linux Godot, not a human time or phone test.
+
+## Earlier gameplay: a saved Gold Sprint (11.0.0)
 
 [![Relay Sprint result with Gold and a saved personal best](docs/screenshots/viewbreak-11.0.0-sprint-gold.jpg)](docs/video/viewbreak-11.0.0-sprint-gold.mp4)
 

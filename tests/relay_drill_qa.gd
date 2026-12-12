@@ -23,9 +23,10 @@ func mouse(at: Vector2, index: MouseButton, down: bool) -> void:
 	e.pressed = down
 	root.push_input(e, true)
 
-func motion(at: Vector2, dragging: bool) -> void:
+func motion(at: Vector2, dragging: bool, delta := Vector2.ZERO) -> void:
 	var e := InputEventMouseMotion.new()
 	e.position = at
+	e.relative = delta
 	e.button_mask = MOUSE_BUTTON_MASK_LEFT if dragging else 0
 	root.push_input(e, true)
 
@@ -92,6 +93,28 @@ func _run() -> void:
 	if "--capture-drill" in OS.get_cmdline_user_args():
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://drill.png")
+	# Both endpoints are outside the ring, but a single input sample crosses it.
+	var edge := first - Vector2(78, 0)
+	var sweep := Vector2(156, 0)
+	if game.touch_mode:
+		motion(edge + sweep, false, sweep)
+		check(drill.stage == 0, "fast hover is not a touch drag")
+		mouse(edge, MOUSE_BUTTON_LEFT, true)
+		mouse(edge, MOUSE_BUTTON_LEFT, false)
+		mouse(edge + sweep, MOUSE_BUTTON_LEFT, true)
+		motion(edge + sweep, true)
+		check(drill.stage == 0, "lifting and retouching does not bridge a gap")
+		mouse(edge + sweep, MOUSE_BUTTON_LEFT, false)
+		mouse(edge, MOUSE_BUTTON_LEFT, true)
+	motion(edge, game.touch_mode)
+	motion(edge + Vector2(0, -62), game.touch_mode, Vector2(0, -62))
+	motion(edge + sweep + Vector2(0, -62), game.touch_mode, sweep)
+	check(drill.stage == 0, "nearby sweep misses")
+	motion(edge + sweep, game.touch_mode, Vector2(0, 62))
+	motion(edge, game.touch_mode, -sweep)
+	check(drill.stage == 1, "fast crossing links a ring without landing on it")
+	if game.touch_mode:
+		mouse(edge, MOUSE_BUTTON_LEFT, false)
 	game._click_button("Back to roster")
 	await settle()
 	check(select.drill_button.text == "Relay drill" and not select.has_node("RelayDrill"), "prompt retires")

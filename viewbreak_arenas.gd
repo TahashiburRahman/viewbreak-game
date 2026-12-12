@@ -38,6 +38,7 @@ func _ready() -> void:
 			_shell("746467","754058","ffb163","ffe0c6")
 			_floodline()
 	_approach_markings()
+	_relay_inlays()
 	_north_landmark()
 	_sky_accents()
 	_flush()
@@ -116,6 +117,32 @@ func _approach_markings() -> void:
 			_tile(x, z, 0.76, 1.21, INK, 0.079)
 			for bar in bars:
 				_tile(x, z + (bar - (bars - 1) * 0.5) * 0.31, 0.51, 0.17, stripe, 0.092)
+
+# Neutral floor sockets remain visible at street level. Only the game's amber
+# beacon denotes a live relay; the sockets never light up or imply travel order.
+func _relay_inlays() -> void:
+	var game := get_parent()
+	if not game.has_method("relay_position"):
+		return # Standalone geometry fixtures do not have the game route table.
+	# Read the authored route once, not the live stage (Endless reverses the order).
+	for point: Vector3 in game.RELAY_ROUTES[game.map_index]:
+		for side in [-1, 1]:
+			var x: float = point.x + side * 1.47
+			_tile(x, point.z, 0.49, 1.96, INK, 0.072)
+			match arena_id:
+				"orbit":
+					for end in [-1, 1]:
+						_tile(x, point.z + end * 0.49, 0.20, 0.72, SEA, 0.086)
+				"quarantine":
+					_tile(x, point.z, 0.25, 1.68, Color("a9e5bf"), 0.086)
+					for end in [-1, 1]:
+						_tile(x - side * 0.26, point.z + end * 0.72, 0.37, 0.24, INK, 0.081)
+				"rift":
+					for cut in [-1, 0, 1]:
+						_part(Vector3(x, 0.086, point.z + cut * 0.60), Vector3(0.28, 0.012, 0.28), CRYSTAL, "box", Vector3(0, PI/4, 0))
+				_:
+					for dash in [-1, 0, 1]:
+						_part(Vector3(x, 0.086, point.z + dash * 0.57), Vector3(0.24, 0.012, 0.39), CREAM, "box", Vector3(0, side * 0.34, 0))
 
 # Each north skyline has an asymmetric silhouette to recover orientation after
 # a view change. All parts sit beyond the wall, in the existing static box batch.

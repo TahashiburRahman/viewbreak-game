@@ -127,7 +127,13 @@ func _board_input(event: InputEvent) -> void:
 	if stage < 3 and event is InputEventMouseMotion:
 		if touch and not event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			return
-		if event.position.distance_to(ROUTE[stage] * board.size) <= 49.0:
+		# Fast drags can cross a ring between samples. Use only this event's
+		# displacement, never a cached point from a previous finger or gesture.
+		var target: Vector2 = ROUTE[stage] * board.size
+		var closest: Vector2 = event.position
+		if not event.relative.is_zero_approx():
+			closest = Geometry2D.get_closest_point_to_segment(target, event.position - event.relative, event.position)
+		if closest.distance_to(target) <= 49.0:
 			stage += 1
 			_refresh()
 
