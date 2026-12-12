@@ -2,7 +2,7 @@ extends Node3D
 
 const Models = preload("res://models.gd")
 const District = preload("res://district.gd")
-const Sectors = preload("res://sectors.gd")
+const Arenas = preload("res://viewbreak_arenas.gd")
 const Roster = preload("res://roster.gd")
 const Interface = preload("res://interface.gd")
 const CYAN = Color("#00e5ff")
@@ -16,6 +16,7 @@ const SCOPE_GRACE_COOLDOWN = 3.0
 const SCOPE_ASSIST_RANGE = 16.0
 const BOT_REACTION = 0.7
 const ENEMY_VOLLEY_GAP = 0.55
+const STORY_FILE := "res://assets/viewbreak/dispatch_story.json"
 const ROUTE_TARGETS := [500, 1200, 2400]
 const RELAY_ROUTES := [
 	[Vector3(0, 0, 12.0), Vector3(1.5, 0, -5.0), Vector3(-2, 0, -19.0)],
@@ -31,20 +32,20 @@ const RECORD_PATH := "user://cursor-records.cfg"
 const TOUCH_RADIUS := 114.0
 
 const MAPS := [
-	{"id": "digital", "name": "The Digital District", "faction": "Security robots", "kind": "robot", "accent": Color("#54e6ff"),
-		"description": "Neon service halls, cargo yards, and open transit plazas in a walled industrial district.",
-		"threat": "They hold the open streets with energy bolts. Duck into service halls to break line of sight.",
+	{"id": "digital", "name": "Floodline", "faction": "Security robots", "kind": "robot", "accent": Color("#54e6ff"),
+		"description": "Flood channels, divided viaduct lanes, and container cover at the old transit perimeter.",
+		"threat": "They hold the floodway with energy bolts. Break line of sight behind the viaduct barriers.",
 		"hp": 2, "speed": 2.5, "reach": 6.1, "projectile": 10.0, "damage": 12, "spawn_scale": 1.0},
-	{"id": "orbit", "name": "Kepler Outpost", "faction": "Alien raiders", "kind": "alien", "accent": Color("#b4fd8a"),
-		"description": "An abandoned research outpost with xenobiology labs, a payload station, and a crashed craft.",
+	{"id": "orbit", "name": "Falling Signal", "faction": "Alien raiders", "kind": "alien", "accent": Color("#b4fd8a"),
+		"description": "An antenna array above exposed crossings and long maintenance lanes.",
 		"threat": "They keep their distance and fire plasma faster than the district robots. Cross between cover.",
 		"hp": 2, "speed": 2.85, "reach": 8.4, "projectile": 13.0, "damage": 12, "spawn_scale": 1.05},
-	{"id": "quarantine", "name": "Quarantine Ward", "faction": "Zombies", "kind": "zombie", "accent": Color("#ffc26c"),
-		"description": "A shuttered emergency complex with barricaded triage lanes and a decontamination hall.",
+	{"id": "quarantine", "name": "Cinder Clinic", "faction": "Zombies", "kind": "zombie", "accent": Color("#ffc26c"),
+		"description": "A split emergency complex with heated cordons and narrow triage lanes.",
 		"threat": "They close quickly and gather in crowds. A single hit drops one, but leave room to dash.",
 		"hp": 1, "speed": 3.55, "reach": 1.23, "projectile": 0.0, "damage": 10, "spawn_scale": 0.74},
-	{"id": "rift", "name": "Hollow Rift", "faction": "Rift monsters", "kind": "monster", "accent": Color("#f6a6ff"),
-		"description": "A crystalline vault and a broken ring of stone ruins surround the rift.",
+	{"id": "rift", "name": "Signal Fault", "faction": "Rift monsters", "kind": "monster", "accent": Color("#f6a6ff"),
+		"description": "Resonance chambers split the surface into dark vault lanes around a crystal fault.",
 		"threat": "They take more hits and have a longer melee reach. Back out early if they get close.",
 		"hp": 3, "speed": 3.05, "reach": 1.65, "projectile": 0.0, "damage": 18, "spawn_scale": 1.22},
 ]
@@ -100,6 +101,7 @@ var dead_zone := 0.7
 var simulate := false
 var smoke_failed := false
 var touch_mode := false
+var first_scope_hint := true
 var touch_index := -1
 var touch_start := Vector2.ZERO
 var touch_at := Vector2.ZERO
@@ -121,14 +123,29 @@ var interceptor_hp := 0
 var interceptor_max_hp := 0
 var interceptor_name := ""
 var interceptor_wait := 0.0
+var dispatch_story: Dictionary = {}
 
 func relay_position() -> Vector3:
 	return RELAY_ROUTES[map_index][mini(relay_stage, 2)]
 
+func story_beat(index: int = -1) -> Dictionary:
+	if not ui or not ui.story_on:
+		return {}
+	var selection := map_index if index < 0 else index
+	var story: Variant = dispatch_story.get("sectors", {})
+	if not story is Dictionary:
+		return {}
+	var beat: Variant = story.get(MAPS[selection].id, {})
+	return beat if beat is Dictionary else {}
+
 func _ready() -> void:
 	touch_mode = OS.has_feature("android") or "--touch-ui" in OS.get_cmdline_user_args()
 	record.load(RECORD_PATH)
-	district = District.new()
+	if FileAccess.file_exists(STORY_FILE):
+		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(STORY_FILE))
+		if raw is Dictionary:
+			dispatch_story = raw
+	district = create_map(0)
 	add_child(district)
 	overhead = Camera3D.new()
 	overhead.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -154,7 +171,7 @@ func _exit_tree() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func create_map(index: int) -> Node3D:
-	return District.new() if index == 0 else Sectors.new(MAPS[index].id)
+	return Arenas.new(MAPS[index].id)
 
 func deploy() -> void:
 	if ui.page != "maps" or state == "loading":
@@ -228,6 +245,7 @@ func start() -> void:
 	heat_level = 1
 	hit_feedback = 0
 	relay_stage = 0
+	first_scope_hint = true
 	interceptor_hp = 0
 	interceptor_max_hp = 0
 	interceptor_name = str(INTERCEPTORS[map_index].name)
@@ -410,6 +428,11 @@ func _set_scope(enabled: bool) -> void:
 			grace_left = SCOPE_GRACE
 			grace_cooldown = SCOPE_GRACE_COOLDOWN
 	scoped = enabled
+	if enabled and first_scope_hint:
+		first_scope_hint = false
+		_notice("Swipe to aim  •  Tap to fire" if touch_mode else "Aim with the mouse  •  Left-click to fire", 2.9)
+	elif not enabled and feedback.begins_with("Swipe to aim"):
+		_notice("Drag towards the amber relay", 1.6)
 	ui.refresh()
 	avatar.visible = not enabled
 	operator_ring.visible = not enabled
@@ -608,10 +631,12 @@ func _update_dispatch(delta: float) -> void:
 	if relay_stage == 3:
 		relay_beacon.hide()
 		interceptor_wait = 2.0
-		_notice("ALL SIGNALS LINKED  •  INTERCEPTOR INBOUND", 2.8)
+		var lines: Array = story_beat().get("relays", [])
+		_notice(str(lines[2]) if lines.size() > 2 else "ALL SIGNALS LINKED  •  INTERCEPTOR INBOUND", 2.8)
 	else:
 		relay_beacon.position = relay_position() + Vector3.UP * 0.11
-		_notice("RELAY %d LINKED  •  KEEP MOVING" % relay_stage, 1.8)
+		var lines: Array = story_beat().get("relays", [])
+		_notice(str(lines[relay_stage - 1]) if lines.size() >= relay_stage else "RELAY %d LINKED  •  KEEP MOVING" % relay_stage, 1.8)
 
 func _spawn_bot(boss: bool = false) -> void:
 	var points: Array = district.spawn_points.duplicate()

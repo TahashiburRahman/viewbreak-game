@@ -1,7 +1,24 @@
 extends RefCounted
 
 const Models = preload("res://models.gd")
-const Courier = preload("res://assets/viewbreak/models/courier.glb")
+const SURVIVOR_MODELS := [
+	preload("res://assets/viewbreak/models/courier.glb"),
+	preload("res://assets/viewbreak/models/aiko.glb"),
+	preload("res://assets/viewbreak/models/mateo.glb"),
+	preload("res://assets/viewbreak/models/nabil.glb"),
+	preload("res://assets/viewbreak/models/luna.glb"),
+	preload("res://assets/viewbreak/models/amara.glb"),
+	preload("res://assets/viewbreak/models/arjun.glb"),
+	preload("res://assets/viewbreak/models/imani.glb"),
+	preload("res://assets/viewbreak/models/ines.glb"),
+	preload("res://assets/viewbreak/models/solveig.glb"),
+]
+const FACTION_MODELS := {
+	"robot": preload("res://assets/viewbreak/models/robot.glb"),
+	"alien": preload("res://assets/viewbreak/models/alien.glb"),
+	"zombie": preload("res://assets/viewbreak/models/zombie.glb"),
+	"monster": preload("res://assets/viewbreak/models/monster.glb"),
+}
 
 static var _paint: StandardMaterial3D
 
@@ -22,28 +39,29 @@ const SHAPES = [Vector3(0.83, 1.10, 0.87), Vector3(0.91, 1.04, 0.91), Vector3(1.
 const IDLE_POSES = [Vector3(-0.06, 0.035, 0.12), Vector3(0.01, -0.035, -0.09), Vector3(-0.035, 0.02, 0.06), Vector3(-0.12, 0.06, -0.12), Vector3(0.025, -0.08, 0.16), Vector3(-0.015, 0.045, -0.05), Vector3(-0.07, -0.045, 0.09), Vector3(-0.045, 0.07, -0.15), Vector3(-0.085, -0.06, 0.18), Vector3(-0.02, 0.025, -0.07)]
 
 
-static func character(index: int) -> Node3D:
-	var variant := clampi(index, 0, CHARACTERS.size() - 1)
-	var outfit: Dictionary = CHARACTERS[variant]
-	if variant == 0:
-		var imported: Node3D = Courier.instantiate()
-		var courier := imported.get_node("Courier") as Node3D
-		imported.remove_child(courier)
-		imported.free()
-		courier.get_node("Body/LegR/Shin2").name = "Shin"
-		apply_vertex_paint(courier)
-		var grip := courier.get_node("Body/ArmR/Grip") as Node3D
-		var tool := Models.blaster()
-		grip.add_child(tool)
-		tool.scale = Vector3.ONE * 0.64
-		courier.set_meta("idle_pose", IDLE_POSES[variant])
-		return courier
-	var model := Survivor.build(variant, outfit)
-	Gear.dress(model, variant, outfit)
-	model.scale = SHAPES[variant]
-	model.set_meta("idle_pose", IDLE_POSES[variant])
+static func _figure(scene: PackedScene, body_name: String) -> Node3D:
+	var imported := scene.instantiate()
+	var model := imported.get_node(body_name) as Node3D
+	imported.remove_child(model)
+	imported.free()
+	var leg := model.get_node("Body/LegR")
+	if leg.has_node("Shin2"):
+		leg.get_node("Shin2").name = "Shin"
+	elif leg.has_node("ShinR"):
+		leg.get_node("ShinR").name = "Shin"
+	apply_vertex_paint(model)
 	return model
 
+static func character(index: int) -> Node3D:
+	var variant := clampi(index, 0, CHARACTERS.size() - 1)
+	var model := _figure(SURVIVOR_MODELS[variant], "Courier")
+	var grip := model.get_node_or_null("Body/ArmR/Grip") as Node3D
+	if grip != null:
+		var kit := Models.blaster()
+		grip.add_child(kit)
+		kit.scale = Vector3.ONE * 0.64
+	model.set_meta("idle_pose", IDLE_POSES[variant])
+	return model
 
 static func viewmodel(index: int) -> Node3D:
 	var variant := clampi(index, 0, CHARACTERS.size() - 1)
@@ -75,88 +93,7 @@ static func _forearm(parent: Node3D, wrist: Vector3, elbow: Vector3, material: M
 
 
 static func enemy(kind: String) -> Node3D:
-	var model := Models.robot()
-	if kind not in ["alien", "zombie", "monster"]:
-		return model
-	var body := model.get_node("Body") as Node3D
-	var head := body.get_node("Head") as Node3D
-	var left := body.get_node("ArmL") as Node3D
-	var right := body.get_node("ArmR") as Node3D
-	_hide_meshes(head)
-	match kind:
-		"alien":
-			var graphite := _color(Color("#322b59"))
-			var skin := _color(Color("#83ba68"))
-			var light := _color(Color("#c2ff80"), 1.7)
-			_recolor(model, Color("#393363"), Color("#c2ff80"))
-			_orb(head, Vector3(0, 0.19, -0.03), Vector3(0.46, 0.43, 0.37), skin)
-			_orb(head, Vector3(0, 0.06, -0.09), Vector3(0.29, 0.22, 0.29), skin)
-			for side: float in [-1.0, 1.0]:
-				var eye := _orb(head, Vector3(side * 0.125, 0.179, -0.202), Vector3(0.16, 0.115, 0.078), graphite)
-				eye.rotation.z = side * 0.37
-				_orb(eye, Vector3(side * 0.015, 0, -0.036), Vector3(0.071, 0.043, 0.022), light)
-				var spine := _column(body, Vector3(side * 0.22, 1.35, 0.19), 0.086, 0.38, 0.01, graphite)
-				spine.rotation.x = 0.45
-				spine.rotation.z = -side * 0.28
-		"zombie":
-			var flesh := _color(Color("#67795c"))
-			var scars := _color(Color("#897044"))
-			var eye := _color(Color("#ffd17c"), 1.5)
-			_recolor(model, Color("#514731"), Color("#d6a85c"))
-			head.position.x = 0.07
-			_orb(head, Vector3(0, 0.14, -0.021), Vector3(0.32, 0.31, 0.31), flesh)
-			_slab(head, Vector3(-0.06, 0.052, -0.071), Vector3(0.26, 0.14, 0.23), scars).rotation.z = -0.17
-			_slab(head, Vector3(-0.083, 0.14, -0.179), Vector3(0.087, 0.067, 0.028), eye)
-			_slab(head, Vector3(0.081, 0.153, -0.166), Vector3(0.10, 0.055, 0.053), scars).rotation.z = 0.35
-			_slab(body, Vector3(0.07, 1.17, -0.237), Vector3(0.46, 0.14, 0.07), scars).rotation.z = -0.31
-			_hide_meshes(right)
-			_orb(right, Vector3(0.015, -0.20, 0.015), Vector3(0.21, 0.40, 0.22), flesh)
-			_orb(right, Vector3(0.025, -0.42, -0.03), Vector3(0.16, 0.13, 0.19), scars)
-		"monster":
-			var hide := _color(Color("#513860"))
-			var bone := _color(Color("#ad909d"))
-			var flame := _color(Color("#ff7291"), 2.0)
-			_recolor(model, Color("#4c2845"), Color("#ff7291"))
-			_orb(head, Vector3(0, 0.133, -0.052), Vector3(0.48, 0.28, 0.42), hide)
-			_slab(head, Vector3(0, 0.077, -0.24), Vector3(0.33, 0.08, 0.096), bone)
-			_slab(head, Vector3(0, 0.149, -0.265), Vector3(0.24, 0.027, 0.021), flame)
-			for side: float in [-1.0, 1.0]:
-				var horn := _column(head, Vector3(side * 0.216, 0.266, 0.058), 0.091, 0.31, 0.008, bone)
-				horn.rotation = Vector3(0.39, 0, -side * 0.47)
-				_column(body, Vector3(side * 0.18, 1.22, 0.29), 0.108, 0.49, 0.007, hide).rotation.x = 0.89
-			for arm: Node3D in [left, right]:
-				_orb(arm, Vector3(0, -0.26, 0), Vector3(0.29, 0.50, 0.25), hide)
-				for claw: int in range(3):
-					_column(arm, Vector3((claw - 1) * 0.061, -0.51, -0.067), 0.006, 0.16, 0.026, bone)
-	return model
-
-
-static func _recolor(model: Node3D, base: Color, accent: Color) -> void:
-	var recolored: Dictionary[StandardMaterial3D, StandardMaterial3D] = {}
-	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
-		var piece := node as MeshInstance3D
-		var existing := piece.material_override as StandardMaterial3D
-		if not existing:
-			continue
-		if recolored.has(existing):
-			piece.material_override = recolored[existing]
-			continue
-		var material := existing.duplicate() as StandardMaterial3D
-		if material.emission_enabled:
-			material.albedo_color = accent
-			material.emission = accent
-		else:
-			var shade := clampf(existing.albedo_color.get_luminance() * 4.0, 0.25, 1.0)
-			material.albedo_color = base.darkened(1.0 - shade * 0.94)
-		recolored[existing] = material
-		piece.material_override = material
-
-
-static func _hide_meshes(parent: Node3D) -> void:
-	for child: Node in parent.get_children():
-		if child is MeshInstance3D:
-			child.hide()
-
+	return _figure(FACTION_MODELS.get(kind, FACTION_MODELS.robot), "Faction")
 
 static func _color(color: Color, emission: float = 0.0) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()

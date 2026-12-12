@@ -1,7 +1,21 @@
-# Viewbreak 2.0 development checkpoint
+# Viewbreak 2.0 development QA
 
-- Both packaged builds: 64 gameplay regression checks and 56 dispatch checks (all four arenas, relay progression, interceptor and victory) in Linux Godot using their real packaged resources.
-- 46 synthetic touch checks at 1280×720 and separately 46 at 1600×720 on source; 46 more on APK-packaged resources. These checks are not native Android touch delivery.
-- Android: signed APK, Android 7+ ARM64, target SDK 36, package com.tahashiburrahman.viewbreak, version 2.0.0 / 20000. APK signature and 16 KiB alignment verified. Physical Android install and play are unverified.
-- Windows: x64 EXE with the Viewbreak native icon and embedded game pack. Windows runtime is unverified; Wine failed before launching the game.
-- Full asset pass and short optional stories still in progress. No merge or public release until approved.
+Tested with Godot 4.7.2 against the integrated project and four replacement
+sectors. These checks exercise the actual game scene and shared world; they are
+not physical Android or a Windows-native interaction claim.
+
+| Lane | Result |
+| --- | --- |
+| Desktop regression | 64 assertions passed: ten survivor choices, four sectors and their threats, deploy, movement, scope switch, aim, zoom, shield, score, defeat, restart, shared animation. |
+| Dispatch checks | 56 assertions passed: all 12 relay cells both navigable and free of hard collision, scope cannot activate relays, interceptor state/damage, victory and reset checked across all four sectors. |
+| Synthetic touch, 1280×720 | 46 assertions passed: tap menus, drag/release/cancel, aim/fire, actions, scope and overhead state, Back/pause, three restarts, LOS and hazard. |
+| Synthetic touch, 1600×720 | Same 46 touch assertions passed at 20:9. |
+| Rendered Linux | Captures from the real Godot application using Mesa llvmpipe: title, illustrated loading, ten survivor picks, sector select, four overhead layouts and first-person scope. Scripted fixtures position the camera consistently. |
+
+Reproduction commands are in the README. For the rendered lane, set
+`VIEWBREAK_CAPTURE_DIR` to a writable output folder and run the actual game
+with `godot --path . --script tools/capture.gd -- --touch-ui` on a working display.
+
+Headless tests do not measure GPU frame pacing. Physical touchscreen feel,
+real cutouts, launcher presentation and Windows/Android device behavior
+must be reported separately from these source checks.

@@ -1,79 +1,86 @@
-# Viewbreak 2.0 · Development
+# Viewbreak 2.0
 
-![Viewbreak title screen running in Godot](docs/screenshots/title.png)
+![Viewbreak title screen rendered in Godot](docs/screenshots/title.png)
 
-**Plan from above. Fight at street level.** Scout from above, switch to first person to
-fight, then drop back overhead to escape. Both cameras share the same survivor,
-health, arena and enemies. An offline, single-player Godot arcade game.
+**Find the route from above. Fight it at street level.** An offline Godot
+arcade game for Android and Windows. Scout each sector from overhead, then
+switch to first person when it's time to fight. Both views share one world,
+including your position, health, enemies and objectives.
 
-## Development checkpoint
+## How a mission works
 
-This branch is for review before merging. The first APK and EXE contain the new courier, several modular props, four arena illustrations, and new relay missions. The complete roster and arena asset replacements and optional mission stories are still in development. No 2.0 release has been published. Android and Windows have not been run on their target devices.
+Choose a survivor and a sector, then **Deploy**. Link three amber relays in
+overhead view. When the last relay connects, defeat the interceptor to complete
+the mission. Regular defeats are worth 100 points with a quick-chain bonus;
+the interceptor is worth 1,600. Try for Bronze (500), Silver (1,200) or Gold
+(2,400), and beat your saved high score for each sector. The hazard level rises
+as time passes. An amber enemy ring tells you an attack is coming.
+
+A short dispatch story connects the four rescue missions. Play sectors in
+any order, or switch off the story in Settings. No narrative prompt blocks a
+route, combat, or deployment.
+
+| Action | Android | Windows |
+| --- | --- | --- |
+| Move overhead | Drag anywhere on the field; lift to stop | Move the cursor |
+| Switch to first person | Tap **Scope**; tap **Overhead** to leave | Hold right-click, release to leave |
+| Aim / fire | Swipe to aim; tap the field to fire | Move to aim; left-click to shoot |
+| Dash / shield | Tap **Dash** overhead or **Shield** in scope | Middle-click |
+| Heal | Step over a teal med station when hurt | Left-click a nearby station with a clear path |
+| Pause | Tap **Pause** in either view or use Android Back | Escape, Mouse Back, or **Pause** in overhead |
+
+Settings include left-handed action buttons, aim and movement sensitivity,
+reduced flashes, performance profile, and optional dispatch story.
+
+## Four sectors, ten survivors
+
+| Sector | Route and threat |
+| --- | --- |
+| **Floodline** | Divided flood channels and tall viaduct lines; security units hold long lanes. |
+| **Falling Signal** | Radar-array crossings and fast-fired plasma; read lanes before committing. |
+| **Cinder Clinic** | Triage alleys and patient cordons; fast melee swarms punish tight turns. |
+| **Signal Fault** | Prism-cracked service passages and open vault approaches; use distance against its heavy faction. |
+
+Ten selectable survivors and four enemy factions use original low-poly models
+with compatible shared animation. The survivors have different appearances and
+backstories, not different stats.
+
+## Screenshots and models
 
 | Overhead navigation | First-person scope |
 | --- | --- |
-| ![Digital District overhead in Godot](docs/screenshots/overhead.png) | ![Digital District scope in Godot](docs/screenshots/scope.png) |
+| ![Floodline, overhead](docs/screenshots/overhead.png) | ![Floodline, first person](docs/screenshots/scope.png) |
 
-Screenshots show the actual game rendered in Linux Godot, not Android hardware.
+[Survivor models](docs/screenshots/survivor-lineup.jpg) · [Enemy factions](docs/screenshots/faction-lineup.jpg) · [Four arenas](docs/screenshots/arena-board.jpg)
 
-## Play
+Gameplay screenshots were rendered in desktop Godot; they are not Android device captures. The character lineups are Blender model renders.
 
-**Play → Survivor → Map → Deploy.** Go for Bronze (500), Silver (1,200) or Gold
-(2,400). Defeating an enemy earns 100 points; quick consecutive defeats earn
-bonus points. The hazard level rises over time. A warm ring warns that an enemy
-is about to attack. Your best score for each arena is saved locally once the run ends.
+## Development and testing
 
-| Action | Android | Desktop |
-| --- | --- | --- |
-| Move overhead | Drag from anywhere on the playfield, then lift to stop | Move the cursor |
-| Switch to first person | Tap **Scope**; tap **Overhead** to leave | Hold right-click, release to leave |
-| Aim and fire | Swipe to aim; short-tap the field to shoot | Move to aim; left-click to shoot |
-| Dash / Shield | Tap **Dash** overhead or **Shield** in scope | Middle-click |
-| Heal | Step over a mint med station when hurt | Left-click a nearby station with a clear path |
-| Pause | Tap **Pause** in either view | Escape, Mouse Back, or **Pause** in overhead |
-
-Android's action cluster can be switched to the left in Settings. Settings also
-include aim/movement sensitivity, reduced flashes and a performance profile.
-No internet permission or audio required.
-
-## Arenas
-
-| Map | Challenge |
-| --- | --- |
-| The Digital District | Security robots hold industrial streets with energy bolts. |
-| Kepler Outpost | Alien raiders fire faster plasma across research facilities. |
-| Quarantine Ward | Fast melee swarms use tight triage lanes. |
-| Hollow Rift | Tough melee monsters guard an old vault. |
-
-The ten selectable survivors retain distinct appearances and stories. They use
-the same combat stats. Map selection is independent of survivor selection.
-
-## Build and QA
-
-Open `project.godot` in **Godot 4.7.2** with matching export templates. This
-project uses the Compatibility renderer and procedural 3D worlds/models.
-Run the original desktop smoke check with:
+This is a **development-branch candidate**, not a public release. Android export
+uses a separate application ID, `com.tahashiburrahman.viewbreak`. The game is
+offline and has no audio or internet permission. Open `project.godot` in
+Godot 4.7.2 with the Compatibility renderer and matching export templates.
 
 ```sh
+godot --headless --path . --editor --import --quit
 godot --headless --path . -- --smoke-test
-godot --path . -- --touch-ui
+godot --headless --path . --script tests/dispatch_qa.gd -- --touch-ui
+godot --headless --path . --script tests/viewbreak_touch_qa.gd -- --touch-ui
+godot --headless --path . --script tests/viewbreak_touch_qa.gd -- --touch-ui --wide
 ```
 
-The second command previews the Android HUD on a desktop; it is not a physical
-phone test. With Android SDK, Java, templates and an appropriate signing key
-configured in Godot, export using the Android preset:
-
-```sh
-mkdir -p Builds/Android
-godot --headless --path . --export-debug Android Builds/Android/Viewbreak.apk
-```
-
-A debug APK is for testing, not a store-ready release. See
-[development status](DEVELOPMENT_STATUS.md) for limitations. The previous source checkpoint remains available under its original tag.
+The first-person safety and target previews use the game simulation. Touch UI
+and captures on Linux do not substitute for an Android hardware test.
 
 | Source | Responsibility |
 | --- | --- |
-| `game.gd` | Shared simulation, camera transitions, combat, touch and mouse input |
-| `interface.gd`, `selection.gd` | Title, loadout, touch HUD, overlays and settings |
-| `district.gd`, `sectors.gd` | Arena geometry, collision, navigation and spawn points |
-| `survivor_base.gd`, `survivor_gear.gd`, `roster.gd`, `models.gd` | Original roster design, enemy models and animation |
+| `game.gd` | Shared world, camera transitions, missions, enemies, scoring and touch/mouse |
+| `interface.gd`, `selection.gd`, `loading_screen.gd` | Title, loadout, HUD, optional dispatch text, settings |
+| `viewbreak_arenas.gd`, `district.gd` | Sector geometry, collision and pathfinding |
+| `roster.gd`, `models.gd`, `assets/viewbreak/models/` | Rig adapters, poses, original visible models and props |
+| `assets/viewbreak/ui/`, `assets/viewbreak/dispatch_story.json` | Original visual assets and dispatch story data |
+| `tests/`, `tools/` | Regression fixtures, real rendered captures, reproducible model/graphic generation |
+
+See [development status](DEVELOPMENT_STATUS.md), [test evidence](TEST_REPORT.md),
+[3D integration](docs/ASSETS-3D.md), and [dispatch notes](docs/DISPATCH-STORY.md).

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "sender": "Mara / Dispatch",
+  "setup": "After the blackout, the city lost its evacuation grid. You're the courier. Bring three relays online and keep the way out open.",
+  "sectors": {
+    "digital": {
+      "title": "The Last Green Light",
+      "briefing": "The district sealed its own streets. Reconnect the traffic relays before the night buses arrive.",
+      "relays": ["Bus lanes mapped.", "Traffic lock traced.", "Exit route sent. Signal Warden closing."],
+      "victory": "The lights turn green in sequence. The first bus answers with two short honks."
+    },
+    "orbit": {
+      "title": "Return Address",
+      "briefing": "Kepler heard the buses but can't transmit back. Link its ground relays and pull the shuttle onto the evacuation grid.",
+      "relays": ["Ground beacon live.", "Science crew located.", "Shuttle cleared. Kepler Interceptor closing."],
+      "victory": "The shuttle lifts with its cabin lights on. Its first transmission is a roll call."
+    },
+    "quarantine": {
+      "title": "Keep the Porch Light On",
+      "briefing": "Quarantine's ward is still occupied. Use Kepler's signal to reconnect its power relays.",
+      "relays": ["Backup feed stable.", "Ward channel open.", "Ward power restored. Cordon Breaker closing."],
+      "victory": "The ward doors open. A medic tapes a handwritten arrow to the last lit window."
+    },
+    "rift": {
+      "title": "A Way Out",
+      "briefing": "The vault is warping every route we've opened. Link its relays to the city grid and hold the signal.",
+      "relays": ["Vault feed grounded.", "Evacuation lanes stable.", "Grid synchronized. Vault Colossus closing."],
+      "victory": "The interference drops. Buses, shuttle and ward all answer. Mara says, “We can see the way out.”"
+    }
+  }
+}

@@ -1,21 +1,25 @@
-# Viewbreak 2.0
+# Viewbreak 2.0 development candidate
 
-## Candidate scope
+## Integrated
 
-A redesigned offline survival build on the original shared 3D simulation. Native
-touch joins existing desktop mouse input. All ten survivors and four arenas
-carry forward, so changes to the cameras and HUD do not strand original content.
+- Endpoint flow and UI: title, separate survivor/sector selection, illustrated
+  dispatch screens, large stateful mobile actions, scope/overhead presentation,
+  readable touch instructions, defeat/victory and retry.
+- Inputs: native Godot touch and desktop mouse, focus/cancel-safe dragging,
+  optional left-side actions, aim sensitivity, reduced flashes and Android
+  safe-area insets.
+- Gameplay: one shared two-view world, 12 clear relay positions across four
+  three-relay deployable missions, four interceptors, map-local saved best
+  scores, chains, ranks, attack warnings, and line-of-sight scope assist.
+- Original presentation: ten survivor GLBs, four faction GLBs, three transit
+  props, four authored sector layouts, original dispatch and loading artworks,
+  native glyphs, title mark, and launcher layers. Sector story can be disabled.
 
-- One-thumb overhead drag, scope toggle, swipe aim and tap fire. Boundary
-  cancellation, pause, focus loss and camera switches clear the input owner.
-- Dash in overhead, shield in scope and step onto med stations to heal on Android.
-  Swappable action-button side and reduced-flash settings; Android defaults to the
-  lower-resolution 3D render profile. Android safe-area insets are applied to HUD.
-- Signal targets at 500/1200/2400, close-timed kill chains, five timed threat levels,
-  warning rings, line-of-sight scope assist, hit feedback, sector high scores and
-  clearer retry information.
-- New title briefing, editorial control panels, launcher treatment and in-match
-  scope/overhead styles. The original deployment illustration is retained.
+## Gates
 
-A physical device playtest must still verify launch, touch reach on both sides,
-safe areas on notched displays, app switching and practical frame pacing.
+- Headless regression, synthetic touch and route/dispatch checks are reported
+  in TEST_REPORT.md. Real rendered captures are from Godot on Linux, not Android.
+- Packaging uses ARM64 Android and an embedded Windows x64 package. A device
+  test remains important for launcher masks, touch reach, lifecycle and frame
+  pacing; any unverified platform limitations must stay visible on handoff.
+- Keep this candidate on the development branch pending owner review.

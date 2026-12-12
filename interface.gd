@@ -25,6 +25,7 @@ var relay_indicator: Label
 var ability_frame: Control
 var left_handed := false
 var reduce_flash := false
+var story_on := true
 var reticle: Control
 var health_text: Label
 var hp_bar: ProgressBar
@@ -97,6 +98,7 @@ func setup(controller: Node) -> void:
 	settings.load(SAVE_PATH)
 	left_handed = bool(settings.get_value("touch", "left_handed", false))
 	reduce_flash = bool(settings.get_value("display", "reduce_flash", false))
+	story_on = bool(settings.get_value("story", "enabled", true))
 	game.look_sensitivity = clampf(float(settings.get_value("mouse", "look", 1.0)), 0.2, 2.5)
 	game.move_sensitivity = clampf(float(settings.get_value("mouse", "move", 1.0)), 0.4, 2.5)
 	game.dead_zone = clampf(float(settings.get_value("mouse", "dead_zone", 0.7)), 0.2, 2.0)
@@ -231,12 +233,13 @@ func _build_hud() -> void:
 	abilities.add_child(ability_bar)
 	notice_text = _label("", 17, CYAN)
 	notice_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	notice_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hud.add_child(notice_text)
 	relay_indicator = _label("▼", 30, LILAC)
 	relay_indicator.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud.add_child(relay_indicator)
 	relay_indicator.size = Vector2(40, 40)
-	_pin(notice_text, Vector2(0.5, 1), Rect2(-220, -60, 440, 36))
+	_pin(notice_text, Vector2(0.5, 1), Rect2(-295, -75, 590, 54))
 	reticle = ScopeMarks.new()
 	reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(reticle)
@@ -245,18 +248,24 @@ func _build_hud() -> void:
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Interactive HUD must render above the full-viewport scope/flash controls.
+	hud.move_child(pause_button, -1)
+	pause_button.z_index = 4
 	var guide := TouchGuide.new()
 	guide.game = game
 	touch_guide = guide
 	touch_guide.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(touch_guide)
 	touch_guide.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_button.icon = preload("res://assets/viewbreak/ui/ui_pause.svg")
+	pause_button.add_theme_constant_override("icon_max_width", 22)
 	mobile_scope = _button("Scope", game.toggle_mobile_scope, true)
 	mobile_ability = _button("Dash", game._ability)
 	for button in [mobile_scope, mobile_ability]:
 		hud.add_child(button)
 		button.visible = game.touch_mode
 		button.add_theme_font_size_override("font_size", 25)
+		button.add_theme_constant_override("icon_max_width", 28)
 	_layout_touch()
 
 func _layout_touch() -> void:
@@ -311,10 +320,15 @@ func refresh() -> void:
 	reticle.has_lock = game.aim_lock
 	reticle.hit_on = game.hit_feedback > 0
 	reticle.queue_redraw()
-	pause_button.text = "Release RMB" if game.scoped and not game.touch_mode else "Pause"
+	var pause_caption := "Release RMB" if game.scoped and not game.touch_mode else "Pause"
+	if pause_button.text != pause_caption:
+		pause_button.text = pause_caption
 	pause_button.disabled = game.scoped and not game.touch_mode
 	if game.touch_mode:
 		mobile_scope.text = "Overhead" if game.scoped else "Scope"
+		mobile_scope.icon = preload("res://assets/viewbreak/ui/ui_overhead.svg") if game.scoped else preload("res://assets/viewbreak/ui/ui_scope.svg")
+		mobile_scope.add_theme_color_override("icon_normal_color", INK)
+		mobile_ability.icon = preload("res://assets/viewbreak/ui/ui_shield.svg") if game.scoped else preload("res://assets/viewbreak/ui/ui_dash.svg")
 		mobile_ability.text = ("Shield" if game.scoped else "Dash") if cooldown <= 0 else "%.1fs" % cooldown
 		mobile_ability.disabled = cooldown > 0
 		touch_guide.queue_redraw()
@@ -344,7 +358,7 @@ func show_page(name: String) -> void:
 	if name == "loading":
 		var loading := LoadingScreen.new()
 		menu.add_child(loading)
-		loading.setup(game.MAPS[game.map_index].name, game.MAPS[game.map_index].id)
+		loading.setup(game.MAPS[game.map_index].name, game.MAPS[game.map_index].id, str(game.story_beat().get("briefing", "")))
 		return
 	if name == "menu":
 		_build_title()
@@ -376,6 +390,11 @@ func show_page(name: String) -> void:
 			content.add_child(_label("SECTOR BEST  %06d" % game.best_score, 17, MUTED))
 			content.add_child(_label("SIGNAL  /  %s" % ["UNRANKED", "BRONZE", "SILVER", "GOLD"][game.rank_index], 17, LILAC))
 			content.add_child(_label("TIME  %02d:%02d   /   HAZARD  %d" % [int(game.elapsed) / 60, int(game.elapsed) % 60, game.heat_level], 16, MUTED))
+			var finale: String = str(game.story_beat().get("victory", "")) if name == "victory" else ""
+			if not finale.is_empty():
+				var note := _label(finale, 16, LILAC)
+				note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				content.add_child(note)
 			content.add_child(_button("Restart", game.start, true))
 			content.add_child(_button("Main menu", game.main_menu))
 			content.add_child(_button("Exit game", func(): get_tree().quit()))
@@ -487,6 +506,11 @@ func _build_settings(content: VBoxContainer) -> void:
 	flash.button_pressed = reduce_flash
 	flash.toggled.connect(func(enabled): reduce_flash = enabled)
 	content.add_child(flash)
+	var dispatch := CheckButton.new()
+	dispatch.text = "Dispatch story"
+	dispatch.button_pressed = story_on
+	dispatch.toggled.connect(func(enabled): story_on = enabled)
+	content.add_child(dispatch)
 	content.add_child(_button("Done", func():
 		_save_settings()
 		show_page(settings_back), true))
@@ -516,4 +540,5 @@ func _save_settings() -> void:
 	settings.set_value("display", "fullscreen", full)
 	settings.set_value("display", "reduce_flash", reduce_flash)
 	settings.set_value("touch", "left_handed", left_handed)
+	settings.set_value("story", "enabled", story_on)
 	settings.save(SAVE_PATH)

@@ -24,7 +24,7 @@ class Activity extends Control:
 			Color("#ffbc62"), 2.0)
 
 
-func setup(map_name: String, sector: String = "digital") -> void:
+func setup(map_name: String, sector: String = "digital", briefing: String = "") -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var background := ColorRect.new()
@@ -59,12 +59,14 @@ func setup(map_name: String, sector: String = "digital") -> void:
 	add_child(status)
 	status.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	status.offset_left = 54.0
-	status.offset_top = -147.0
-	status.offset_right = 424.0
+	status.offset_top = -183.0
+	status.offset_right = 600.0
 	status.offset_bottom = -46.0
 	status.add_child(_label("VIEWBREAK   /   DEPLOYING", 16, AMBER))
 	status.add_child(_label(map_name, 31, TEXT))
-	status.add_child(_label("Preparing the sector.", 14, MUTED))
+	var message := _label(briefing if not briefing.is_empty() else "Preparing the sector.", 17, MUTED)
+	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status.add_child(message)
 	var activity := Activity.new()
 	activity.custom_minimum_size = Vector2(168, 10)
 	activity.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

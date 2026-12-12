@@ -207,7 +207,8 @@ func _choose(index: int) -> void:
 	name_label.add_theme_color_override("font_color", accent)
 	if choose_character:
 		region_label.text = entry.region
-	story_label.text = entry.story if choose_character else entry.description
+	var beat: Dictionary = {} if choose_character else ui.game.story_beat(index)
+	story_label.text = entry.story if choose_character else str(beat.get("briefing", entry.description))
 	overview.text = "Pick a survivor. All share the same combat toolkit." if choose_character else "Deploying as %s" % Roster.CHARACTERS[ui.game.character_index].name
 	if not choose_character:
 		arena_badge.texture = load("res://assets/viewbreak/ui/arena_%s.svg" % entry.id)
