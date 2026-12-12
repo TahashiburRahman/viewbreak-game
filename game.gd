@@ -62,6 +62,12 @@ var avatar: Node3D
 var shield: MeshInstance3D
 var overhead: Camera3D
 var scope: Camera3D
+var shoulder: Camera3D
+var combat_view := 0
+var shoulder_clear := false
+var aim_point := Vector3.ZERO
+var camera_probe := SphereShape3D.new()
+var camera_query := PhysicsShapeQueryParameters3D.new()
 var weapon: Node3D
 var bots: Array[Dictionary] = []
 var bolts: Array[Dictionary] = []
@@ -157,6 +163,13 @@ func _ready() -> void:
 	scope = Camera3D.new()
 	scope.near = 0.065
 	add_child(scope)
+	shoulder = Camera3D.new()
+	shoulder.near = 0.11
+	camera_probe.radius = 0.23
+	camera_query.shape = camera_probe
+	camera_query.collision_mask = 1
+	camera_query.margin = 0.045
+	add_child(shoulder)
 	var cursor := load("res://cursor.svg") as Texture2D
 	Input.set_custom_mouse_cursor(cursor, Input.CURSOR_ARROW, Vector2(4, 3))
 	ui = Interface.new()
@@ -269,6 +282,7 @@ func start() -> void:
 	scope_fov = 70.0
 	overhead.size = map_size
 	scope.fov = scope_fov
+	shoulder.fov = scope_fov
 	overhead.position = player.position + Vector3.UP * 32.0
 	state = "play"
 	_set_scope(false)
@@ -313,7 +327,9 @@ func _notification(what: int) -> void:
 		match ui.page:
 			"play": pause_game()
 			"pause": resume_game()
-			"settings": ui.show_page(ui.settings_back)
+			"settings":
+				ui._save_settings()
+				ui.show_page(ui.settings_back)
 			"maps": ui.show_page("characters")
 			"controls", "characters", "defeat", "victory": main_menu()
 		return
@@ -399,6 +415,49 @@ func _unhandled_input(event: InputEvent) -> void:
 		MOUSE_BUTTON_LEFT:
 			_interact()
 
+func set_combat_view(index: int) -> void:
+	combat_view = clampi(index, 0, 1)
+	_clear_touch()
+	if scoped and is_instance_valid(player):
+		_update_aim_camera()
+		ui.refresh()
+
+func combat_view_label() -> String:
+	if combat_view == 0:
+		return "FIRST PERSON"
+	return "THIRD PERSON" if shoulder_clear else "THIRD PERSON  /  COVER"
+
+func _update_aim_camera() -> void:
+	var aim_basis := Basis.from_euler(Vector3(pitch, yaw, 0))
+	var eye := player.position + Vector3.UP * 1.54
+	scope.position = eye
+	scope.basis = aim_basis
+	var hit := _ray(eye, eye - aim_basis.z * 26.0, 1 | 4)
+	aim_lock = not hit.is_empty() and hit.collider is CharacterBody3D
+	aim_point = Vector3(hit.position) if not hit.is_empty() else eye - aim_basis.z * 26.0
+	shoulder_clear = false
+	if combat_view == 1:
+		# Sweep a sphere from the eye to the shoulder rig, never through cover.
+		# The gameplay ray and projectile still originate at the eye, not the rig.
+		var offset := aim_basis.z * 3.0 + aim_basis.x * 0.79 + Vector3.UP * 0.42
+		camera_query.transform.origin = eye
+		camera_query.motion = offset
+		var space := get_world_3d().direct_space_state
+		var sweep := space.cast_motion(camera_query)
+		var safe_fraction := sweep[0] if not sweep.is_empty() else 0.0
+		if not space.intersect_shape(camera_query, 1).is_empty():
+			safe_fraction = 0.0
+		shoulder_clear = safe_fraction >= 0.47
+		shoulder.position = eye + offset * maxf(0.0, safe_fraction - 0.035)
+		shoulder.basis = aim_basis
+		shoulder.fov = scope.fov
+	if shoulder_clear:
+		shoulder.make_current()
+	else:
+		scope.make_current()
+	avatar.visible = shoulder_clear
+	weapon.visible = not shoulder_clear
+
 func _set_scope(enabled: bool) -> void:
 	if not is_instance_valid(player):
 		return
@@ -408,13 +467,12 @@ func _set_scope(enabled: bool) -> void:
 		pitch = 0
 		_face_nearest_bot()
 		player.rotation.y = yaw
-		scope.position = player.position + Vector3.UP * 1.54
-		scope.rotation = Vector3(pitch, yaw, 0)
-		scope.make_current()
+		_update_aim_camera()
 		if not touch_mode:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	else:
 		overhead.make_current()
+		shoulder_clear = false
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		if scoped and not touch_mode and DisplayServer.get_name() != "headless":
 			lock_origin = get_viewport().get_visible_rect().size * 0.5
@@ -428,13 +486,14 @@ func _set_scope(enabled: bool) -> void:
 			grace_left = SCOPE_GRACE
 			grace_cooldown = SCOPE_GRACE_COOLDOWN
 	scoped = enabled
+	weapon.visible = enabled and not shoulder_clear
 	if enabled and first_scope_hint:
 		first_scope_hint = false
 		_notice("Swipe to aim  •  Tap to fire" if touch_mode else "Aim with the mouse  •  Left-click to fire", 2.9)
 	elif not enabled and feedback.begins_with("Swipe to aim"):
 		_notice("Drag towards the amber relay", 1.6)
 	ui.refresh()
-	avatar.visible = not enabled
+	avatar.visible = not enabled or shoulder_clear
 	operator_ring.visible = not enabled
 	player.velocity = Vector3.ZERO
 	dash_left = 0
@@ -477,19 +536,17 @@ func _physics_process(delta: float) -> void:
 	volley_timer = maxf(0, volley_timer - delta)
 	feedback_time = maxf(0, feedback_time - delta)
 	damage_flash = maxf(0, damage_flash - delta)
-	shield.visible = shield_left > 0 and not scoped
+	shield.visible = shield_left > 0 and (not scoped or shoulder_clear)
 	_move_player(delta)
 	_update_dispatch(delta)
 	district.update_roofs(player.position)
 	overhead.position = overhead.position.lerp(player.position + Vector3.UP * 32.0, 1.0 - exp(-10 * delta))
 	overhead.size = lerpf(overhead.size, map_size, 1.0 - exp(-11 * delta))
-	scope.position = player.position + Vector3.UP * 1.54
-	scope.rotation = Vector3(pitch, yaw, 0)
-	aim_lock = false
-	if scoped:
-		var aim := _ray(scope.position, scope.position - scope.basis.z * 26.0, 1 | 4)
-		aim_lock = not aim.is_empty() and aim.collider is CharacterBody3D
 	scope.fov = lerpf(scope.fov, scope_fov, 1.0 - exp(-13 * delta))
+	if scoped:
+		_update_aim_camera()
+	else:
+		aim_lock = false
 	weapon.position.z = -0.64 + fire_timer * 0.34
 	spawn_timer -= delta
 	if spawn_timer <= 0 and relay_stage < 3 and bots.size() < (6 + heat_level):
@@ -589,7 +646,7 @@ func _fire() -> void:
 	var direction := -Basis.from_euler(Vector3(pitch, yaw, 0)).z
 	var origin := player.position + Vector3.UP * 1.54
 	_bolt(origin, direction, true)
-	_burst(scope.to_global(Vector3(0.38, -0.29, -1.0)), CYAN, 4)
+	_burst(origin + direction * 0.75 if shoulder_clear else scope.to_global(Vector3(0.38, -0.29, -1.0)), CYAN, 4)
 
 func _bolt(origin: Vector3, direction: Vector3, friendly: bool) -> void:
 	var sphere := SphereMesh.new()

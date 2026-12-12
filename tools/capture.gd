@@ -16,6 +16,23 @@ func _capture() -> void:
 	var scene := load("res://main.tscn") as PackedScene
 	var game := scene.instantiate()
 	root.add_child(game)
+	if "--views-only" in OS.get_cmdline_user_args():
+		game.ui.show_page("settings")
+		await _save("00-combat-camera-settings")
+		game.map_index = 0
+		game.set_combat_view(0)
+		game.start()
+		game.spawn_timer = 90.0
+		game._spawn_bot()
+		game.bots[0].body.position = Vector3(-0.6, 0, 1.1)
+		game.bots[0].attack = 60.0
+		await _save("01-overhead")
+		game.toggle_mobile_scope()
+		await _save("02-first-person")
+		game.set_combat_view(1)
+		await _save("03-third-person")
+		quit()
+		return
 	if "--scope-only" in OS.get_cmdline_user_args():
 		game.map_index = 0
 		game.start()

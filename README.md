@@ -1,10 +1,10 @@
-# Viewbreak 2.0
+# Viewbreak 2.0 · Development
 
 ![Viewbreak title screen rendered in Godot](docs/screenshots/title.png)
 
 **Find the route from above. Fight it at street level.** An offline Godot
 arcade game for Android and Windows. Scout each sector from overhead, then
-switch to first person when it's time to fight. Both views share one world,
+switch to first- or third-person combat when it's time to fight. All views share one world,
 including your position, health, enemies and objectives.
 
 ## How a mission works
@@ -23,14 +23,18 @@ route, combat, or deployment.
 | Action | Android | Windows |
 | --- | --- | --- |
 | Move overhead | Drag anywhere on the field; lift to stop | Move the cursor |
-| Switch to first person | Tap **Scope**; tap **Overhead** to leave | Hold right-click, release to leave |
+| Switch to combat view | Tap **Scope**; tap **Overhead** to leave | Hold right-click, release to leave |
 | Aim / fire | Swipe to aim; tap the field to fire | Move to aim; left-click to shoot |
 | Dash / shield | Tap **Dash** overhead or **Shield** in scope | Middle-click |
 | Heal | Step over a teal med station when hurt | Left-click a nearby station with a clear path |
 | Pause | Tap **Pause** in either view or use Android Back | Escape, Mouse Back, or **Pause** in overhead |
 
-Settings include left-handed action buttons, aim and movement sensitivity,
-reduced flashes, performance profile, and optional dispatch story.
+Settings include a **Combat camera** choice: **First person** (default) or
+**Third person** (over the shoulder). The choice persists and can be changed
+from Pause. Cover may briefly bring the third-person view to eye level to
+avoid clipping, without changing aim or firing position. Settings also include
+left-handed buttons, aim and movement sensitivity, reduced flashes, graphics
+profile and optional story.
 
 ## Four sectors, ten survivors
 
@@ -45,15 +49,13 @@ Ten selectable survivors and four enemy factions use original low-poly models
 with compatible shared animation. The survivors have different appearances and
 backstories, not different stats.
 
-## Screenshots and models
+## Screenshots
 
-| Overhead navigation | First-person scope |
-| --- | --- |
-| ![Floodline, overhead](docs/screenshots/overhead.png) | ![Floodline, first person](docs/screenshots/scope.png) |
+| Overhead navigation | First person | Third person |
+| --- | --- | --- |
+| ![Floodline, overhead](docs/screenshots/overhead.png) | ![Floodline, first person](docs/screenshots/scope.png) | ![Floodline, over the shoulder](docs/screenshots/third-person.png) |
 
-[Survivor models](docs/screenshots/survivor-lineup.jpg) · [Enemy factions](docs/screenshots/faction-lineup.jpg) · [Four arenas](docs/screenshots/arena-board.jpg)
-
-Gameplay screenshots were rendered in desktop Godot; they are not Android device captures. The character lineups are Blender model renders.
+Actual Godot gameplay from a desktop touch-sized viewport. A new Astra enemy and environment art pass is underway. No public release or merge yet.
 
 ## Development and testing
 
@@ -66,6 +68,7 @@ Godot 4.7.2 with the Compatibility renderer and matching export templates.
 godot --headless --path . --editor --import --quit
 godot --headless --path . -- --smoke-test
 godot --headless --path . --script tests/dispatch_qa.gd -- --touch-ui
+godot --headless --path . --script tests/camera_qa.gd -- --touch-ui
 godot --headless --path . --script tests/viewbreak_touch_qa.gd -- --touch-ui
 godot --headless --path . --script tests/viewbreak_touch_qa.gd -- --touch-ui --wide
 ```

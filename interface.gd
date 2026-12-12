@@ -68,12 +68,15 @@ class ScopeMarks extends Control:
 	var shield_on := false
 	var has_lock := false
 	var hit_on := false
+	var aim_screen := Vector2.INF
 	func _draw() -> void:
-		var middle := get_global_transform().affine_inverse() * get_viewport_rect().get_center()
+		var viewport_rect := get_viewport_rect()
+		var center := get_global_transform().affine_inverse() * viewport_rect.get_center()
+		var middle := center if not aim_screen.is_finite() else get_global_transform().affine_inverse() * aim_screen
 		var tint := Color("#ffbc62") if has_lock else Color("#62dad2")
 		var radius := minf(size.x, size.y) * 0.34
 		for corner in [Vector2(-1,-1), Vector2(-1,1), Vector2(1,-1), Vector2(1,1)]:
-			var point: Vector2 = middle + Vector2(corner) * radius
+			var point: Vector2 = center + Vector2(corner) * radius
 			draw_line(point, point - Vector2(corner.x * 32, 0), tint, 2, true)
 			draw_line(point, point - Vector2(0, corner.y * 32), tint, 2, true)
 		for axis in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
@@ -99,6 +102,7 @@ func setup(controller: Node) -> void:
 	left_handed = bool(settings.get_value("touch", "left_handed", false))
 	reduce_flash = bool(settings.get_value("display", "reduce_flash", false))
 	story_on = bool(settings.get_value("story", "enabled", true))
+	game.combat_view = clampi(int(settings.get_value("camera", "combat", 0)), 0, 1)
 	game.look_sensitivity = clampf(float(settings.get_value("mouse", "look", 1.0)), 0.2, 2.5)
 	game.move_sensitivity = clampf(float(settings.get_value("mouse", "move", 1.0)), 0.4, 2.5)
 	game.dead_zone = clampf(float(settings.get_value("mouse", "dead_zone", 0.7)), 0.2, 2.0)
@@ -310,7 +314,10 @@ func refresh() -> void:
 			relay_indicator.text = "▼"
 		relay_indicator.position = point - Vector2(20, 56)
 	var zoom: float = 70.0 / game.scope.fov if game.scoped else 19.0 / game.overhead.size
-	status_text.text = "SCOPE  •  Swipe aim / tap fire" if game.touch_mode and game.scoped else "OVERHEAD  •  Drag to move" if game.touch_mode else "%s   /   %.1f×" % ["3D SCOPE" if game.scoped else "OVERHEAD", zoom]
+	if game.scoped:
+		status_text.text = game.combat_view_label()
+	else:
+		status_text.text = "OVERHEAD  •  Drag to move" if game.touch_mode else "OVERHEAD   /   %.1f×" % zoom
 	var cooldown: float = game.shield_timer if game.scoped else game.dash_timer
 	var maximum := 7.0 if game.scoped else 2.8
 	ability_bar.value = 1.0 - cooldown / maximum
@@ -319,6 +326,11 @@ func refresh() -> void:
 	reticle.shield_on = game.shield_left > 0
 	reticle.has_lock = game.aim_lock
 	reticle.hit_on = game.hit_feedback > 0
+	reticle.aim_screen = Vector2.INF
+	if game.scoped and game.shoulder_clear:
+		var available := get_viewport().get_visible_rect().grow(-30)
+		var projected: Vector2 = game.shoulder.unproject_position(game.aim_point)
+		reticle.aim_screen = projected.clamp(available.position, available.end)
 	reticle.queue_redraw()
 	var pause_caption := "Release RMB" if game.scoped and not game.touch_mode else "Pause"
 	if pause_button.text != pause_caption:
@@ -400,7 +412,7 @@ func show_page(name: String) -> void:
 			content.add_child(_button("Exit game", func(): get_tree().quit()))
 		"controls":
 			content.add_child(_label("Controls", 34))
-			var lines := ["Drag on the field to move; lift to stop.", "Tap Scope to enter first person.", "Swipe to aim; tap the field to fire.", "Tap Overhead to run again.", "Dash on the ground. Shield in the scope.", "Walk across a mint cross to recover health."] if game.touch_mode else ["Move the cursor to walk or run", "Hold right-click to aim in 3D", "Release right-click to return overhead", "Left-click to interact or fire", "Scroll to change zoom", "Middle-click to dash or shield", "Escape or Mouse Back pauses the run"]
+			var lines := ["Drag on the field to move; lift to stop.", "Tap Scope to enter your selected combat view.", "Swipe to aim; tap the field to fire.", "Tap Overhead to run again.", "Dash on the ground. Shield in the scope.", "Walk across a mint cross to recover health."] if game.touch_mode else ["Move the cursor to walk or run", "Hold right-click to aim in 3D", "Release right-click to return overhead", "Left-click to interact or fire", "Scroll to change zoom", "Middle-click to dash or shield", "Escape or Mouse Back pauses the run"]
 			for line in lines:
 				content.add_child(_label(line, 18, MUTED))
 			content.add_child(_button("Back", func(): show_page("menu"), true))
@@ -475,6 +487,8 @@ func _select(parent: VBoxContainer, title: String, options: Array, selected: int
 
 func _build_settings(content: VBoxContainer) -> void:
 	content.add_child(_label("Settings", 34))
+	_select(content, "Combat camera", ["First person", "Third person"], game.combat_view, func(index):
+		game.set_combat_view(index))
 	_slider(content, "Aim sensitivity", 0.2, 2.5, game.look_sensitivity, func(value): game.look_sensitivity = value)
 	_slider(content, "Movement sensitivity", 0.4, 2.5, game.move_sensitivity, func(value): game.move_sensitivity = value)
 	if not game.touch_mode:
@@ -541,4 +555,5 @@ func _save_settings() -> void:
 	settings.set_value("display", "reduce_flash", reduce_flash)
 	settings.set_value("touch", "left_handed", left_handed)
 	settings.set_value("story", "enabled", story_on)
+	settings.set_value("camera", "combat", game.combat_view)
 	settings.save(SAVE_PATH)

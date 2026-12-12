@@ -8,7 +8,7 @@
 - Inputs: native Godot touch and desktop mouse, focus/cancel-safe dragging,
   optional left-side actions, aim sensitivity, reduced flashes and Android
   safe-area insets.
-- Gameplay: one shared two-view world, 12 clear relay positions across four
+- Gameplay: one shared world with overhead and selectable first-/third-person combat, 12 clear relay positions across four
   three-relay deployable missions, four interceptors, map-local saved best
   scores, chains, ranks, attack warnings, and line-of-sight scope assist.
 - Original presentation: ten survivor GLBs, four faction GLBs, three transit
