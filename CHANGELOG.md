@@ -1,5 +1,12 @@
 # Changelog
 
+## 20.0.0 · endurance cycle 18 (Android build 200000)
+
+- Surge gains the Skimmer: every fourth regular arrival is a quicker, one-hit variant with a longer readable warning. It does not replace bosses or alter Standard, Scout or Sprint.
+- Recent runs → Sprint times shows local Original and Reverse times and earned medals for all four arenas without writing records.
+- Optional ability-ready sounds announce Dash or Shield cooldown completion and respect the existing audio settings. Default is off.
+- Immediate controller disconnect protection now also covers Ghost retry, ordinary retries, Restart and rematch launches. Distinct east/west markings are visible from both camera views.
+
 ## 19.0.0 · endurance cycle 17 (Android build 190000)
 
 - Optional Retry with ghost replays a bounded trace of the previous Sprint on that exact route. The pink diamond is session-only and never collides or steers.

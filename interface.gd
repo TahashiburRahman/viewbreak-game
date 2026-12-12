@@ -182,6 +182,7 @@ func setup(controller: Node) -> void:
 	reticle_ink = _setting_index("display", "reticle_ink", 0, 2)
 	game.sound.muted = _setting_flag("audio", "muted", false)
 	game.sound.level = _setting_index("audio", "level", 1, 2)
+	game.sound.readiness = _setting_flag("audio", "readiness", false)
 	game.sound.long_cues = _setting_flag("audio", "long_cues", false)
 	story_on = _setting_flag("story", "enabled", true)
 	game.combat_view = _setting_index("camera", "combat", 0, 1)
@@ -1063,9 +1064,62 @@ func _cycle_history(heading: HBoxContainer, index: int, count: int) -> void:
 	var control := heading.get_child(index)
 	control.set_meta("filter", (int(control.get_meta("filter", 0)) + 1) % count)
 
+# Keep the history snapshot and its filters mounted underneath the times view.
+func close_sprint_times() -> void:
+	if page != "sprint_times":
+		return
+	hide_pad_focus()
+	page = "history"
+	menu.get_node("SprintTimes").hide()
+	menu.get_node("Archive").show()
+
+func _open_sprint_times() -> void:
+	hide_pad_focus()
+	page = "sprint_times"
+	menu.get_node("Archive").hide()
+	if menu.has_node("SprintTimes"):
+		menu.get_node("SprintTimes").show()
+		return
+	var panel := _panel(menu, Vector2(0.5, 0.5), Rect2(-405, -224, 810, 448))
+	panel.get_parent().name = "SprintTimes"
+	panel.add_theme_constant_override("separation", 12)
+	var heading := HBoxContainer.new()
+	panel.add_child(heading)
+	var title := _label("Sprint personal bests", 30)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_child(title)
+	heading.add_child(_button("Back", close_sprint_times, true))
+	panel.add_child(_label("ON THIS DEVICE    /    Fastest finish in each direction", 16, MUTED))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 8)
+	panel.add_child(grid)
+	for caption in ["SECTOR", "ORIGINAL   1 → 2 → 3", "REVERSE   3 → 2 → 1"]:
+		var column := _label(caption, 16, CYAN)
+		column.custom_minimum_size.x = 226
+		grid.add_child(column)
+	for sector: Dictionary in game.MAPS:
+		var name_cell := _label(sector.name, 20, sector.accent)
+		name_cell.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		name_cell.custom_minimum_size.y = 48
+		grid.add_child(name_cell)
+		for times in [game.sprint_records, game.reverse_records]:
+			var best: int = times.best(sector.id)
+			var result := _label("Not yet set", 18, MUTED)
+			if best > 0:
+				var medal: String = times.medal(best)
+				result.text = "%s   /   %s" % [times.display(best), medal]
+				result.add_theme_color_override("font_color", {"Gold": LILAC, "Silver": WHITE, "Bronze": Color("#eba880")}.get(medal, MUTED))
+			result.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			result.add_theme_stylebox_override("normal", _style(PANEL, Color("#395767")))
+			grid.add_child(result)
+	panel.add_child(_label("Gold: 8s or less     /     Silver: 14s or less     /     Bronze: under 30s", 17, MUTED))
+
 func _build_history() -> void:
 	var panel := _panel(menu, Vector2(0.5, 0.5), Rect2(-496, -285, 992, 570))
 	panel.name = "RecentRuns"
+	panel.get_parent().name = "Archive"
 	panel.add_theme_constant_override("separation", 6)
 	var heading := HBoxContainer.new()
 	panel.add_child(heading)
@@ -1077,7 +1131,9 @@ func _build_history() -> void:
 	var note := _label("Last run not saved." if game.history_error else "On this device  /  UTC", 17, LILAC if game.history_error else MUTED)
 	panel.add_child(note)
 	var back := _button("Back", func(): show_page("menu"), true)
+	var times_button := _button("Sprint times", _open_sprint_times)
 	if rows.is_empty():
+		heading.add_child(times_button)
 		heading.add_child(back)
 		panel.add_child(_label("Finish a mission or an Endless run to see it here.", 21, CYAN))
 		return
@@ -1096,6 +1152,7 @@ func _build_history() -> void:
 		result.set_meta("filter", 0)
 		sector_filter.set_meta("filter", 0)
 		apply.call()))
+	heading.add_child(times_button)
 	heading.add_child(back)
 	_history_line(panel, ["DATE / UTC", "SECTOR", "FORMAT", "DIFFICULTY", "RESULT", "SCORE"], MUTED, true)
 	for row: Dictionary in rows:
@@ -1371,7 +1428,7 @@ func _build_settings(frame: VBoxContainer) -> void:
 	compass.button_pressed = relay_compass
 	compass.toggled.connect(func(enabled): relay_compass = enabled)
 	visibility_row.add_child(compass)
-	access.add_child(_label("Still previews, markers and first-person gear", 16, MUTED))
+	motion.tooltip_text = "Still previews, markers and first-person gear"
 	var flash := CheckButton.new()
 	flash.text = "Reduce screen flashes"
 	flash.button_pressed = reduce_flash
@@ -1408,6 +1465,12 @@ func _build_settings(frame: VBoxContainer) -> void:
 			game.sound.cue(&"relay"))
 	mute.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	toggles.add_child(mute)
+	var readiness := CheckButton.new()
+	readiness.text = "Dash and Shield ready sounds"
+	readiness.custom_minimum_size.y = motion.custom_minimum_size.y
+	readiness.button_pressed = game.sound.readiness
+	readiness.toggled.connect(func(enabled): game.sound.readiness = enabled)
+	access.add_child(readiness)
 	var cues := HBoxContainer.new()
 	access.add_child(cues)
 	var levels := ["Soft", "Normal", "Strong"]
@@ -1465,6 +1528,7 @@ func _save_settings() -> void:
 	settings.set_value("touch", "action_opacity", action_opacity)
 	settings.set_value("audio", "muted", game.sound.muted)
 	settings.set_value("audio", "level", game.sound.level)
+	settings.set_value("audio", "readiness", game.sound.readiness)
 	settings.set_value("audio", "long_cues", game.sound.long_cues)
 	settings.set_value("story", "enabled", story_on)
 	settings.set_value("camera", "combat", game.combat_view)

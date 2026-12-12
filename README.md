@@ -1,4 +1,4 @@
-# Viewbreak 19.0.0
+# Viewbreak 20.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,10 +8,10 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 19.0.0 package |
+| Platform | Viewbreak 20.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-19.0.0-Android.apk` · signed test APK, build 190000 |
-| Windows (x64) | `Viewbreak-19.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-20.0.0-Android.apk` · signed test APK, build 200000 |
+| Windows (x64) | `Viewbreak-20.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
 
@@ -20,6 +20,12 @@ Review packages are delivered separately. This page does not claim a public rele
 [![Desktop overhead waypoint shown on the active map](docs/screenshots/viewbreak-18.0.0-waypoint.jpg)](docs/video/viewbreak-18.0.0-waypoint.mp4)
 
 [Watch the 7-second waypoint excerpt](docs/video/viewbreak-18.0.0-waypoint.mp4). A scripted desktop key press places the marker; it hides in combat and returns in overhead without resetting the same run, then clears on G. Recorded in Linux Godot, not native Windows footage.
+
+## Surge Skimmer, Sprint times and ability cues (20.0.0)
+
+On **Surge**, look for a lime-ringed Skimmer among regular enemies. It moves faster but takes one hit, with a longer warning. Standard and Scout are unchanged. **Recent runs → Sprint times** compares local Original and Reverse times and medals. **Ability-ready sounds** in Settings is optional and off by default.
+
+[Skimmer gameplay fixture](docs/screenshots/v20-skimmer.jpg) · [East and west sector markings](docs/screenshots/v20-edge-markings.jpg)
 
 ## Sprint ghost, pad look speed and Sweep comparison (19.0.0)
 

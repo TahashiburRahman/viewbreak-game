@@ -138,6 +138,7 @@ var health := 100
 var score := 0
 var elapsed := 0.0
 var spawn_timer := 0.0
+var surge_arrivals := 0
 var fire_timer := 0.0
 var dash_timer := 0.0
 var dash_left := 0.0
@@ -531,6 +532,7 @@ func start(with_ghost := false) -> void:
 	previous_run_best = best_score
 	_clear_touch()
 	elapsed = 0
+	surge_arrivals = 0
 	spawn_timer = 2.8 * float(RUN_PROFILES[run_difficulty].interval)
 	fire_timer = 0
 	dash_timer = 0
@@ -586,7 +588,7 @@ func pause_game() -> void:
 		dash_left = remaining
 		player.velocity = momentum
 	state = "pause"
-	sound.cancel_pulse()
+	sound.cancel_gameplay_alerts()
 	ui.show_page("pause")
 
 func resume_game() -> void:
@@ -605,7 +607,7 @@ func main_menu(target_page: String = "menu") -> void:
 	sprint_reference.clear()
 	_set_scope(false, false)
 	state = "menu"
-	sound.cancel_pulse()
+	sound.cancel_gameplay_alerts()
 	ui.show_page("maps" if target_page == "maps" else "menu")
 
 func _notification(what: int) -> void:
@@ -628,6 +630,7 @@ func _notification(what: int) -> void:
 				ui.show_page(ui.settings_back)
 			"memory", "sweep": ui.show_page("controls")
 			"maps": ui.show_page("characters")
+			"sprint_times": ui.close_sprint_times()
 			"history", "controls", "characters", "defeat", "victory": main_menu()
 		return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and not simulate:
@@ -721,11 +724,10 @@ func _pad_input(event: InputEvent) -> void:
 			return
 		pad_held[event.device] = held | mask
 		if state != "play" and event.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_UP, JOY_BUTTON_A, JOY_BUTTON_B]:
-			var from_pause: bool = state == "pause" and ui.page == "pause"
 			ui.pad_menu(event.button_index)
-			# Resume via A or Back must restore disconnect protection even
-			# before the first stick event. Never restore old stick values.
-			if from_pause and state == "play":
+			# Any direct menu-to-play transition (resume, retry, rematch)
+			# needs disconnect protection before the first stick event.
+			if state == "play":
 				pad_id = event.device
 				ui.refresh()
 			return
@@ -1041,6 +1043,7 @@ func _set_scope(enabled: bool, deliberate := true) -> void:
 			lock_origin = get_viewport().get_mouse_position()
 		motion_lock = true
 	if scoped != enabled:
+		sound.cancel_readiness()
 		if deliberate and state == "play":
 			run_switches += 1
 		transition = SCOPE_SWITCH_TIME
@@ -1102,8 +1105,13 @@ func _physics_process(delta: float) -> void:
 	if chain_left == 0:
 		chain = 0
 	fire_timer = maxf(0, fire_timer - delta)
+	# Only a real cooldown crossing on the visible ability. No replay on
+	# switching, resuming or spending a field charge in the pause screen.
+	var cooling := shield_timer > 0.0 if scoped else dash_timer > 0.0
 	dash_timer = maxf(0, dash_timer - delta)
 	shield_timer = maxf(0, shield_timer - delta)
+	if cooling and ui.page == "play" and (shield_timer == 0.0 if scoped else dash_timer == 0.0 and transition == 0.0):
+		sound.ready_signal(scoped)
 	shield_left = maxf(0, shield_left - delta)
 	grace_left = maxf(0, grace_left - delta)
 	grace_cooldown = maxf(0, grace_cooldown - delta)
@@ -1434,6 +1442,25 @@ func _spawn_bot(boss: bool = false) -> void:
 	var model := Roster.enemy(active_map.kind)
 	body.add_child(model)
 	var enemy_hp: int = active_map.hp
+	var skimmer := false
+	if run_difficulty == 2 and not sprint and not boss:
+		surge_arrivals += 1
+		skimmer = surge_arrivals % 4 == 0
+		if skimmer:
+			enemy_hp = 1
+			var rim := _enemy_cue("skimmer", 0.78, 0.90, 24, Color("#c1ff43"), true)
+			rim.name = "Skimmer"
+			rim.position.y = 0.09
+			body.add_child(rim)
+			var tag := Label3D.new()
+			tag.text = "SKIMMER"
+			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			tag.font_size = 36
+			tag.pixel_size = 0.007
+			tag.outline_size = 9
+			tag.modulate = Color("#c1ff43")
+			tag.position.y = 2.05
+			body.add_child(tag)
 	var dimensions := Vector3(1.47, 1.18, 1.47) if boss else Vector3.ONE
 	var profile: Dictionary = ENEMY_HITS[active_map.kind]
 	_attach_hit_zones(body, profile, dimensions)
@@ -1463,6 +1490,8 @@ func _spawn_bot(boss: bool = false) -> void:
 		overhead_rim = _guardian_overhead_rim(body, dimensions.x)
 	bots.append({"overhead_rim": overhead_rim, "body": body, "model": model, "marker": marker, "hp": enemy_hp, "boss": boss, "aim_height": float(profile.aim) * dimensions.y, "emitter_height": float(profile.emitter) * dimensions.y, "attack": rng.randf_range(0.6, 1.4), "route_time": 0.0, "route": PackedVector3Array(), "seen": false})
 
+	if skimmer:
+		bots.back()["skimmer"] = true
 	if pulse:
 		var leader := bots.back() as Dictionary
 		leader.pulse = true
@@ -1536,22 +1565,25 @@ func _update_bots(delta: float) -> void:
 				waypoint += 1
 			bot.route_index = waypoint
 		var moving := (not sees or dist > float(active_map.reach)) and step.length_squared() > 0.03
-		body.velocity = step.normalized() * minf(4.1, float(active_map.speed) + elapsed * 0.009) if moving else Vector3.ZERO
+		var skimmer: bool = bot.get("skimmer", false)
+		var speed := float(active_map.speed) + elapsed * 0.009
+		speed = minf(4.5, speed + 0.55) if skimmer else minf(4.1, speed)
+		body.velocity = step.normalized() * speed if moving else Vector3.ZERO
 		body.move_and_slide()
 		if step.length_squared() > 0.01:
 			body.rotation.y = lerp_angle(body.rotation.y, atan2(-step.x, -step.z), 1.0 - exp(-10 * delta))
 		var in_range: bool = sees and dist <= (15.0 if ranged else float(active_map.reach))
 		var pulse: bool = bot.get("pulse", false)
-		var tell := PULSE_TELL if pulse else 0.58
+		var tell := PULSE_TELL if pulse else (0.85 if skimmer else 0.58)
 		if in_range and not bot.get("in_range", false):
-			bot.attack = maxf(float(bot.attack), tell if pulse else BOT_REACTION)
+			bot.attack = maxf(float(bot.attack), tell if pulse or skimmer else BOT_REACTION)
 		bot.in_range = in_range
 		bot.attack -= delta
 		var marker: MeshInstance3D = bot.marker
 		var was_warning := marker.visible
 		marker.visible = in_range and bot.attack <= tell
 		if marker.visible:
-			marker.scale = Vector3.ONE * lerpf(1.05, 1.54, clampf(1.0 - maxf(0.0, bot.attack) / tell, 0, 1))
+			marker.scale = Vector3.ONE * lerpf(1.80 if skimmer else 1.05, 2.30 if skimmer else 1.54, clampf(1.0 - maxf(0.0, bot.attack) / tell, 0, 1))
 		if in_range and bot.attack <= 0:
 			if volley_timer > 0:
 				bot.attack = volley_timer if pulse else rng.randf_range(0.1, 0.4)

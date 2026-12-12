@@ -1,3 +1,18 @@
+# Viewbreak 20.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Inputs were synthetic; no physical phone/controller or native Windows launch verified.
+
+| Lane | v20 result |
+| --- | --- |
+| Source | 71/71 smoke, clean normal boot and editor import. |
+| Skimmer | 804 targeted assertions plus render fixture: Surge-only regular variant, normal reward, faster movement, longer warning and no boss/Sprint contribution. |
+| Readiness audio | 129 assertions for optional cooldown cues, volume controls and cold-load preference. No speaker output test. |
+| Sprint times | 99 assertions for read-only Original/Reverse results and correct medals across all sectors. |
+| Pad ownership | 396 checks including immediate disconnect on retry: 48 of 144 targeted v19 inputs failed, corrected in v20. |
+| Independent | 1,785 combined and targeted checks including 24/24 scripted WASD Sprint clears, shared record reload, and 54 ghost regressions. |
+| Artwork | Two genuine Linux Godot screenshots, same route/collider signatures and no added draw batches. |
+| Packages | Both exact embedded game packs passed 71 smoke and 18365 supplemental assertions each in Linux Godot. Aligned signed ARM64 Android build 200000, same signer and app identity, Windows standalone x64 and paired delivery/runtime SHA verified. Actual Android install/upgrade and Windows runtime not verified. |
+
 # Viewbreak 19.0.0 overnight QA
 
 Godot 4.7.2 on Linux. Mouse, touch, keys and gamepad events are synthetic. No physical controller, Android installation or actual Windows runtime verified.

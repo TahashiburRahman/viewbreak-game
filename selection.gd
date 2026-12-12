@@ -237,7 +237,7 @@ func _update_difficulty() -> void:
 	difficulty_hint.text = [
 		"Classic pressure  /  Earn ranks\nTap difficulty to switch modes.",
 		"Less damage, fewer arrivals\nSeparate best  /  No ranks",
-		"More damage, faster arrivals\nSeparate best  /  No ranks"
+		"Harder, faster  /  No ranks\nEvery 4th: fast 1 HP Skimmer"
 	][mode]
 	if ui.game.run_format == 1 and mode == 0:
 		difficulty_hint.text = "Classic pressure  /  No ranks\nSeparate Endless best"

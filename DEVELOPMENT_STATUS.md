@@ -1,4 +1,8 @@
-# Viewbreak 19.0.0 overnight checkpoint
+# Viewbreak 20.0.0 overnight checkpoint
+
+## Cycle 18
+
+Surge has a quicker regular Skimmer variant, local Sprint times now have a consolidated read-only view, and optional readiness sounds respect current volume settings. Retry paths restore controller ownership with neutral axes.
 
 ## Cycle 17
 

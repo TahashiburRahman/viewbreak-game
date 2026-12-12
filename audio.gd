@@ -7,10 +7,13 @@ const PATTERNS := {
 	&"heal": [659.26, 880.0, 1046.50],
 	&"damage": [196.0, 130.81],
 	&"pulse": [987.77, 698.46, 987.77],
+	&"dash_ready": [739.99, 1108.73],
+	&"shield_ready": [293.66, 369.99, 440.0],
 	&"clear": [392.0, 523.25, 659.26, 1046.50],
 }
 const LEVEL_DB := [-20.0, -10.0, -4.0]
 var bank := {}
+var readiness := false
 var level := 1:
 	set(value):
 		level = clampi(value, 0, LEVEL_DB.size() - 1)
@@ -64,7 +67,18 @@ func cue(key: StringName) -> void:
 	stream = bank[key]
 	play()
 
-func cancel_pulse() -> void:
+func ready_signal(scoped: bool) -> void:
+	# Readiness is advisory: never interrupt a warning or queue a stale signal.
+	if readiness and not playing:
+		cue(&"shield_ready" if scoped else &"dash_ready")
+
+func cancel_readiness() -> void:
+	if stream != null and (stream == bank.get(&"dash_ready") or stream == bank.get(&"shield_ready")):
+		stop()
+		stream = null
+
+func cancel_gameplay_alerts() -> void:
+	cancel_readiness()
 	if stream != null and stream == bank.get(&"pulse"):
 		stop()
 		stream = null

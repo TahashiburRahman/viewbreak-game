@@ -377,13 +377,22 @@ func _sidewall_prints() -> void:
 			_tile(side * 24.59, z, 0.11, 5.24, tint, 0.082)
 			# Ferry slashes, orbital signal bars, paired leaves or cut gems.
 			for n in 4:
-				var offset := (n - 1.5) * 0.84
-				var angle := -slant if arena_id == "quarantine" and n % 2 == 0 else slant
+				# Two separate pairs on the east bank, one framed pair on
+				# the west. Repeat on the pavement without adding instances.
+				var offset := (n - 1.5) * 0.88
+				if side > 0:
+					offset += -0.53 if n < 2 else 0.53
+				var angle := -slant if arena_id == "quarantine" and (n + int(side < 0)) % 2 == 0 else slant
 				var length := 0.78 if arena_id != "orbit" or n in [1, 2] else 0.4
 				var width := 0.25
 				if arena_id == "rift":
 					length = 0.5
 					width = 0.5
+				if side < 0 and n in [0, 3]:
+					offset *= 1.36
+					angle = PI / 2
+					length = 1.18
+					width = 0.14
 				_part(Vector3(side * 25.77, 0.77, z + offset), Vector3(0.023, length, width),
 					tint, "box", Vector3(angle, 0, 0))
 				_part(Vector3(side * 25.22, 0.083, z + offset), Vector3(length, 0.014, width),
