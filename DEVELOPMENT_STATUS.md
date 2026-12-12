@@ -1,4 +1,8 @@
-# Viewbreak 15.0.0 overnight checkpoint
+# Viewbreak 16.0.0 overnight checkpoint
+
+## Cycle 14
+
+Endless Pulse variety, timed rematch, stored radial dead-zone choice, Sweep replay focus and four sector-specific edge patterns are integrated. Original default controls and unmodified Mission cadence remain intact.
 
 ## Cycle 13
 

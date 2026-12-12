@@ -1,5 +1,12 @@
 # Changelog
 
+## 16.0.0 · endurance cycle 14 (Android build 160000)
+
+- Every third Endless circuit features the Pulse interceptor, with a violet warning and alternating short and long beats. Standard Mission and other circuits retain their normal cadence.
+- Saved Tight, Default and Wide radial dead zones for gamepads. Default remains 22%.
+- Optional timed rematch: win or extract within 120 seconds of active play. The goal changes no points, and missing it does not end the run.
+- When a Signal Sweep round expires, controller focus moves from a disabled port to Replay. Distinct arena edge markings are visible in either view.
+
 ## 15.0.0 · endurance cycle 13 (Android build 150000)
 
 - Reverse Relay Sprint sends players through relays 3 → 2 → 1 on the same 30-second course with separate local personal bests. Original Sprint is unchanged.

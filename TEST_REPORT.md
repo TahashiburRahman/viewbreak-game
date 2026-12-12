@@ -1,3 +1,18 @@
+# Viewbreak 16.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Input was synthetic; no Android, Windows or physical-controller execution was verified.
+
+| Lane | v16 result |
+| --- | --- |
+| Source | 71/71 smoke, clean staged editor import and normal headless boot. |
+| Pulse cadence | 348 integrated assertions across three synthetic input layouts; third circuit only, one hit per volley, fresh warning, alternating 1.35/2.45 seconds, pause and shared volley gate. Separate 116-check rendered Linux fixture passed. |
+| Timed rematch | 420 integrated checks. Completion on or before 120.00 seconds succeeds; 120.01 misses without ending the run or changing its score. Pause time does not count. |
+| Pad dead zone | 291 targeted integrated checks plus 87 mixed. Tight/Default/Wide, radial diagonal, persisted values, ownership and release. Existing default response retained. |
+| Sweep focus | 102 integrated checks. Previously leaving a port focused after expiry could hide Replay focus; controller now focuses Replay while intentional Back and pointer behavior remain. |
+| Combined and graphics | 1,500 independent checks. Tested three circuits in one arena, paused Pulse timing, timed extract, controller settings reboot and practice focus. Same 220 route, 70 collision and 4,800 motion digests; static markings do not add a draw batch. |
+| Actual footage | Staged third-circuit Pulse clip in Linux Godot showed a real 12-HP hit across the camera change while clock and player continuity held. Early capture assertion falsely rejected legitimate combat damage; corrected in the recording fixture only. |
+| Packages | 71 smoke and 14,104 supplemental checks per exact Linux game pack. App and signer continuity and build 160000 verified; runtime/delivery SHA exact. No native update or platform runtime. |
+
 # Viewbreak 15.0.0 overnight QA
 
 Godot 4.7.2 on Linux. Input was synthetic; native Windows/Android launches are not verified.

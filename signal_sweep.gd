@@ -185,6 +185,10 @@ func _process(delta: float) -> void:
 		launch.text = "Replay sweep"
 		launch.show()
 		_paint()
+		# The timer disables all ports outside pad_menu's focus repair.
+		# Leave Back and pointer-only sessions alone.
+		if ports.has(ui.pad_focus):
+			ui._pad_mark(launch)
 		return
 	beat -= delta
 	if beat <= 0:

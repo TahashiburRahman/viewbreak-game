@@ -37,6 +37,7 @@ func _ready() -> void:
 		_:
 			_shell("746467","754058","ffb163","ffe0c6")
 			_floodline()
+	_sidewall_prints()
 	_approach_markings()
 	_relay_inlays()
 	_north_landmark()
@@ -336,6 +337,39 @@ func _pose_scenery() -> void:
 			_scenery.rotation.z = -_phase
 		_:
 			_scenery.position = Vector3(5.9 * sin(_phase), 2.85, -27.5)
+
+# Fold the sidewall motif down onto the paving so the same landmark can be
+# spotted from either camera. The dark footing is paint, not a raised curb.
+func _sidewall_prints() -> void:
+	var tint := SEA
+	var slant := 0.48
+	match arena_id:
+		"orbit":
+			tint = CREAM
+			slant = 0.0
+		"quarantine":
+			tint = Color("a9e5bf")
+			slant = 0.68
+		"rift":
+			tint = CRYSTAL
+			slant = PI / 4
+	for side: int in [-1, 1]:
+		for z in [-9, -3, 3, 9]:
+			_tile(side * 25.12, z, 1.31, 5.24, COAL, 0.067)
+			_tile(side * 24.59, z, 0.11, 5.24, tint, 0.082)
+			# Ferry slashes, orbital signal bars, paired leaves or cut gems.
+			for n in 4:
+				var offset := (n - 1.5) * 0.84
+				var angle := -slant if arena_id == "quarantine" and n % 2 == 0 else slant
+				var length := 0.78 if arena_id != "orbit" or n in [1, 2] else 0.4
+				var width := 0.25
+				if arena_id == "rift":
+					length = 0.5
+					width = 0.5
+				_part(Vector3(side * 25.77, 0.77, z + offset), Vector3(0.023, length, width),
+					tint, "box", Vector3(angle, 0, 0))
+				_part(Vector3(side * 25.22, 0.083, z + offset), Vector3(length, 0.014, width),
+					tint, "box", Vector3(0, side * angle, 0))
 
 func _shell(base: String, top: String, horizon: String, light: String) -> void:
 	var env := (get_child(0) as WorldEnvironment).environment

@@ -183,6 +183,7 @@ func setup(controller: Node) -> void:
 	game.invert_y = _setting_flag("camera", "invert_y", false)
 	game.look_sensitivity = _setting_scalar("look", 1.0, 0.2, 2.5)
 	game.move_sensitivity = _setting_scalar("move", 1.0, 0.4, 2.5)
+	game.pad_zone = _setting_index("gamepad", "zone", 1, game.PAD_ZONES.size() - 1)
 	game.dead_zone = _setting_scalar("dead_zone", 0.7, 0.2, 2.0)
 	resolution_index = _setting_index("display", "resolution", 1, dimensions.size() - 1)
 	graphics = _setting_index("display", "graphics", 0 if game.touch_mode else 1, 1)
@@ -531,9 +532,15 @@ func refresh() -> void:
 	if rematch_text.visible:
 		var total: int = game.challenge_progress()
 		var met: bool = total >= game.challenge_target
-		var objective: String = ["RELAYS", "TAKEDOWNS", "POINTS"][game.challenge]
 		rematch_text.position.y = 166 if chain_frame.visible else 112
-		rematch_text.text = "%s   /   %s\n%d / %d" % ["MET" if met else "GOAL", objective, total, game.challenge_target]
+		if game.challenge == game.TIMED_REMATCH:
+			var action := "EXTRACT" if game.run_format == game.ENDLESS else "WIN"
+			var left := maxf(0.0, game.REMATCH_LIMIT - game.elapsed)
+			var timing := "TIME UP" if game.timed_rematch_expired() else "%.1fs LEFT" % (ceilf(left * 10.0) / 10.0)
+			rematch_text.text = "GOAL   /   %s\n%s" % [action, timing]
+		else:
+			var objective: String = ["RELAYS", "TAKEDOWNS", "POINTS"][game.challenge]
+			rematch_text.text = "%s   /   %s\n%d / %d" % ["MET" if met else "GOAL", objective, total, game.challenge_target]
 		var color := CYAN if met else LILAC
 		if rematch_text.get_theme_color("font_color") != color:
 			rematch_text.add_theme_color_override("font_color", color)
@@ -551,10 +558,10 @@ func refresh() -> void:
 			goal_text.text = "RELAYS %d / 3  •  %dm  •  PRACTICE" % [game.relay_stage, metres]
 		goal_bar.value = float(game.relay_stage) / 3.0
 	elif game.interceptor_hp > 0:
-		goal_text.text = game.interceptor_name.to_upper()
+		goal_text.text = game.pulse_label() if game.pulse_circuit() else game.interceptor_name.to_upper()
 		goal_bar.value = float(game.interceptor_hp) / float(game.interceptor_max_hp)
 	else:
-		goal_text.text = "INTERCEPTOR INBOUND"
+		goal_text.text = "PULSE INBOUND" if game.pulse_circuit() else "INTERCEPTOR INBOUND"
 		goal_bar.value = 0
 	relay_indicator.visible = not game.scoped and game.relay_stage < 3
 	if relay_indicator.visible:
@@ -919,12 +926,16 @@ func _add_rematches(report: VBoxContainer) -> void:
 		var value: int = game.challenge_progress()
 		var met: bool = value >= game.challenge_target
 		var verdict := "GOAL MET" if met else "GOAL MISSED"
-		report.add_child(_label("%s   /   %s   /   Achieved: %d" % [verdict, game.challenge_goal(), value], 18, CYAN if met else LILAC))
+		var result := "Achieved: %d" % value
+		if game.challenge == game.TIMED_REMATCH:
+			var time := ceilf(maxf(0.0, game.elapsed - 0.000001) * 100.0) / 100.0
+			result = "Time: %.2fs" % time
+		report.add_child(_label("%s   /   %s   /   %s" % [verdict, game.challenge_goal(), result], 18, CYAN if met else LILAC))
 	var strip := HBoxContainer.new()
 	strip.add_theme_constant_override("separation", 10)
 	report.add_child(strip)
 	strip.add_child(_label("REMATCH", 15, MUTED))
-	var offers := ["Link 2 relays", "3 takedowns", "Beat %d points" % game.score]
+	var offers := ["Link 2 relays", "3 takedowns", "Beat %d points" % game.score, game.timed_rematch_goal()]
 	for i in offers.size():
 		var button := _button(offers[i], game.take_challenge.bind(i))
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1139,7 +1150,19 @@ func _build_settings(frame: VBoxContainer) -> void:
 	_slider(content, "Movement sensitivity", 0.4, 2.5, game.move_sensitivity, func(value): game.move_sensitivity = value)
 	if not game.touch_mode:
 		_slider(content, "Movement dead zone", 0.2, 2.0, game.dead_zone, func(value): game.dead_zone = value)
-	_select(content, "Graphics quality", ["Performance", "Quality"], graphics, func(index):
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override("separation", 12)
+	content.add_child(pair)
+	var quality := VBoxContainer.new()
+	var pad := VBoxContainer.new()
+	for column in [quality, pad]:
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		column.add_theme_constant_override("separation", 6)
+		pair.add_child(column)
+	_select(pad, "Pad dead zone", ["Tight   14%", "Default   22%", "Wide   32%"], game.pad_zone, func(index):
+		game.pad_zone = index
+		game.pad_pending.clear())
+	_select(quality, "Graphics quality", ["Performance", "Quality"], graphics, func(index):
 		graphics = index
 		_apply_graphics())
 	if game.touch_mode:
@@ -1319,6 +1342,7 @@ func _save_settings() -> void:
 	settings.set_value("mouse", "look", game.look_sensitivity)
 	settings.set_value("mouse", "move", game.move_sensitivity)
 	settings.set_value("mouse", "dead_zone", game.dead_zone)
+	settings.set_value("gamepad", "zone", game.pad_zone)
 	settings.set_value("display", "graphics", graphics)
 	settings.set_value("display", "resolution", resolution_index)
 	settings.set_value("display", "fullscreen", full)

@@ -1,4 +1,4 @@
-# Viewbreak 15.0.0
+# Viewbreak 16.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,12 +8,24 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 15.0.0 package |
+| Platform | Viewbreak 16.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-15.0.0-Android.apk` · signed test APK, build 150000 |
-| Windows (x64) | `Viewbreak-15.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-16.0.0-Android.apk` · signed test APK, build 160000 |
+| Windows (x64) | `Viewbreak-16.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
+
+## Current gameplay: a Pulse circuit (16.0.0)
+
+[![Pulse interceptor in the first-person view](docs/screenshots/viewbreak-16.0.0-pulse-circuit.jpg)](docs/video/viewbreak-16.0.0-pulse-circuit.mp4)
+
+[Watch the 14-second Pulse excerpt](docs/video/viewbreak-16.0.0-pulse-circuit.mp4). The Linux run stages the third Endless circuit, shows the Pulse warning and a real 12-HP hit without resetting the player or clock, then extracts. Not a native device recording.
+
+## Pulse interceptor, timed rematch and pad dead zones (16.0.0)
+
+[Sector edge markings](docs/screenshots/v16-sector-edges.jpg)
+
+The **Pulse** variant appears on every third Endless circuit. Watch for its violet warning and alternating short and long beats. Try the optional **120s** rematch for a win or extraction within active play time. Settings offers **Tight**, **Default** and **Wide** gamepad dead zones.
 
 ## Reverse Sprint and keyboard action bindings (15.0.0)
 
@@ -72,7 +84,10 @@ After a run, choose one optional rematch goal: **Link 2 relays**, **3 takedowns*
 
 Open **Relay Drill** from the survivor picker to practice planning overhead, changing views and clearing a target. It’s replayable and doesn’t affect mission records. **Settings → Reticle** offers Etched, Bold and Ring sights; **Reduced Motion** calms decorative animation while leaving input timing unchanged.
 
-## Current gameplay: Reverse Relay Sprint (15.0.0)
+<details>
+<summary>Earlier gameplay recordings (2.1.0–15.0.0)</summary>
+
+## Earlier gameplay: Reverse Relay Sprint (15.0.0)
 
 [![Reverse route result with split times for relays 3, 2 and 1](docs/screenshots/viewbreak-15.0.0-reverse-sprint.jpg)](docs/video/viewbreak-15.0.0-reverse-sprint.mp4)
 
@@ -140,6 +155,8 @@ Open **Relay Drill** from the survivor picker to practice planning overhead, cha
 - [Signal Fault: guardian visibility, Close View, Shield and camera recovery](docs/video/viewbreak-2.1-sector-combat.mp4)
 
 Recorded in Godot on Linux using the touch layout and scripted gameplay input. Not a phone or Windows device recording.
+
+</details>
 
 ## Endless circuits (5.0.0)
 

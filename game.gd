@@ -23,6 +23,9 @@ const SCOPE_GRACE = 0.4
 const SCOPE_GRACE_COOLDOWN = 3.0
 const SCOPE_ASSIST_RANGE = 16.0
 const BOT_REACTION = 0.7
+const PULSE_TELL := 0.95
+const PULSE_SHORT := 1.35
+const PULSE_LONG := 2.45
 const ENEMY_VOLLEY_GAP = 0.55
 const HURTBOX_LAYER := 8
 # Body volumes track visible cores without making thin decorative extremities hittable.
@@ -167,7 +170,9 @@ var pad_held: Dictionary = {}
 var walk_keys: Dictionary = {}
 var pad_move := Vector2.ZERO
 var pad_look := Vector2.ZERO
-const PAD_DEAD := 0.22
+const PAD_ZONES := [0.14, 0.22, 0.32]
+var pad_zone := 1
+var pad_pending: Dictionary = {}
 var record := ConfigFile.new()
 var chain := 0
 var chain_left := 0.0
@@ -193,24 +198,34 @@ var run_kills := 0
 var run_switches := 0
 
 # One-run side goals observe normal play. They never award points or change difficulty.
+const TIMED_REMATCH := 3
+const REMATCH_LIMIT := 120
 var challenge := -1
 var challenge_target := 0
 var challenge_announced := false
 
 func take_challenge(index: int) -> void:
-	if state not in ["victory", "defeat"] or index < 0 or index > 2:
+	if sprint or state not in ["victory", "defeat"] or index < 0 or index > TIMED_REMATCH:
 		return
 	var previous := score
 	start()
 	challenge = index
-	challenge_target = [2, 3, previous + 1][index]
+	challenge_target = [2, 3, previous + 1, 1][index]
 	_notice("REMATCH   /   " + challenge_goal(), 4.5)
+
+func timed_rematch_goal() -> String:
+	return ("Extract" if run_format == ENDLESS else "Win") + " within %ds" % REMATCH_LIMIT
+
+func timed_rematch_expired() -> bool:
+	# Ignore sub-microsecond drift from 60 Hz accumulation at the inclusive limit.
+	return elapsed > REMATCH_LIMIT + 0.000001
 
 func challenge_goal() -> String:
 	match challenge:
 		0: return "Link 2 relays"
 		1: return "Get 3 takedowns"
 		2: return "Beat %d points" % (challenge_target - 1)
+		TIMED_REMATCH: return timed_rematch_goal()
 	return ""
 
 func challenge_progress() -> int:
@@ -218,6 +233,10 @@ func challenge_progress() -> int:
 		0: return waves_cleared * 3 + relay_stage
 		1: return run_kills
 		2: return score
+		TIMED_REMATCH:
+			# A circuit clear alone is not an extraction. The ordinary run
+			# continues after expiry, with its own score and result untouched.
+			return int(state == "victory" and not timed_rematch_expired() and (run_format != ENDLESS or waves_cleared > 0))
 	return 0
 
 func _check_challenge() -> void:
@@ -567,6 +586,7 @@ func _notification(what: int) -> void:
 			"history", "controls", "characters", "defeat", "victory": main_menu()
 		return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and not simulate:
+		pad_pending.clear()
 		pad_held.clear()
 		action_keys.clear()
 		scope_key_down = false
@@ -620,12 +640,14 @@ func _mobile_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _clear_pad() -> void:
+	pad_pending.clear()
 	pad_id = -1
 	pad_move = Vector2.ZERO
 	pad_look = Vector2.ZERO
 
 func _pad_connection(device: int, connected: bool) -> void:
 	if not connected:
+		pad_pending.erase(device)
 		pad_held.erase(device)
 		ui.hide_pad_focus()
 	if not connected and device == pad_id:
@@ -634,7 +656,8 @@ func _pad_connection(device: int, connected: bool) -> void:
 			pause_game()
 
 func _stick(value: Vector2) -> Vector2:
-	var amount := clampf((value.length() - PAD_DEAD) / (1.0 - PAD_DEAD), 0.0, 1.0)
+	var radius: float = PAD_ZONES[pad_zone]
+	var amount := clampf((value.length() - radius) / (1.0 - radius), 0.0, 1.0)
 	return value.normalized() * amount
 
 func _pad_input(event: InputEvent) -> void:
@@ -670,19 +693,38 @@ func _pad_input(event: InputEvent) -> void:
 	if event is InputEventJoypadMotion:
 		if event.axis not in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]:
 			return
-		if pad_id < 0 and (absf(event.axis_value) <= PAD_DEAD or touch_index >= 0):
+		if pad_id < 0 and touch_index >= 0:
+			pad_pending.clear()
 			return
+		# Axis events arrive separately. Test a radial pair from one device and
+		# one stick, without letting drift steal pointer or keyboard control.
+		var looking: bool = event.axis in [JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]
+		var axes := pad_look if looking else pad_move
+		var pending: Array = []
+		if pad_id < 0:
+			pending = pad_pending.get(event.device, [Vector2.ZERO, Vector2.ZERO])
+			axes = pending[int(looking)]
+		if event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_RIGHT_X]:
+			axes.x = event.axis_value
+		else:
+			axes.y = event.axis_value
+		if pad_id < 0:
+			if axes.length() <= PAD_ZONES[pad_zone]:
+				pending[int(looking)] = axes
+				pad_pending[event.device] = pending
+				return
+			pad_pending.clear()
 		walk_keys.clear()
 		pad_id = event.device
-		match event.axis:
-			JOY_AXIS_LEFT_X: pad_move.x = event.axis_value
-			JOY_AXIS_LEFT_Y: pad_move.y = event.axis_value
-			JOY_AXIS_RIGHT_X: pad_look.x = event.axis_value
-			JOY_AXIS_RIGHT_Y: pad_look.y = event.axis_value
+		if looking:
+			pad_look = axes
+		else:
+			pad_move = axes
 	elif event is InputEventJoypadButton:
 		if not event.pressed or event.button_index not in [JOY_BUTTON_A, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_START, JOY_BUTTON_B]:
 			return
 		walk_keys.clear()
+		pad_pending.clear()
 		pad_id = event.device
 		_clear_touch()
 		match event.button_index:
@@ -769,6 +811,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if touch_mode and event is InputEventScreenTouch and event.pressed:
+		pad_pending.clear()
 		walk_keys.clear()
 	if event is InputEventJoypadMotion or event is InputEventJoypadButton:
 		_pad_input(event)
@@ -1239,6 +1282,9 @@ func _update_dispatch(delta: float) -> void:
 			_end_sprint(true)
 			return
 		interceptor_wait = 2.0
+		if pulse_circuit():
+			_notice("PULSE  •  Short then long beats. Move on violet!", 2.8)
+			return
 		var lines: Array = story_beat().get("relays", [])
 		_notice(str(lines[2]) if lines.size() > 2 else "ALL SIGNALS LINKED  •  INTERCEPTOR INBOUND", 2.8)
 	else:
@@ -1264,6 +1310,17 @@ func _attach_hit_zones(body: CharacterBody3D, profile: Dictionary, scale_factor:
 		shape.shape = box
 		shape.position = Vector3(zone[0]) * scale_factor
 		hurtbox.add_child(shape)
+
+func pulse_circuit() -> bool:
+	return not sprint and run_format == ENDLESS and wave_index % 3 == 0
+
+func pulse_label() -> String:
+	for bot in bots:
+		if bot.get("pulse", false):
+			if bot.marker.visible:
+				return "PULSE  /  MOVE NOW"
+			return "PULSE  /  SHORT BEAT" if bot.short_beat else "PULSE  /  LONG BEAT"
+	return "PULSE INBOUND"
 
 func _spawn_bot(boss: bool = false) -> void:
 	var points: Array = district.spawn_points.duplicate()
@@ -1302,6 +1359,7 @@ func _spawn_bot(boss: bool = false) -> void:
 	var dimensions := Vector3(1.47, 1.18, 1.47) if boss else Vector3.ONE
 	var profile: Dictionary = ENEMY_HITS[active_map.kind]
 	_attach_hit_zones(body, profile, dimensions)
+	var pulse := boss and pulse_circuit()
 	if boss:
 		model.scale = dimensions
 		interceptor_max_hp = int(INTERCEPTORS[map_index].hp)
@@ -1310,15 +1368,15 @@ func _spawn_bot(boss: bool = false) -> void:
 		interceptor_hp = interceptor_max_hp
 		enemy_hp = interceptor_max_hp
 		var nameplate := Label3D.new()
-		nameplate.text = interceptor_name.to_upper()
+		nameplate.text = "PULSE" if pulse else interceptor_name.to_upper()
 		nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		nameplate.font_size = 40
 		nameplate.pixel_size = 0.008
 		nameplate.outline_size = 8
-		nameplate.modulate = Color("#ffbc62")
+		nameplate.modulate = Color("#df9cff") if pulse else Color("#ffbc62")
 		nameplate.position.y = 2.5
 		body.add_child(nameplate)
-	var marker := _enemy_cue("warning", 0.54, 0.60, 24, Color("#ffc56b"), false)
+	var marker := _enemy_cue("pulse", 0.72, 0.91, 24, Color("#df9cff"), true) if pulse else _enemy_cue("warning", 0.54, 0.60, 24, Color("#ffc56b"), false)
 	marker.position.y = 0.055
 	marker.hide()
 	body.add_child(marker)
@@ -1327,7 +1385,13 @@ func _spawn_bot(boss: bool = false) -> void:
 		overhead_rim = _guardian_overhead_rim(body, dimensions.x)
 	bots.append({"overhead_rim": overhead_rim, "body": body, "model": model, "marker": marker, "hp": enemy_hp, "boss": boss, "aim_height": float(profile.aim) * dimensions.y, "emitter_height": float(profile.emitter) * dimensions.y, "attack": rng.randf_range(0.6, 1.4), "route_time": 0.0, "route": PackedVector3Array(), "seen": false})
 
-# Three immutable mesh/material pairs per game, not three per guardian.
+	if pulse:
+		var leader := bots.back() as Dictionary
+		leader.pulse = true
+		leader.short_beat = true
+		leader.attack = PULSE_SHORT
+
+# Immutable mesh/material pairs shared across encounters.
 # Keep live visibility and pulse transforms on independent MeshInstances.
 func _enemy_cue(key: String, inner: float, outer: float, rings: int, tint: Color, clear_fog: bool) -> MeshInstance3D:
 	var node: MeshInstance3D
@@ -1399,20 +1463,28 @@ func _update_bots(delta: float) -> void:
 		if step.length_squared() > 0.01:
 			body.rotation.y = lerp_angle(body.rotation.y, atan2(-step.x, -step.z), 1.0 - exp(-10 * delta))
 		var in_range: bool = sees and dist <= (15.0 if ranged else float(active_map.reach))
+		var pulse: bool = bot.get("pulse", false)
+		var tell := PULSE_TELL if pulse else 0.58
 		if in_range and not bot.get("in_range", false):
-			bot.attack = maxf(float(bot.attack), BOT_REACTION)
+			bot.attack = maxf(float(bot.attack), tell if pulse else BOT_REACTION)
 		bot.in_range = in_range
 		bot.attack -= delta
 		var marker: MeshInstance3D = bot.marker
-		marker.visible = in_range and bot.attack <= 0.58
+		marker.visible = in_range and bot.attack <= tell
 		if marker.visible:
-			marker.scale = Vector3.ONE * lerpf(1.05, 1.54, clampf(1.0 - maxf(0.0, bot.attack) / 0.58, 0, 1))
+			marker.scale = Vector3.ONE * lerpf(1.05, 1.54, clampf(1.0 - maxf(0.0, bot.attack) / tell, 0, 1))
 		if in_range and bot.attack <= 0:
 			if volley_timer > 0:
-				bot.attack = rng.randf_range(0.1, 0.4)
+				bot.attack = volley_timer if pulse else rng.randf_range(0.1, 0.4)
 			else:
 				volley_timer = ENEMY_VOLLEY_GAP
-				bot.attack = rng.randf_range(1.25, 2.25)
+				# One ordinary attack per beat. Only advance on an actual release.
+				if pulse:
+					bot.short_beat = not bot.short_beat
+					bot.attack = PULSE_SHORT if bot.short_beat else PULSE_LONG
+					marker.hide()
+				else:
+					bot.attack = rng.randf_range(1.25, 2.25)
 				if ranged:
 					_bolt(eye, (player.position + Vector3.UP * 1.08 - eye).normalized(), false)
 				else:
