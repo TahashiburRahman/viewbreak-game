@@ -1,4 +1,4 @@
-# Viewbreak 5.0.0
+# Viewbreak 6.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,14 +8,25 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 5.0.0 package |
+| Platform | Viewbreak 6.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-5.0.0-Android.apk` · signed test APK, build 50000 |
-| Windows (x64) | `Viewbreak-5.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-6.0.0-Android.apk` · signed test APK, build 60000 |
+| Windows (x64) | `Viewbreak-6.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
 
-## Gameplay videos (2.1.0)
+## Field training and accessibility (6.0.0)
+[Relay Drill screenshot](docs/screenshots/v6-relay-drill.jpg) · [Reticle settings screenshot](docs/screenshots/v6-reticle-settings.jpg)
+
+Open **Relay Drill** from the survivor picker to practice planning overhead, changing views and clearing a target. It’s replayable and doesn’t affect mission records. **Settings → Reticle** offers Etched, Bold and Ring sights; **Reduced Motion** calms decorative animation while leaving input timing unchanged.
+
+## Current gameplay: a single Endless run (6.0.0)
+
+[![Viewbreak 6.0.0 shifts from overhead into combat](docs/screenshots/viewbreak-6.0.0-endless.jpg)](docs/video/viewbreak-6.0.0-endless.mp4)
+
+[Watch the 13-second gameplay excerpt](docs/video/viewbreak-6.0.0-endless.mp4): switch views without resetting the clock or health, clear a circuit, then pause to extract. Captured in Linux Godot with a staged interceptor and scripted controls. Not native Android or Windows footage.
+
+## Earlier gameplay videos (2.1.0)
 
 [![Preview of switching from overhead to combat on Floodline](docs/video/viewbreak-2.1-camera-switch.webp)](docs/video/viewbreak-2.1-camera-switch.mp4)
 

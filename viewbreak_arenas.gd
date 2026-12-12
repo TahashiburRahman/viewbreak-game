@@ -250,6 +250,21 @@ func _bus(p: Vector3, paint: Color, ambulance := false) -> void:
 			_part(face+Vector3(k*0.93,0.77,0),Vector3(0.46,0.17,0.08),CREAM,"box",Vector3.ZERO,true)
 		for i in range(-3,4):
 			_part(p+Vector3(edge*1.36,1.84,i*length/7.0),Vector3(0.065,1.16,0.11),paint)
+		# Flush service panels distinguish the ambulance from the longer city bus.
+		# Carry the paint around the side nearest the player, below the window line.
+		var flank := p + Vector3(edge * 1.355, 0, 0)
+		if ambulance:
+			_part(flank + Vector3.UP * 0.97, Vector3(0.08, 0.16, length - 0.14), Color("287466"))
+			_part(flank + Vector3.UP * 1.79, Vector3(0.095, 1.1, 1.22), CREAM)
+			var badge := flank + Vector3(edge * 0.06, 1.79, 0)
+			_part(badge, Vector3(0.05, 0.82, 0.26), Color("287466"))
+			_part(badge, Vector3(0.06, 0.26, 0.82), Color("287466"))
+		else:
+			_part(flank + Vector3.UP * 0.68, Vector3(0.06, 0.77, 1.99), INK)
+			_part(flank + Vector3.UP * 1.27, Vector3(0.09, 2.01, 0.08), CONCRETE)
+			_part(flank + Vector3.UP * 0.34, Vector3(0.10, 0.10, 1.85), CREAM)
+			for door in [-1, 1]:
+				_part(flank + Vector3(edge * 0.06, 1.22, door * 0.24), Vector3(0.05, 0.54, 0.09), GOLD)
 	# The player reads cover from above: a grille, recessed roof hatches and
 	# rails give each parked vehicle depth without adding any physics bodies.
 	for flank: int in [-1, 1]:
@@ -357,9 +372,19 @@ func _orbit() -> void:
 			var site := Vector3(s*(8+j*3),0,8*s-j*8)
 			_base(site,Vector3(3.2,1.18,3.2),indigo)
 			_dish(site,1.54)
+			# Receiver chassis: an inset band and ceramic end caps, visible at street level.
+			for face in [-1, 1]:
+				_part(site + Vector3(0, 0.71, face * 1.61), Vector3(2.98, 0.4, 0.04), STEEL_BLUE)
+				_part(site + Vector3(s * 1.07, 0.71, face * 1.635), Vector3(0.55, 0.23, 0.035), CREAM)
 		for i in 2:
 			var bank := Vector3(s*8,0,16-19*i)
 			_base(bank,Vector3(6,1.48,1.62),Color("cc5032"))
+			for face in [-1, 1]:
+				var panel := bank + Vector3(0, 0.73, face * 0.82)
+				_part(panel, Vector3(5.65, 0.98, 0.04), INK)
+				for strip in [-1, 0, 1]:
+					_part(panel + Vector3(0, strip * 0.25, face * 0.03), Vector3(4.38, 0.11, 0.04), STEEL_BLUE)
+				_part(panel + Vector3(-s * 2.5, 0, face * 0.03), Vector3(0.21, 0.69, 0.04), SEA)
 			for j in range(-2,3):
 				_part(bank+Vector3(j*1.15,1.54,0),Vector3(1.06,0.14,1.54),indigo,"box",Vector3(-0.22,0,0))
 		_dish(Vector3(s*17,0,-32),8.5)
@@ -441,6 +466,10 @@ func _fault() -> void:
 			var a := -1.04+i*0.414
 			var p := Vector3(s*10*cos(a),0,15*sin(a))
 			_base(p,Vector3(2.4,1.26,2.4),INK)
+			# A recessed amethyst seam and keystone carry the roof motif down to eye level.
+			_part(p + Vector3.UP * 0.64, Vector3(2.43, 0.13, 2.43), Color("724578"))
+			for face in [-1, 1]:
+				_part(p + Vector3(0, 0.64, face * 1.23), Vector3(0.46, 0.46, 0.06), CRYSTAL, "box", Vector3(0, 0, PI/4))
 			_part(p+Vector3.UP*1.38,Vector3(2.22,0.21,2.22),vein,"rock",Vector3.ZERO,true)
 			var h := 1.48+posmod(i*7,5)*0.61
 			_part(p+Vector3.UP*(1.49+h/2),Vector3(2,h,2),Color("92539c"),"rock",Vector3(0,0,s*0.18))
@@ -448,6 +477,11 @@ func _fault() -> void:
 		for i in 3:
 			var slab := Vector3(s*17, 0, -5+i*9)
 			_base(slab, Vector3(6.3,1.48,2.06), Color("724578"))
+			for face in [-1, 1]:
+				var seam := slab + Vector3(0, 0.75, face * 1.045)
+				_part(seam, Vector3(6.21, 0.31, 0.06), INK)
+				for marker in [-1, 1]:
+					_part(seam + Vector3(marker * 2.46, 0, face * 0.04), Vector3(0.46, 0.46, 0.05), CRYSTAL, "box", Vector3(0, 0, PI/4))
 			# Broken inlays echo the shape of the distant aperture.
 			for cut in range(-2, 3):
 				var notch := slab + Vector3(cut * 1.12, 1.50, 0)

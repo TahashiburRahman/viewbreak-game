@@ -1,4 +1,8 @@
-# Viewbreak 5.0.0 overnight checkpoint
+# Viewbreak 6.0.0 overnight checkpoint
+
+## Cycle 4
+
+Relay Drill gives a repeatable offline practice path. Three sight presets and optional Reduced Motion persist across launches. Fixed interrupted deployment and stale overhead guidance; shared immutable warning cue resources cut memory in the forced 256-actor test. Arena details retain the prior colliders.
 
 ## Cycle 3
 

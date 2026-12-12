@@ -31,6 +31,8 @@ var relay_indicator: Label
 var ability_frame: Control
 var left_handed := false
 var reduce_flash := false
+var reduce_motion := false
+var reticle_style := 0
 var story_on := true
 var reticle: Control
 var health_text: Label
@@ -76,31 +78,58 @@ class ScopeMarks extends Control:
 	var has_lock := false
 	var hit_on := false
 	var aim_screen := Vector2.INF
+	var preset := 0
+	var preview := false
 	func _draw() -> void:
 		var viewport_rect := get_viewport_rect()
 		var center := get_global_transform().affine_inverse() * viewport_rect.get_center()
+		if preview:
+			center = size * 0.5
 		var middle := center if not aim_screen.is_finite() else get_global_transform().affine_inverse() * aim_screen
 		var tint := Color("#ffd086") if has_lock else Color("#b7fff5")
 		var keyline := Color("#141c28")
 		var inner := 7.0 if shoulder_on else 9.0
 		var outer := 14.0 if shoulder_on else 19.0
-		# The dark keyline keeps the etched engraving readable on sunlit cement
-		# as well as dark territory, without filling the aim point.
-		for axis in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-			draw_line(middle + axis * inner, middle + axis * outer, keyline, 4.0, true)
-			draw_line(middle + axis * inner, middle + axis * outer, tint, 1.5, true)
-		draw_circle(middle, 2.25, keyline)
-		draw_circle(middle, 1.10, Color("#fcfefd"))
-		if not shoulder_on:
-			for segment in range(4):
-				var start: float = PI * 0.25 + segment * PI * 0.5 - 0.16
-				draw_arc(middle, 25.0, start, start + 0.32, 10, keyline, 3.0, true)
-				draw_arc(middle, 25.0, start, start + 0.32, 10, tint, 1.25, true)
+		if preset == 2:
+			# A closed ring changes to a double ring on lock, independent of hue.
+			var radius := 12.0 if shoulder_on else 15.0
+			draw_circle(middle, radius, Color.BLACK, false, 6.0, true)
+			draw_circle(middle, radius, Color.WHITE, false, 2.5, true)
+			if has_lock:
+				draw_circle(middle, radius + 6.0, Color.BLACK, false, 5.0, true)
+				draw_circle(middle, radius + 6.0, Color.YELLOW, false, 2.0, true)
+			draw_circle(middle, 3.5, Color.BLACK)
+			draw_circle(middle, 1.8, Color.WHITE)
+		elif preset == 1:
+			var bold := Color.YELLOW if has_lock else Color.WHITE
+			for axis in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+				var end: Vector2 = middle + axis * (outer + 4.0)
+				draw_line(middle + axis * 5.0, end + axis, Color.BLACK, 8.0, true)
+				draw_line(middle + axis * 6.0, end, bold, 4.0, true)
+				if has_lock:
+					draw_circle(end + axis * 5.0, 3.5, Color.BLACK)
+					draw_circle(end + axis * 5.0, 2.0, bold)
+			draw_circle(middle, 4.0, Color.BLACK)
+			draw_circle(middle, 2.0, Color.WHITE)
+		else:
+			# The dark keyline keeps the etched engraving readable on sunlit cement
+			# as well as dark territory, without filling the aim point.
+			for axis in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+				draw_line(middle + axis * inner, middle + axis * outer, keyline, 4.0, true)
+				draw_line(middle + axis * inner, middle + axis * outer, tint, 1.5, true)
+			draw_circle(middle, 2.25, keyline)
+			draw_circle(middle, 1.10, Color("#fcfefd"))
+			if not shoulder_on:
+				for segment in range(4):
+					var start: float = PI * 0.25 + segment * PI * 0.5 - 0.16
+					draw_arc(middle, 25.0, start, start + 0.32, 10, keyline, 3.0, true)
+					draw_arc(middle, 25.0, start, start + 0.32, 10, tint, 1.25, true)
 		if hit_on:
 			for axis in [Vector2(-1,-1), Vector2(1,-1), Vector2(1,1), Vector2(-1,1)]:
 				var p: Vector2 = axis.normalized()
-				draw_line(middle + p * 11.0, middle + p * 16.5, keyline, 4.0, true)
-				draw_line(middle + p * 11.0, middle + p * 16.5, Color("#ffe6af"), 1.5, true)
+				var distance := 24.0 if preset == 2 else 11.0
+				draw_line(middle + p * distance, middle + p * (distance + 5.5), keyline, 4.0, true)
+				draw_line(middle + p * distance, middle + p * (distance + 5.5), Color("#ffe6af"), 1.5, true)
 		if shield_on:
 			draw_arc(middle, 32.0, 1.10, 2.04, 14, keyline, 4.0, true)
 			draw_arc(middle, 32.0, 1.10, 2.04, 14, Color("#7feaee"), 2.0, true)
@@ -119,6 +148,8 @@ func setup(controller: Node) -> void:
 		settings.clear()
 	left_handed = _setting_flag("touch", "left_handed", false)
 	reduce_flash = _setting_flag("display", "reduce_flash", false)
+	reduce_motion = _setting_flag("display", "reduce_motion", false)
+	reticle_style = _setting_index("display", "reticle", 0, 2)
 	story_on = _setting_flag("story", "enabled", true)
 	game.combat_view = _setting_index("camera", "combat", 0, 1)
 	game.look_sensitivity = _setting_scalar("look", 1.0, 0.2, 2.5)
@@ -431,6 +462,7 @@ func refresh() -> void:
 		status_text.text = "OVERHEAD  •  Drag to move" if game.touch_mode else "OVERHEAD   /   %.1f×" % zoom
 	_refresh_ability()
 	reticle.visible = game.scoped
+	reticle.preset = reticle_style
 	reticle.shoulder_on = game.shoulder_clear
 	reticle.shield_on = game.shield_left > 0
 	reticle.has_lock = game.aim_lock
@@ -492,7 +524,7 @@ func show_page(name: String) -> void:
 	if name == "defeat" or name == "victory":
 		_build_results(name == "victory")
 		return
-	var width := 480.0 if name == "controls" or name == "settings" else 412.0
+	var width := 840.0 if name == "settings" else 480.0 if name == "controls" else 412.0
 	var height := 574.0 if name == "settings" else 420.0 if name == "controls" else 365.0
 	if name == "pause" and game.run_format == game.ENDLESS:
 		height = 462.0 if game.touch_mode else 390.0
@@ -667,8 +699,20 @@ func _select(parent: VBoxContainer, title: String, options: Array, selected: int
 	option.item_selected.connect(action)
 	parent.add_child(option)
 
-func _build_settings(content: VBoxContainer) -> void:
-	content.add_child(_label("Settings", 34))
+func _build_settings(frame: VBoxContainer) -> void:
+	frame.add_child(_label("Settings", 32))
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 32)
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.add_child(columns)
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 6)
+	columns.add_child(content)
+	var access := VBoxContainer.new()
+	access.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	access.add_theme_constant_override("separation", 8)
+	columns.add_child(access)
 	_select(content, "Combat camera", ["First person", "Third person"], game.combat_view, func(index):
 		game.set_combat_view(index))
 	_slider(content, "Aim sensitivity", 0.2, 2.5, game.look_sensitivity, func(value): game.look_sensitivity = value)
@@ -697,17 +741,59 @@ func _build_settings(content: VBoxContainer) -> void:
 			full = enabled
 			_apply_window())
 		content.add_child(fullscreen)
+	access.add_child(_label("VISIBILITY   /   RETICLE", 16, CYAN))
+	var samples := HBoxContainer.new()
+	samples.add_theme_constant_override("separation", 2)
+	access.add_child(samples)
+	var marks: Array[ScopeMarks] = []
+	for locked in [false, true]:
+		var swatch := ColorRect.new()
+		swatch.color = Color("#162338") if not locked else Color("#a9b6b0")
+		swatch.custom_minimum_size.y = 92
+		swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		samples.add_child(swatch)
+		var mark := ScopeMarks.new()
+		mark.preview = true
+		mark.preset = reticle_style
+		mark.has_lock = locked
+		swatch.add_child(mark)
+		mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		marks.append(mark)
+	var options := HBoxContainer.new()
+	var group := ButtonGroup.new()
+	access.add_child(options)
+	for index in 3:
+		var choice := _button(["Etched", "Bold", "Ring"][index], func():
+			reticle_style = index
+			for mark in marks:
+				mark.preset = index
+				mark.queue_redraw())
+		choice.toggle_mode = true
+		choice.button_group = group
+		choice.button_pressed = index == reticle_style
+		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		options.add_child(choice)
+	access.add_child(_label("Preview: clear   /   target locked", 16, MUTED))
+	var motion := CheckButton.new()
+	motion.text = "Reduce motion"
+	motion.custom_minimum_size.y = 48 if game.touch_mode else 38
+	motion.button_pressed = reduce_motion
+	motion.toggled.connect(func(enabled): reduce_motion = enabled)
+	access.add_child(motion)
+	access.add_child(_label("Still previews, markers and first-person gear", 16, MUTED))
 	var flash := CheckButton.new()
 	flash.text = "Reduce screen flashes"
 	flash.button_pressed = reduce_flash
 	flash.toggled.connect(func(enabled): reduce_flash = enabled)
-	content.add_child(flash)
+	flash.custom_minimum_size.y = motion.custom_minimum_size.y
+	access.add_child(flash)
 	var dispatch := CheckButton.new()
 	dispatch.text = "Dispatch story"
 	dispatch.button_pressed = story_on
 	dispatch.toggled.connect(func(enabled): story_on = enabled)
-	content.add_child(dispatch)
-	content.add_child(_button("Done", func():
+	dispatch.custom_minimum_size.y = motion.custom_minimum_size.y
+	access.add_child(dispatch)
+	frame.add_child(_button("Done", func():
 		_save_settings()
 		show_page(settings_back), true))
 
@@ -735,6 +821,8 @@ func _save_settings() -> void:
 	settings.set_value("display", "resolution", resolution_index)
 	settings.set_value("display", "fullscreen", full)
 	settings.set_value("display", "reduce_flash", reduce_flash)
+	settings.set_value("display", "reduce_motion", reduce_motion)
+	settings.set_value("display", "reticle", reticle_style)
 	settings.set_value("touch", "left_handed", left_handed)
 	settings.set_value("story", "enabled", story_on)
 	settings.set_value("camera", "combat", game.combat_view)

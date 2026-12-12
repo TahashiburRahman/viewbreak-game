@@ -1,3 +1,18 @@
+# Viewbreak 6.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Touch below means synthetic input/layout, not an Android device.
+
+| Lane | v6 result |
+| --- | --- |
+| Source smoke and cold start | 71/71 smoke assertions, normal 90-frame launch, and a clean final staged editor import. |
+| Accessibility | Desktop 30/30, wide touch 29/29 on integrated source. Independent lane also passed normal touch 29/29 and inspected rendered desktop and wide touch settings. Reticle, reduced motion, pause and reboot were exercised. |
+| Relay Drill | 17 desktop and 18 synthetic touch assertions passed. A separate rendered touch event sequence linked all nodes and completed the exercise; Android Back was synthesized on Linux. |
+| Loading lifecycle | 14/14 desktop and 14/14 wide touch; a backgrounded deploy starts paused until explicit Resume. Desktop overhead guide no longer shows stale combat controls. |
+| Integrated review | 168 passing checks across desktop, normal touch and wide touch. All four sectors checked with Surge + Endless, left-handed layout, Ring, reduced motion, drill focus/back, loading interruption, camera, extraction and restart. |
+| Stress and graphics | Forced 256-actor cue resources 768→3 meshes and 768→3 paints, 8.36 MiB lower Godot static allocation delta in the controlled comparison; no FPS improvement claim. All 70 collider transforms/sizes matched v5; 112 route pairs and 56 dispatch checks passed in the arena lane. |
+| Export | Signed/aligned ARM64 APK (60000), standalone x64 EXE in a ZIP. Each exact embedded pack passed 71 smoke checks, 190 additional cycle 4 checks, model/source parity and 1,035 session checks over 7,200 steps. Same app ID and signing certificate as the 2.1.0 package; an actual Android upgrade, data retention and Windows execution remain untested. |
+| Current footage | A 12.57-second staged Linux render verified a camera switch preserved player, health and score while the clock advanced, then showed a cleared circuit and extraction. |
+
 # Viewbreak 5.0.0 overnight QA
 
 Godot 4.7.2 on Linux. Native Android/Windows launches and device frame pacing are not claimed.

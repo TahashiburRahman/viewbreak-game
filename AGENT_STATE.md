@@ -1,12 +1,12 @@
 # Viewbreak overnight state
 
 - Run: `overnight-run`; cutoff 2026-12-13 09:00 Asia/Dhaka (03:00 UTC).
-- Current verified candidate: v5 / 5.0.0 (Android 50000).
-- Current phase: cycle 3 source, independent review and exports verified; promote only exact hashes.
+- Current verified candidate: v6 / 6.0.0 (Android 60000).
+- Current phase: v6 source, independent review, Linux gameplay clip and both exact platform exports verified.
 - Done: read branch guide, development status, QA report and brief; inspected PR #2, created isolated branch from development 9f18c6d. Baseline Godot 4.7.2 smoke passed 64 checks and normal headless launch passed. Remote game/runtime file hashes match tested baseline; old documentation and screenshots were not build inputs.
-- Next: tag nightly-v5 if supported, then improve feedback accessibility, onboarding and performance before another gated v6 release. Keep PR #2 untouched.
+- Next: verify branch and package availability, then build v7 around post-run challenges, clearer controller/touch feedback and saved preferences. Preserve PR #2 and existing history.
 - Known limits: No source blocker from v5 review; some isolated llvmpipe startup fixtures emit driver diagnostics; 238.63 ms worst sampled step with 256 forced concurrent bots. Native Android and Windows execution not yet verified.
-- Current parallel lanes: visuals, HUD, stress, packaging, audit and content (six GPT‑6.3 Astra subagents).
+- Current parallel lanes: graphics, accessibility, training, performance, independent QA and packaging (six GPT‑6.3 Astra subagents).
 - Live work lock: see local evidence directory for expiry; resume only once no writer is active. No ongoing continuous-run guarantee; scheduled checkpoints can resume from verified state.
 
 ## Backlog
@@ -34,7 +34,7 @@
 21. Wave transition announcements
 22. Distinct sector lighting
 23. Fixed-seed run comparison
-24. Android lifecycle interruption test
+24. Native Android lifecycle interruption test
 25. Config corruption recovery
 26. Visual settings comparison
 27. Pause/resume with pointer cancellation

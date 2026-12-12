@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.0.0 · endurance cycle 4 (Android build 60000)
+
+- Added a replayable Relay Drill from the survivor picker. Link three relays, switch view, and clear a target without changing a live run or score.
+- Added persistent Etched, Bold and Ring reticles plus Reduced Motion, with live settings previews.
+- A pause or focus loss during deployment now requires an explicit Resume. Leaving desktop combat view also restores the appropriate overhead hint.
+- Sharpened sector landmarks and shared cue resources across actors without changing collisions or gameplay timing.
+- Kept developer-only test and capture code out of both platform exports.
+
 ## 5.0.0 · endurance cycle 3 (Android build 50000)
 
 - Added Endless circuits as a separate playable format while Mission remains the default. Relays alternate order, interceptors scale with a cap, and each completed circuit returns up to 8 HP.

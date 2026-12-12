@@ -1,5 +1,6 @@
 extends Control
 
+const RelayDrill = preload("res://relay_drill.gd")
 const Roster = preload("res://roster.gd")
 const Models = preload("res://models.gd")
 const INK = Color("#151f2b")
@@ -32,6 +33,7 @@ var difficulty_button: Button
 var difficulty_hint: Label
 var dispatch_hint: Label
 var featured: Vector2i
+var drill_button: Button
 
 func setup(interface: CanvasLayer, characters: bool) -> void:
 	ui = interface
@@ -70,6 +72,11 @@ func setup(interface: CanvasLayer, characters: bool) -> void:
 	var header_space := Control.new()
 	header_space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(header_space)
+	if characters:
+		drill_button = ui._button("Relay drill", _open_drill)
+		header.add_child(drill_button)
+		header.add_theme_constant_override("separation", 10)
+		_drill_caption()
 	if not characters:
 		header.add_theme_constant_override("separation", 10)
 		format_button = ui._button("", _cycle_format)
@@ -168,6 +175,25 @@ func setup(interface: CanvasLayer, characters: bool) -> void:
 	actions.add_child(next)
 
 	_choose(ui.game.character_index if characters else ui.game.map_index)
+
+func _drill_caption() -> void:
+	drill_button.text = "Relay drill" if RelayDrill.completed() else "New here? Try the relay drill"
+
+func _open_drill() -> void:
+	if has_node("RelayDrill"):
+		return
+	var drill := RelayDrill.new()
+	drill.name = "RelayDrill"
+	add_child(drill)
+	drill.setup(ui)
+	drill.finished.connect(_drill_caption)
+
+func close_drill() -> bool:
+	var drill := get_node_or_null("RelayDrill") as RelayDrill
+	if not is_instance_valid(drill):
+		return false
+	drill._leave()
+	return true
 
 func _cycle_format() -> void:
 	ui.game.set_run_format(1 - ui.game.run_format)
@@ -404,6 +430,9 @@ func _process(delta: float) -> void:
 			_show_threat(entry.kind, entry.accent)
 	var model := figure if choose_character else threat_figure
 	if not is_instance_valid(model):
+		return
+	if ui.reduce_motion:
+		model.rotation.y = -0.13 if choose_character else 0.0
 		return
 	clock += delta
 	model.rotation.y = sin(clock * 0.75) * (0.54 if choose_character else 0.35) - (0.13 if choose_character else 0.0)

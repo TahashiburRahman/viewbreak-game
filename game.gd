@@ -104,6 +104,7 @@ var close_camera_latched := false
 var close_camera_clear_time := 0.0
 var aim_point := Vector3.ZERO
 var contact_mesh: PlaneMesh
+var _cue_meshes: Dictionary = {}
 var camera_probe := SphereShape3D.new()
 var camera_query := PhysicsShapeQueryParameters3D.new()
 var weapon: Node3D
@@ -269,9 +270,14 @@ func _exit_tree() -> void:
 func create_map(index: int) -> Node3D:
 	return Arenas.new(MAPS[index].id)
 
+# A focus or lifecycle interruption can arrive between the loading frame
+# and start(). Finish the transition on Pause, never into unattended play.
+var pause_on_deploy := false
+
 func deploy() -> void:
 	if ui.page != "maps" or state == "loading":
 		return
+	pause_on_deploy = false
 	state = "loading"
 	ui.show_page("loading")
 	var tree := get_tree()
@@ -284,6 +290,9 @@ func deploy() -> void:
 	await tree.process_frame
 	if state == "loading":
 		start()
+		if pause_on_deploy:
+			pause_on_deploy = false
+			pause_game()
 
 func start() -> void:
 	if is_instance_valid(arena):
@@ -425,6 +434,10 @@ func main_menu(target_page: String = "menu") -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(ui):
+		if ui.page == "characters" and is_instance_valid(ui.menu) and ui.menu.get_child_count() > 0:
+			var picker: Node = ui.menu.get_child(0)
+			if picker.has_method("close_drill") and picker.close_drill():
+				return
 		match ui.page:
 			"play": pause_game()
 			"pause": resume_game()
@@ -434,8 +447,11 @@ func _notification(what: int) -> void:
 			"maps": ui.show_page("characters")
 			"controls", "characters", "defeat", "victory": main_menu()
 		return
-	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and state == "play" and not simulate:
-		pause_game()
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and not simulate:
+		if state == "loading":
+			pause_on_deploy = true
+		elif state == "play":
+			pause_game()
 
 func _clear_touch() -> void:
 	touch_index = -1
@@ -641,8 +657,8 @@ func _set_scope(enabled: bool, deliberate := true) -> void:
 	if enabled and first_scope_hint:
 		first_scope_hint = false
 		_notice("Swipe to aim  •  Tap to fire" if touch_mode else "Aim with the mouse  •  Left-click to fire", 2.9)
-	elif not enabled and feedback.begins_with("Swipe to aim"):
-		_notice("Drag towards the amber relay", 1.6)
+	elif not enabled and (feedback.begins_with("Swipe to aim") or feedback.begins_with("Aim with the mouse")):
+		_notice("Drag towards the amber relay" if touch_mode else "Follow the amber relay in overhead", 1.6)
 	ui.refresh()
 	avatar.visible = not enabled or shoulder_clear
 	operator_ring.visible = not enabled
@@ -723,8 +739,8 @@ func _brace_weight() -> float:
 	return smoothstep(0.0, 1.0, minf((SHIELD_DURATION - shield_left) / 0.10, shield_left / 0.16))
 
 func _pose_viewmodel() -> void:
-	var brace := _brace_weight()
-	var kick := _recoil_weight()
+	var brace := 0.0 if ui.reduce_motion else _brace_weight()
+	var kick := 0.0 if ui.reduce_motion else _recoil_weight()
 	# Mesh only: the active camera basis and shot ray are never animated.
 	weapon.position = WEAPON_REST + Vector3(-0.14 * brace, -0.08 * brace + 0.03 * kick, 0.034 * brace + 0.112 * kick)
 	weapon.rotation = Vector3(0.14 * kick - 0.13 * brace, 0.06 * brace, -0.09 * brace - 0.015 * kick)
@@ -887,7 +903,7 @@ func _update_dispatch(delta: float) -> void:
 				_spawn_bot(true)
 		return
 	relay_beacon.visible = not scoped
-	relay_beacon.scale = Vector3.ONE * (1.0 + sin(elapsed * 5.4) * 0.075)
+	relay_beacon.scale = Vector3.ONE if ui.reduce_motion else Vector3.ONE * (1.0 + sin(elapsed * 5.4) * 0.075)
 	var near := player.position.distance_to(relay_position()) <= 0.92
 	if not near:
 		relay_requires_clear = false
@@ -960,15 +976,7 @@ func _spawn_bot(boss: bool = false) -> void:
 		nameplate.modulate = Color("#ffbc62")
 		nameplate.position.y = 2.5
 		body.add_child(nameplate)
-	var danger_mesh := TorusMesh.new()
-	danger_mesh.inner_radius = 0.54
-	danger_mesh.outer_radius = 0.60
-	danger_mesh.rings = 24
-	danger_mesh.ring_segments = 6
-	var marker := _mesh(danger_mesh, Color("#ffc56b"))
-	var gloss := marker.material_override as StandardMaterial3D
-	gloss.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var marker := _enemy_cue("warning", 0.54, 0.60, 24, Color("#ffc56b"), false)
 	marker.position.y = 0.055
 	marker.hide()
 	body.add_child(marker)
@@ -976,6 +984,28 @@ func _spawn_bot(boss: bool = false) -> void:
 	if active_map.kind == "monster":
 		overhead_rim = _guardian_overhead_rim(body, dimensions.x)
 	bots.append({"overhead_rim": overhead_rim, "body": body, "model": model, "marker": marker, "hp": enemy_hp, "boss": boss, "aim_height": float(profile.aim) * dimensions.y, "emitter_height": float(profile.emitter) * dimensions.y, "attack": rng.randf_range(0.6, 1.4), "route_time": 0.0, "route": PackedVector3Array(), "seen": false})
+
+# Three immutable mesh/material pairs per game, not three per guardian.
+# Keep live visibility and pulse transforms on independent MeshInstances.
+func _enemy_cue(key: String, inner: float, outer: float, rings: int, tint: Color, clear_fog: bool) -> MeshInstance3D:
+	var node: MeshInstance3D
+	if not _cue_meshes.has(key):
+		var arc := TorusMesh.new()
+		arc.inner_radius = inner
+		arc.outer_radius = outer
+		arc.rings = rings
+		arc.ring_segments = 6
+		node = _mesh(arc, tint)
+		var mat := node.material_override as StandardMaterial3D
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.disable_fog = clear_fog
+		_cue_meshes[key] = [arc, mat]
+	else:
+		node = MeshInstance3D.new()
+		node.mesh = _cue_meshes[key][0]
+		node.material_override = _cue_meshes[key][1]
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
 
 # Signal Fault's dark guardian blends into the purple floor at overhead distance.
 # A cool, quiet ring denotes its silhouette, distinct from the orange danger cue.
@@ -987,18 +1017,9 @@ func _guardian_overhead_rim(body: Node3D, weight: float) -> Node3D:
 	root.scale = Vector3.ONE * weight
 	root.visible = not scoped
 	for coat in [0, 1]:
-		var arc := TorusMesh.new()
-		arc.inner_radius = 0.55 if coat == 0 else 0.59
-		arc.outer_radius = 0.73 if coat == 0 else 0.69
-		arc.rings = 18
-		arc.ring_segments = 6
-		var piece := _mesh(arc, Color("#221439") if coat == 0 else Color("#c7dbff"))
+		var piece := _enemy_cue("outline", 0.55, 0.73, 18, Color("#221439"), true) if coat == 0 else _enemy_cue("inlay", 0.59, 0.69, 18, Color("#c7dbff"), true)
 		piece.scale.y = 0.10
 		piece.position.y = float(coat) * 0.018
-		var mat := piece.material_override as StandardMaterial3D
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.disable_fog = true
-		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(piece)
 	return root
 
@@ -1182,8 +1203,8 @@ func _update_pickups(delta: float) -> void:
 		var node: Node3D = item.node
 		item.delay = maxf(0, item.delay - delta)
 		node.visible = item.delay <= 0
-		node.rotation.y = elapsed * 1.7
-		node.position.y = 0.71 + sin(elapsed * 2.8) * 0.11
+		node.rotation.y = 0.0 if ui.reduce_motion else elapsed * 1.7
+		node.position.y = 0.71 if ui.reduce_motion else 0.71 + sin(elapsed * 2.8) * 0.11
 
 func _burst(at: Vector3, color: Color, count: int) -> void:
 	var shape := BoxMesh.new()
