@@ -1,4 +1,8 @@
-# Viewbreak 7.0.0 overnight checkpoint
+# Viewbreak 8.0.0 overnight checkpoint
+
+## Cycle 6
+
+In-match gamepad play, recent local run history, and opt-out original cues are integrated. Readable route stripes and venue accents retain prior collisions. Endless debrief shows cumulative relay totals rather than the reset stage of the next circuit.
 
 ## Cycle 5
 

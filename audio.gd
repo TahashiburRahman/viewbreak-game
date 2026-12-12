@@ -1,0 +1,48 @@
+extends AudioStreamPlayer
+## Original short two-oscillator earcons; no files, random numbers or external samples.
+## One voice: new information replaces an old cue rather than stacking volume.
+const RATE := 22050
+const PATTERNS := {
+	&"relay": [523.25, 783.99],
+	&"heal": [659.26, 880.0, 1046.50],
+	&"damage": [196.0, 130.81],
+	&"clear": [392.0, 523.25, 659.26, 1046.50],
+}
+var bank := {}
+var muted := false:
+	set(value):
+		muted = value
+		if muted:
+			stop()
+			stream = null
+
+func _ready() -> void:
+	volume_db = -10.0
+	# Do not allocate a bank or enqueue playback in unattended simulations.
+	if DisplayServer.get_name() != "headless":
+		for key in PATTERNS:
+			bank[key] = synthesize(key)
+
+func synthesize(key: StringName) -> AudioStreamWAV:
+	var notes: Array = PATTERNS[key]
+	var length := 2400 if key == &"clear" else 1800
+	var bytes := PackedByteArray()
+	bytes.resize(2 * length * notes.size())
+	for index in notes.size():
+		var pitch: float = notes[index]
+		for i in length:
+			var phase := TAU * pitch * i / RATE
+			var envelope := minf(1.0, i / 96.0) * pow(1.0 - i / float(length - 1), 1.5)
+			var tone := sin(phase) + 0.22 * sin(phase * 2.0)
+			bytes.encode_s16(2 * (index * length + i), roundi(19000.0 * envelope * tone))
+	var clip := AudioStreamWAV.new()
+	clip.format = AudioStreamWAV.FORMAT_16_BITS
+	clip.mix_rate = RATE
+	clip.data = bytes
+	return clip
+
+func cue(key: StringName) -> void:
+	if muted or not bank.has(key):
+		return
+	stream = bank[key]
+	play()

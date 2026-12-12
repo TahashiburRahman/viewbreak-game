@@ -1,5 +1,7 @@
 extends Node3D
 
+const RunHistory = preload("res://run_history.gd")
+var history_error := false
 const Models = preload("res://models.gd")
 const District = preload("res://district.gd")
 const Arenas = preload("res://viewbreak_arenas.gd")
@@ -90,6 +92,7 @@ var map_index := 0
 var loaded_map_index := 0
 var active_map: Dictionary = MAPS[0]
 var ui: CanvasLayer
+var sound := preload("res://audio.gd").new()
 var arena: Node3D
 var player: CharacterBody3D
 var avatar: Node3D
@@ -155,6 +158,10 @@ var touch_start := Vector2.ZERO
 var touch_at := Vector2.ZERO
 var touch_travel := 0.0
 var touch_axis := Vector2.ZERO
+var pad_id := -1
+var pad_move := Vector2.ZERO
+var pad_look := Vector2.ZERO
+const PAD_DEAD := 0.22
 var record := ConfigFile.new()
 var chain := 0
 var chain_left := 0.0
@@ -269,6 +276,7 @@ func story_beat(index: int = -1) -> Dictionary:
 	return beat if beat is Dictionary else {}
 
 func _ready() -> void:
+	Input.joy_connection_changed.connect(_pad_connection)
 	touch_mode = OS.has_feature("android") or "--touch-ui" in OS.get_cmdline_user_args()
 	record.load(RECORD_PATH)
 	if FileAccess.file_exists(STORY_FILE):
@@ -296,6 +304,7 @@ func _ready() -> void:
 	add_child(shoulder)
 	var cursor := load("res://cursor.svg") as Texture2D
 	Input.set_custom_mouse_cursor(cursor, Input.CURSOR_ARROW, Vector2(4, 3))
+	add_child(sound)
 	ui = Interface.new()
 	add_child(ui)
 	ui.setup(self)
@@ -489,7 +498,7 @@ func _notification(what: int) -> void:
 				ui._save_settings()
 				ui.show_page(ui.settings_back)
 			"maps": ui.show_page("characters")
-			"controls", "characters", "defeat", "victory": main_menu()
+			"history", "controls", "characters", "defeat", "victory": main_menu()
 		return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and not simulate:
 		if state == "loading":
@@ -541,7 +550,67 @@ func _mobile_input(event: InputEvent) -> void:
 		touch_at = event.position
 		get_viewport().set_input_as_handled()
 
+func _clear_pad() -> void:
+	pad_id = -1
+	pad_move = Vector2.ZERO
+	pad_look = Vector2.ZERO
+
+func _pad_connection(device: int, connected: bool) -> void:
+	if not connected and device == pad_id:
+		_clear_pad()
+		if state == "play":
+			pause_game()
+
+func _stick(value: Vector2) -> Vector2:
+	var amount := clampf((value.length() - PAD_DEAD) / (1.0 - PAD_DEAD), 0.0, 1.0)
+	return value.normalized() * amount
+
+func _pad_input(event: InputEvent) -> void:
+	if state == "pause" and ui.page == "pause" and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START:
+		resume_game()
+		get_viewport().set_input_as_handled()
+		return
+	if state != "play" or (pad_id >= 0 and event.device != pad_id):
+		return
+	if event is InputEventJoypadMotion:
+		if event.axis not in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]:
+			return
+		if pad_id < 0 and (absf(event.axis_value) <= PAD_DEAD or touch_index >= 0):
+			return
+		pad_id = event.device
+		match event.axis:
+			JOY_AXIS_LEFT_X: pad_move.x = event.axis_value
+			JOY_AXIS_LEFT_Y: pad_move.y = event.axis_value
+			JOY_AXIS_RIGHT_X: pad_look.x = event.axis_value
+			JOY_AXIS_RIGHT_Y: pad_look.y = event.axis_value
+	elif event is InputEventJoypadButton:
+		if not event.pressed or event.button_index not in [JOY_BUTTON_A, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_START, JOY_BUTTON_B]:
+			return
+		pad_id = event.device
+		_clear_touch()
+		match event.button_index:
+			JOY_BUTTON_START, JOY_BUTTON_B: pause_game()
+			JOY_BUTTON_LEFT_SHOULDER: _set_scope(not scoped)
+			JOY_BUTTON_A: _ability()
+			JOY_BUTTON_RIGHT_SHOULDER:
+				if scoped:
+					_fire()
+				else:
+					_interact(true)
+	get_viewport().set_input_as_handled()
+
 func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadMotion or event is InputEventJoypadButton:
+		_pad_input(event)
+		return
+	if pad_id >= 0 and state == "play":
+		if touch_mode and event is InputEventScreenTouch and event.pressed:
+			_clear_pad()
+		elif not touch_mode and event is InputEventMouseButton and event.pressed:
+			_clear_pad()
+		elif not touch_mode and event is InputEventMouseMotion and not scoped and event.screen_relative.length() > 2.0:
+			_clear_pad()
+			motion_lock = false
 	if event.is_action_pressed("ui_cancel") and state == "play" and not simulate:
 		pause_game()
 		get_viewport().set_input_as_handled()
@@ -669,6 +738,8 @@ func _shoulder_avatar_covers_aim() -> bool:
 	return Rect2(minimum, maximum - minimum).grow(guard).has_point(aim_screen)
 
 func _set_scope(enabled: bool, deliberate := true) -> void:
+	if not deliberate:
+		_clear_pad()
 	if not is_instance_valid(player):
 		return
 	_clear_touch()
@@ -685,7 +756,7 @@ func _set_scope(enabled: bool, deliberate := true) -> void:
 		shoulder_clear = false
 		_reset_close_camera()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		if scoped and not touch_mode and DisplayServer.get_name() != "headless":
+		if scoped and pad_id < 0 and not touch_mode and DisplayServer.get_name() != "headless":
 			lock_origin = get_viewport().get_visible_rect().size * 0.5
 			get_viewport().warp_mouse(lock_origin)
 		else:
@@ -703,10 +774,13 @@ func _set_scope(enabled: bool, deliberate := true) -> void:
 		if bot.get("overhead_rim") != null:
 			bot.overhead_rim.visible = not enabled
 	weapon.visible = enabled and not shoulder_clear
-	if enabled and first_scope_hint:
+	if enabled and first_scope_hint and pad_id >= 0:
+		first_scope_hint = false
+		_notice("Right stick to look  •  RB to fire  •  LB to return", 2.9)
+	elif enabled and first_scope_hint:
 		first_scope_hint = false
 		_notice("Swipe to aim  •  Tap to fire" if touch_mode else "Aim with the mouse  •  Left-click to fire", 2.9)
-	elif not enabled and (feedback.begins_with("Swipe to aim") or feedback.begins_with("Aim with the mouse")):
+	elif not enabled and (feedback.begins_with("Swipe to aim") or feedback.begins_with("Aim with the mouse") or feedback.begins_with("Right stick to look")):
 		_notice("Drag towards the amber relay" if touch_mode else "Follow the amber relay in overhead", 1.6)
 	ui.refresh()
 	avatar.visible = not enabled or shoulder_clear
@@ -808,6 +882,8 @@ func _move_player(delta: float) -> void:
 	var desired := Vector3.ZERO
 	var animation := "idle"
 	if scoped:
+		if pad_id >= 0:
+			_look_delta(_stick(pad_look), 2.75 * delta)
 		player.rotation.y = yaw
 		animation = "aim"
 	elif transition <= 0:
@@ -817,8 +893,9 @@ func _move_player(delta: float) -> void:
 			dash_left -= delta
 			desired = dash_direction * 17.0
 			animation = "dash"
-		elif touch_mode:
-			desired = (Vector3(touch_axis.x, 0, touch_axis.y) * move_sensitivity).limit_length() * 7.0
+		elif touch_mode or pad_id >= 0:
+			var axis := _stick(pad_move) if pad_id >= 0 else touch_axis
+			desired = (Vector3(axis.x, 0, axis.y) * move_sensitivity).limit_length() * 7.0
 			animation = "run" if desired.length() > 4.8 else "walk" if desired.length() > 0.45 else "idle"
 		elif not motion_lock and not ui.blocks_movement():
 			var offset := _cursor_offset()
@@ -901,7 +978,8 @@ func _ability() -> void:
 		shield_left = SHIELD_DURATION
 		_notice("SHIELD ACTIVE", 1.4)
 	elif not scoped and dash_timer <= 0:
-		var offset := Vector3(touch_axis.x, 0, touch_axis.y) * 7.0 if touch_mode else _cursor_offset()
+		var axis := _stick(pad_move) if pad_id >= 0 else touch_axis
+		var offset := Vector3(axis.x, 0, axis.y) * 7.0 if touch_mode or pad_id >= 0 else _cursor_offset()
 		dash_direction = offset.normalized() if offset.length() > dead_zone else -player.basis.z
 		dash_timer = DASH_RECOVERY
 		dash_left = 0.19
@@ -960,6 +1038,7 @@ func _update_dispatch(delta: float) -> void:
 	if scoped or not near or relay_requires_clear:
 		return
 	relay_stage += 1
+	sound.cue(&"relay")
 	if relay_stage == 3:
 		relay_beacon.hide()
 		interceptor_wait = 2.0
@@ -1197,6 +1276,7 @@ func _hit_bot(body: Object) -> void:
 		return
 
 func _advance_wave() -> void:
+	sound.cue(&"clear")
 	waves_cleared += 1
 	wave_index += 1
 	health = mini(100, health + WAVE_RECOVERY)
@@ -1211,6 +1291,10 @@ func _advance_wave() -> void:
 	_notice("CIRCUIT %d CLEARED  •  EXTRACT VIA PAUSE OR CONTINUE" % waves_cleared, 3.7)
 
 func _finish_run() -> void:
+	if state not in ["play", "pause"]:
+		return
+	sound.cue(&"clear")
+	history_error = RunHistory.record(self, true) != OK
 	_save_run_record()
 	_set_scope(false, false)
 	state = "victory"
@@ -1228,8 +1312,10 @@ func _damage(amount: int = 12) -> void:
 	if state != "play" or shield_left > 0 or dash_left > 0 or grace_left > 0:
 		return
 	health = maxi(0, health - amount)
+	sound.cue(&"damage")
 	damage_flash = 0.32
 	if health == 0:
+		history_error = RunHistory.record(self, false) != OK
 		_save_run_record()
 		_set_scope(false, false)
 		defeat_time = 0.0
@@ -1256,6 +1342,7 @@ func _interact(automatic: bool = false) -> void:
 		_notice("HEALTH FULL", 1.2)
 	else:
 		health = mini(100, health + 36)
+		sound.cue(&"heal")
 		candidate.delay = 14.0
 		candidate.node.hide()
 		_burst(candidate.node.position, CYAN, 15)

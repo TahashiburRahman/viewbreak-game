@@ -1,4 +1,4 @@
-# Viewbreak 7.0.0
+# Viewbreak 8.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,12 +8,17 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 7.0.0 package |
+| Platform | Viewbreak 8.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-7.0.0-Android.apk` · signed test APK, build 70000 |
-| Windows (x64) | `Viewbreak-7.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-8.0.0-Android.apk` · signed test APK, build 80000 |
+| Windows (x64) | `Viewbreak-8.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
+
+## Gamepad, recent runs and sound cues (8.0.0)
+[Route markers and arena landmarks](docs/screenshots/v8-route-marks.jpg)
+
+A gamepad can control a live match: left stick moves, right stick looks, LB switches views, RB fires or interacts, the south button dashes or shields, and Start pauses. Menus still use mouse or touch. **Recent runs** on the title screen saves the last eight ended runs on that installation, separately from best scores. **Mute sound cues** in Settings switches off the four original synthesized feedback sounds.
 
 ## Rematch goals and med-station cues (7.0.0)
 [Med station ready vs. recharging](docs/screenshots/v7-med-station-cooldown.jpg) · [Camera response settings](docs/screenshots/v7-camera-response.jpg)
@@ -27,7 +32,13 @@ After a run, choose one optional rematch goal: **Link 2 relays**, **3 takedowns*
 
 Open **Relay Drill** from the survivor picker to practice planning overhead, changing views and clearing a target. It’s replayable and doesn’t affect mission records. **Settings → Reticle** offers Etched, Bold and Ring sights; **Reduced Motion** calms decorative animation while leaving input timing unchanged.
 
-## Current gameplay: from extraction to rematch (7.0.0)
+## Current gameplay: from the arena to Recent runs (8.0.0)
+
+[![First-person view and the local Recent runs screen](docs/screenshots/viewbreak-8.0.0-run-history.jpg)](docs/video/viewbreak-8.0.0-run-history.mp4)
+
+[Watch the 16-second gameplay excerpt with the new sound cues](docs/video/viewbreak-8.0.0-run-history.mp4): switch cameras in the same run, clear and extract, then find the result in Recent runs. Recorded in Linux Godot with staged health and an interceptor. Not native Android or Windows footage.
+
+## Earlier gameplay: from extraction to rematch (7.0.0)
 
 [![First-person view and the after-action rematch menu](docs/screenshots/viewbreak-7.0.0-rematch.jpg)](docs/video/viewbreak-7.0.0-rematch.mp4)
 

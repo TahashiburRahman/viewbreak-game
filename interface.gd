@@ -150,6 +150,7 @@ func setup(controller: Node) -> void:
 	reduce_flash = _setting_flag("display", "reduce_flash", false)
 	reduce_motion = _setting_flag("display", "reduce_motion", false)
 	reticle_style = _setting_index("display", "reticle", 0, 2)
+	game.sound.muted = _setting_flag("audio", "muted", false)
 	story_on = _setting_flag("story", "enabled", true)
 	game.combat_view = _setting_index("camera", "combat", 0, 1)
 	game.look_response = _setting_index("camera", "response", 0, game.LOOK_GAINS.size() - 1)
@@ -486,6 +487,8 @@ func refresh() -> void:
 	var zoom: float = 70.0 / game.scope.fov if game.scoped else 19.0 / game.overhead.size
 	if game.scoped:
 		status_text.text = game.combat_view_label()
+	elif game.pad_id >= 0:
+		status_text.text = "OVERHEAD  •  Left stick to move"
 	else:
 		status_text.text = "OVERHEAD  •  Drag to move" if game.touch_mode else "OVERHEAD   /   %.1f×" % zoom
 	_refresh_ability()
@@ -502,6 +505,8 @@ func refresh() -> void:
 		reticle.aim_screen = projected.clamp(available.position, available.end)
 	reticle.queue_redraw()
 	var pause_caption := "Release RMB" if game.scoped and not game.touch_mode else "Pause"
+	if game.pad_id >= 0 and game.scoped and not game.touch_mode:
+		pause_caption = "LB: return"
 	extract_hint.visible = game.run_format == game.ENDLESS and game.waves_cleared > 0 and pause_caption == "Pause"
 	if pause_button.text != pause_caption:
 		pause_button.text = pause_caption
@@ -537,6 +542,9 @@ func show_page(name: String) -> void:
 			briefing = "Endless   /   Clear a circuit, then pause to extract or keep going."
 		loading.setup(game.MAPS[game.map_index].name, game.MAPS[game.map_index].id, briefing)
 		return
+	if name == "history":
+		_build_history()
+		return
 	if name == "menu":
 		_build_title()
 		return
@@ -552,8 +560,8 @@ func show_page(name: String) -> void:
 	if name == "defeat" or name == "victory":
 		_build_results(name == "victory")
 		return
-	var width := 840.0 if name == "settings" else 480.0 if name == "controls" else 412.0
-	var height := (574.0 if game.touch_mode else 626.0) if name == "settings" else 420.0 if name == "controls" else 365.0
+	var width := 840.0 if name == "settings" else 574.0 if name == "controls" else 412.0
+	var height := (574.0 if game.touch_mode else 626.0) if name == "settings" else 560.0 if name == "controls" else 365.0
 	if name == "pause" and game.run_format == game.ENDLESS:
 		height = 462.0 if game.touch_mode else 390.0
 	var content := _panel(menu, Vector2(0.5, 0.5), Rect2(-width / 2, -height / 2, width, height))
@@ -582,6 +590,10 @@ func show_page(name: String) -> void:
 			var lines := ["Drag on the field to move; lift to stop.", "Tap Scope to enter your selected combat view.", "Swipe to aim; tap the field to fire.", "Tap Overhead to run again.", "Dash on the ground. Shield in the scope.", "Walk across a mint cross to recover health."] if game.touch_mode else ["Move the cursor to walk or run", "Hold right-click to aim in 3D", "Release right-click to return overhead", "Left-click to interact or fire", "Scroll to change zoom", "Middle-click to dash or shield", "Escape or Mouse Back pauses the run"]
 			for line in lines:
 				content.add_child(_label(line, 18, MUTED))
+			content.add_child(_label("GAMEPAD   /   IN PLAY", 16, CYAN))
+			content.add_child(_label("Left stick: move     Right stick: look     LB: switch view", 17))
+			content.add_child(_label("RB: use nearby station or fire     A / South: dash or shield", 17))
+			content.add_child(_label("Start: pause or resume     Use mouse or touch for menus", 17))
 			content.add_child(_button("Back", func(): show_page("menu"), true))
 		"settings":
 			_build_settings(content)
@@ -642,8 +654,11 @@ func _build_results(won: bool) -> void:
 	_results_tile(stats, "ACCURACY", accuracy, WHITE)
 	_results_tile(stats, "VIEW SWITCHES", str(game.run_switches), WHITE)
 	var seconds := int(game.elapsed)
-	report.add_child(_label("TIME  %02d:%02d    /    HAZARD  %d    /    RELAYS  %d/3    /    HITS  %d/%d" % [
-		seconds / 60, seconds % 60, game.heat_level, game.relay_stage, game.run_hits, game.run_shots], 16, MUTED))
+	# Endless resets the live 0/3 counter after every interceptor. The debrief
+	# covers the entire run, including links made in an incomplete final circuit.
+	var links := "TOTAL RELAYS  %d" % (game.waves_cleared * 3 + game.relay_stage) if endless else "RELAYS  %d/3" % game.relay_stage
+	report.add_child(_label("TIME  %02d:%02d    /    HAZARD  %d    /    %s    /    HITS  %d/%d" % [
+		seconds / 60, seconds % 60, game.heat_level, links, game.run_hits, game.run_shots], 16, MUTED))
 	var finale: String = str(game.story_beat().get("victory", "")) if won and not endless else ""
 	if not finale.is_empty():
 		var note := _label(finale, 17, LILAC)
@@ -678,6 +693,48 @@ func _results_to_maps() -> void:
 		return
 	game.main_menu("maps")
 
+func _history_line(parent: VBoxContainer, fields: Array, tint: Color, header := false) -> void:
+	var strip := HBoxContainer.new()
+	strip.custom_minimum_size.y = 32 if header else 40
+	strip.add_theme_constant_override("separation", 12)
+	parent.add_child(strip)
+	for i in fields.size():
+		var cell := _label(str(fields[i]), 15 if header else 18, MUTED if header else (tint if i == 4 else WHITE))
+		cell.custom_minimum_size.x = [190, 210, 110, 116, 120, 118][i]
+		cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if i == 5 else HORIZONTAL_ALIGNMENT_LEFT
+		strip.add_child(cell)
+
+func _build_history() -> void:
+	var panel := _panel(menu, Vector2(0.5, 0.5), Rect2(-496, -285, 992, 570))
+	panel.name = "RecentRuns"
+	panel.add_theme_constant_override("separation", 6)
+	var heading := HBoxContainer.new()
+	panel.add_child(heading)
+	var title := _label("Recent runs", 32)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_child(title)
+	heading.add_child(_button("Back", func(): show_page("menu"), true))
+	var note := "Last eight finished runs on this device. Newest first."
+	if game.history_error:
+		note = "Could not save the last run. Showing previous entries."
+	panel.add_child(_label(note, 17, LILAC if game.history_error else MUTED))
+	var rows: Array = game.RunHistory.read(game.MAPS)
+	if rows.is_empty():
+		panel.add_child(_label("Finish a mission or an Endless run to see it here.", 21, CYAN))
+		return
+	_history_line(panel, ["DATE / UTC", "SECTOR", "FORMAT", "DIFFICULTY", "RESULT", "SCORE"], MUTED, true)
+	for row: Dictionary in rows:
+		var sector := ""
+		for arena: Dictionary in game.MAPS:
+			if arena.id == row.sector:
+				sector = arena.name
+				break
+		var endless: bool = int(row.format) == game.ENDLESS
+		var outcome := ("Extracted" if endless else "Complete") if row.won else "Defeat"
+		_history_line(panel, [Time.get_datetime_string_from_unix_time(int(row.time), true).left(16), sector,
+			"Endless" if endless else "Mission", game.RUN_PROFILES[int(row.difficulty)].label,
+			outcome, "%06d" % int(row.score)], CYAN if row.won else LILAC)
+
 func _build_title() -> void:
 	var print_layer := PrintLayer.new()
 	print_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -698,7 +755,12 @@ func _build_title() -> void:
 	var device_hint := _label("Drag to run. Tap Scope to fight." if game.touch_mode else "Move to run. Hold right-click to fight.", 19, MUTED)
 	title.add_child(device_hint)
 	title.add_child(_button("Play", func(): show_page("characters"), true))
-	title.add_child(_button("Field controls", func(): show_page("controls")))
+	var archives := HBoxContainer.new()
+	archives.add_theme_constant_override("separation", 10)
+	title.add_child(archives)
+	for link: Button in [_button("Field controls", func(): show_page("controls")), _button("Recent runs", func(): show_page("history"))]:
+		link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		archives.add_child(link)
 	title.add_child(_button("Settings", func(): _open_settings("menu")))
 	if not game.touch_mode:
 		title.add_child(_button("Exit", func(): get_tree().quit()))
@@ -866,6 +928,15 @@ func _build_settings(frame: VBoxContainer) -> void:
 	dispatch.toggled.connect(func(enabled): story_on = enabled)
 	dispatch.custom_minimum_size.y = motion.custom_minimum_size.y
 	access.add_child(dispatch)
+	var mute := CheckButton.new()
+	mute.text = "Mute sound cues"
+	mute.custom_minimum_size.y = motion.custom_minimum_size.y
+	mute.button_pressed = game.sound.muted
+	mute.toggled.connect(func(enabled):
+		game.sound.muted = enabled
+		if not enabled:
+			game.sound.cue(&"relay"))
+	access.add_child(mute)
 	frame.add_child(_button("Done", func():
 		_save_settings()
 		show_page(settings_back), true))
@@ -899,6 +970,7 @@ func _save_settings() -> void:
 	settings.set_value("display", "reduce_motion", reduce_motion)
 	settings.set_value("display", "reticle", reticle_style)
 	settings.set_value("touch", "left_handed", left_handed)
+	settings.set_value("audio", "muted", game.sound.muted)
 	settings.set_value("story", "enabled", story_on)
 	settings.set_value("camera", "combat", game.combat_view)
 	var result := settings.save(SAVE_PATH)

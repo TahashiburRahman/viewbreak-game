@@ -1,5 +1,12 @@
 # Changelog
 
+## 8.0.0 · endurance cycle 6 (Android build 80000)
+
+- Added optional in-match gamepad controls. Move or look on sticks, switch views with LB, fire or interact with RB, and use the south button for Dash or Shield. Start pauses; menus still use mouse or touch.
+- Added Recent runs on the title screen. The last eight results are saved locally and separately from best scores.
+- Added four original synthesized sound cues for relay, damage, healing and clear, with a saved mute option.
+- Refined route markers and distinct skyline landmarks. Endless results report total relays instead of the current circuit’s reset counter.
+
 ## 7.0.0 · endurance cycle 5 (Android build 70000)
 
 - Try optional rematch goals after a run: link two relays, score three takedowns, or beat the last score without a bonus or a rule change.

@@ -1,3 +1,19 @@
+# Viewbreak 8.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Controller and touch inputs were synthesized. No physical controller, Android device, Windows launch or on-device sound output was tested.
+
+| Lane | v8 result |
+| --- | --- |
+| Source entry point | 71/71 smoke assertions, normal headless launch and clean staged editor import. |
+| Gamepad | 100 synthetic assertions across desktop and two touch layouts for dead zones, movement/look, actions, ownership handoff, view hints, disconnect, pause and reset. Menus intentionally use mouse/touch. |
+| Recent runs | 216 headless checks across three UI layouts and 72 rendered touch checks. Validated last-eight cap, order, dates, malformed file handling, local persistence and unchanged leaderboard. |
+| Sound | 75 assertions across three UI layouts. Generated four original PCM signals; validated gain envelope, event selection, mute and setting persistence. No target-device audio claim. |
+| Relay totals and visuals | 240 debrief checks across desktop and synthetic touch. After extraction, one finished circuit shows 3 total relays; after two circuits plus two links it shows 8. Actual Linux renders show route markers in all four venues. 112 routes, 56 dispatch and 100 station checks; same 70 collider signatures and existing scenery batches. |
+| Independent combined review | 817/817 on the final HUD version: gamepad interaction, sound selection, no duplicate row or sound on completion, truthful relay totals, muted defeat and accessible history layout. A private fixture’s immediate audio shutdown warning cleared after letting the mixer teardown settle. |
+| Overload | 1,697 passing checks, eight scenes, 1,024 cumulative enemies, 240 steps and 64 camera switches in Linux headless. The stress sample is not device FPS. |
+| Packages | Exact APK and EXE game packs passed 71 smoke and 3,582 additional assertions each. Of 132 runtime paths, 131 hashes directly matched and the main scene matched after normalizing one generated node ID. Signed APK code 80000 retains the prior app ID and signer. Only eligibility for an update is inferred; no physical install or Windows launch was performed. |
+| Footage | A 16-second staged Linux Godot clip captured the actual local history row and mixed cue audio. It does not test target-device sound. |
+
 # Viewbreak 7.0.0 overnight QA
 
 Godot 4.7.2 on Linux. Touch uses Linux synthetic events/layouts. Neither platform binary ran natively.
