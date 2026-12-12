@@ -175,6 +175,8 @@ var pad_move := Vector2.ZERO
 var pad_look := Vector2.ZERO
 const PAD_ZONES := [0.14, 0.22, 0.32]
 var pad_zone := 1
+const PAD_SPEEDS := [0.65, 1.0, 1.4]
+var pad_speed := 1
 var pad_pending: Dictionary = {}
 var record := ConfigFile.new()
 var chain := 0
@@ -192,6 +194,7 @@ var sprint_splits: Array[int] = []
 # Session only: one completed or timed-out attempt for each sector/direction.
 var last_sprint_attempts := {}
 var sprint_reference: Array[int] = []
+var sprint_ghost := preload("res://sprint_ghost.gd").new()
 var sprint_records := preload("res://sprint_records.gd").new()
 var wave_index := 1
 var waves_cleared := 0
@@ -429,7 +432,12 @@ func deploy(as_sprint: bool = false, reverse_route: bool = false, daily_date: St
 			pause_on_deploy = false
 			pause_game()
 
-func start() -> void:
+func can_retry_ghost() -> bool:
+	return sprint and state in ["victory", "defeat"] and sprint_ghost.available(_sprint_route_key())
+
+func start(with_ghost := false) -> void:
+	var replay := with_ghost and can_retry_ghost()
+	sprint_ghost.reset()
 	manual_mark = Vector3.INF
 	challenge = -1
 	challenge_target = 0
@@ -510,6 +518,7 @@ func start() -> void:
 	sprint_splits.clear()
 	sprint_reference.clear()
 	if sprint:
+		sprint_ghost.begin(arena, player.position, _sprint_route_key(), replay)
 		sprint_reference.assign(last_sprint_attempts.get(_sprint_route_key(), []))
 	relay_requires_clear = sprint and reverse_sprint and player.position.distance_to(relay_position()) <= 0.92
 	first_scope_hint = true
@@ -559,6 +568,8 @@ func start() -> void:
 	ui.show_page("play")
 	if sprint:
 		_notice("REVERSE SPRINT   /   Link 3, 2, 1 in 30 seconds." if reverse_sprint else "RELAY SPRINT   /   Link 3 in 30 seconds. Dash to save time.", 3.2)
+		if replay:
+			_notice("Pink diamond  /  Your last sprint  •  Link three in 30s", 3.2)
 		ui.refresh()
 	else:
 		_notice("Touch: drag to the amber relay" if touch_mode else "Follow the amber relay in overhead", 4.0)
@@ -585,6 +596,7 @@ func resume_game() -> void:
 	ui.show_page("play")
 
 func main_menu(target_page: String = "menu") -> void:
+	sprint_ghost.reset()
 	manual_mark = Vector3.INF
 	sprint = false
 	reverse_sprint = false
@@ -1100,6 +1112,8 @@ func _physics_process(delta: float) -> void:
 	damage_flash = maxf(0, damage_flash - delta)
 	shield.visible = shield_left > 0 and (not scoped or shoulder_clear)
 	_move_player(delta)
+	if sprint:
+		sprint_ghost.tick(elapsed, player.position, scoped)
 	_update_waypoint()
 	_update_dispatch(delta)
 	if state != "play":
@@ -1173,7 +1187,7 @@ func _move_player(delta: float) -> void:
 	var animation := "idle"
 	if scoped:
 		if pad_id >= 0:
-			_look_delta(_stick(pad_look), 2.75 * delta)
+			_look_delta(_stick(pad_look), 2.75 * delta * PAD_SPEEDS[pad_speed])
 		player.rotation.y = yaw
 		animation = "aim"
 	elif transition <= 0:
@@ -1268,9 +1282,13 @@ func _ability() -> void:
 		shield_left = SHIELD_DURATION
 		_notice("SHIELD ACTIVE", 1.4)
 	elif not scoped and dash_timer <= 0:
-		var axis := _move_axis()
-		var offset := Vector3(axis.x, 0, axis.y) * 7.0 if not walk_keys.is_empty() or touch_mode or pad_id >= 0 else _cursor_offset()
-		dash_direction = offset.normalized() if offset.length() > dead_zone else -player.basis.z
+		if not walk_keys.is_empty() or touch_mode or pad_id >= 0:
+			# Touch and pad axes have already passed their own dead zones.
+			var axis := _move_axis()
+			dash_direction = -player.basis.z if axis.is_zero_approx() else Vector3(axis.x, 0, axis.y).normalized()
+		else:
+			var offset := _cursor_offset()
+			dash_direction = offset.normalized() if offset.length() > dead_zone else -player.basis.z
 		dash_timer = DASH_RECOVERY
 		dash_left = 0.19
 		_burst(player.position + Vector3.UP * 0.3, CYAN, 8)
@@ -1646,6 +1664,7 @@ func sprint_leg_ms(index: int) -> int:
 func _end_sprint(won: bool) -> void:
 	if not sprint or state != "play":
 		return
+	sprint_ghost.finish(_sprint_route_key(), elapsed, player.position)
 	last_sprint_attempts[_sprint_route_key()] = sprint_splits.duplicate()
 	var times := reverse_records if reverse_sprint else sprint_records
 	times.finish(active_map.id, elapsed, won, simulate)

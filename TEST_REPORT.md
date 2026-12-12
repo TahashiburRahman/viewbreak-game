@@ -1,3 +1,17 @@
+# Viewbreak 19.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Mouse, touch, keys and gamepad events are synthetic. No physical controller, Android installation or actual Windows runtime verified.
+
+| Lane | v19 result |
+| --- | --- |
+| Source | 71/71 smoke, clean boot and staged editor import. |
+| Sprint ghost | 54 integrated checks, plus rendered Linux touch sample. Opt-in Retry with ghost, trace cap of 302 samples, active-play clock, pause/scope hide/restore and route identity. No collision, score or file-writing side effects. |
+| Gamepad and Dash | 327 targeted pad-speed and 193 analog Dash checks in the integrated suite. New saved gain affects only normalized right-stick output. Earlier wrong-direction dash reproduced at small-but-valid analog movement and fixed without changing mouse dead-zone response. |
+| Signal Sweep comparison | 258 integrated and 86 rendered assertions for per-pace comparison, zero score, no persisted data, focus and leaving/re-entering practice. |
+| Combined | 1,057 passing integrated checks. Actual simulated WASD reverse wins, ghost retry, 35s paused clock check, scope transitions, analog Dash, and separate Quick/Steady statistics. |
+| Artwork | Real matched Linux Godot captures show Falling Signal’s ringed planet clearing the skyline, with 220 route and 70 collision digests unchanged. No new draw batch. |
+| Packages | Both exact embedded game packs passed 71 smoke and 17057 supplemental assertions each in Linux Godot. Same Android signing identity and aligned ARM64 build 190000; standalone Windows x64 executable and delivery/runtime SHA verified. The initial external size fixture selected the new Pad look menu row instead of the touch-size button because both read “Default” (6 of 486 checks). The selector now ignores option menus. Full exact-pack reruns passed; no shipping source or binary changed after export. Native launch/upgrade was not tested. |
+
 # Viewbreak 18.0.0 overnight QA
 
 Godot 4.7.2 on Linux. Input events were synthesized; no physical controller, phone or native Windows launch was verified.

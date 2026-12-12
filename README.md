@@ -1,4 +1,4 @@
-# Viewbreak 18.0.0
+# Viewbreak 19.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,18 +8,24 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 18.0.0 package |
+| Platform | Viewbreak 19.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-18.0.0-Android.apk` · signed test APK, build 180000 |
-| Windows (x64) | `Viewbreak-18.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-19.0.0-Android.apk` · signed test APK, build 190000 |
+| Windows (x64) | `Viewbreak-19.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
 
-## Current gameplay: a personal waypoint (18.0.0)
+## Latest gameplay clip: a personal waypoint (18.0.0)
 
 [![Desktop overhead waypoint shown on the active map](docs/screenshots/viewbreak-18.0.0-waypoint.jpg)](docs/video/viewbreak-18.0.0-waypoint.mp4)
 
 [Watch the 7-second waypoint excerpt](docs/video/viewbreak-18.0.0-waypoint.mp4). A scripted desktop key press places the marker; it hides in combat and returns in overhead without resetting the same run, then clears on G. Recorded in Linux Godot, not native Windows footage.
+
+## Sprint ghost, pad look speed and Sweep comparison (19.0.0)
+
+[Sprint ghost in the Linux touch layout](docs/screenshots/v19-sprint-ghost.jpg) · [Falling Signal’s ringed planet](docs/screenshots/v19-ringed-planet.jpg)
+
+Select **Retry with ghost** after a Sprint to compare with a pink trace of your previous attempt on that route. The trace is optional, noncolliding and session-only. Settings now has a separate **Pad look** speed. Signal Sweep compares with your previous completed round at the same pace while practice stays open.
 
 ## Sprint retry pace, personal waypoint and larger notices (18.0.0)
 

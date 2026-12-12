@@ -41,7 +41,7 @@ func tap(button: Button) -> void:
 
 func press(title: String) -> void:
 	for b in game.ui.menu.find_children("*", "Button", true, false):
-		if b.text == title:
+		if b.text == title and not (b is OptionButton):
 			await tap(b)
 			return
 	check(false, "missing " + title)

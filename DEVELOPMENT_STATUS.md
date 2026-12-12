@@ -1,4 +1,8 @@
-# Viewbreak 18.0.0 overnight checkpoint
+# Viewbreak 19.0.0 overnight checkpoint
+
+## Cycle 17
+
+Optional noncolliding Sprint trace, pad-specific look gain, session-only Sweep comparisons and corrected analog dash direction are integrated. Falling Signal’s planet clears the horizon without changing any route or collision.
 
 ## Cycle 16
 

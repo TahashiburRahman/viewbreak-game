@@ -1,10 +1,10 @@
 # Viewbreak overnight state
 
 - Run: `overnight-run`; cutoff 2026-12-13 09:00 Asia/Dhaka (03:00 UTC).
-- Current verified candidate: v18 / 18.0.0 (Android 180000).
-- Current phase: v18 source, independent review, rendered waypoint and both exact packages verified.
+- Current verified candidate: v19 / 19.0.0 (Android 190000).
+- Current phase: v19 export, runtime and expanded supplemental checks passed on both exact artifacts.
 - Done: read branch guide, development status, QA report and brief; inspected PR #2, created isolated branch from development 9f18c6d. Baseline Godot 4.7.2 smoke passed 64 checks and normal headless launch passed. Remote game/runtime file hashes match tested baseline; old documentation and screenshots were not build inputs.
-- Next: Verify refs, then build v19 Sprint ghost, pad look and Sweep comparison. Keep PR #2 and existing tags untouched.
+- Next: Verify both refs, then run v20 exact gates for the Surge Skimmer, local Sprint times, readiness cues and immediate retry ownership. Keep PR #2 and existing tags untouched.
 - Known limits: No source blocker from v5 review; some isolated llvmpipe startup fixtures emit driver diagnostics; 238.63 ms worst sampled step with 256 forced concurrent bots. Native Android and Windows execution not yet verified.
 - Current parallel lanes: graphics, accessibility, training, performance, independent QA and packaging (six GPT‑6.3 Astra subagents).
 - Live work lock: see local evidence directory for expiry; resume only once no writer is active. No ongoing continuous-run guarantee; scheduled checkpoints can resume from verified state.

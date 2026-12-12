@@ -686,7 +686,12 @@ func _orbit() -> void:
 		_part(Vector3(side * 2.8, 7.7, -29), Vector3(1.88, 0.51, 1.88), CREAM, "tube")
 	_part(Vector3(0, 11.1, -26.92), Vector3(2.31, 2.31, 0.6), INK, "ball")
 	_part(Vector3(0, 11.1, -26.61), Vector3(1.46, 1.46, 0.20), SEA, "ball")
-	_part(Vector3(-24,19,-56),Vector3.ONE*20,Color("fbc5ad"),"ball",Vector3.ZERO,true)
+	# Echo the outpost pennant in the western sky. A flattened disc shares
+	# the planet's mesh batch; the globe hides its rear edge naturally.
+	var planet := Vector3(-33, 34, -56)
+	_part(planet, Vector3.ONE * 20, Color("fbc5ad"), "ball", Vector3.ZERO, true)
+	var tilt := Quaternion(Vector3.UP, Vector3(-0.42, 0.88, 0.46).normalized())
+	_part(planet, Vector3(34, 0.86, 34), Color("63395c"), "ball", tilt.get_euler(), true)
 	for i in 66:
 		_part(Vector3(-60+posmod(i*37,121),12+posmod(i*67,35),-70),Vector3.ONE*0.23,CREAM,"box",Vector3.ZERO,true)
 

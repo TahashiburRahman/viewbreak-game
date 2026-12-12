@@ -21,6 +21,11 @@ var ports: Array[Button] = []
 var clock: Label
 var coach: Label
 var stats: Label
+var comparison: Label
+# Board lifetime only. Zero catches is a valid baseline, not "unplayed".
+var last_catches := {}
+var prior := -1
+var finished_pace := -1
 var meter: ProgressBar
 var launch: Button
 var running := false
@@ -94,9 +99,11 @@ func setup(interface: CanvasLayer) -> void:
 	row.add_theme_constant_override("separation", 16)
 	stack.add_child(row)
 	row.add_child(ui._button("Back", _leave))
-	var hint: Label = ui._label("Practice only   /   Results stay on this screen.", 16, ui.MUTED)
-	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(hint)
+	comparison = ui._label("", 17, ui.MUTED)
+	comparison.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	comparison.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	comparison.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	row.add_child(comparison)
 	launch = ui._button("Start sweep", _start, true)
 	row.add_child(launch)
 	_choose_pace(1)
@@ -110,7 +117,7 @@ func _choose_pace(index: int) -> void:
 		goal = PACES[pace].goal
 	else:
 		# Preserve the completed run's denominator when choosing a new goal.
-		coach.text = "Last sweep: %d / %d caught. Select Replay sweep to try the next pace." % [caught, goal]
+		coach.text = "Last sweep: %s   /   %d of %d caught. Replay to try again." % [PACES[finished_pace].name, caught, goal]
 	_paint()
 
 func _window() -> float:
@@ -137,6 +144,7 @@ func _notification(what: int) -> void:
 func _start() -> void:
 	if running or suspended or unfocused:
 		return
+	prior = last_catches.get(pace, -1)
 	running = true
 	remaining = DURATION
 	position_index = 0
@@ -181,6 +189,8 @@ func _process(delta: float) -> void:
 	if remaining <= 0.000001:
 		remaining = 0
 		running = false
+		finished_pace = pace
+		last_catches[pace] = caught
 		coach.text = "Goal reached! Try to beat your best streak." if caught >= goal else "Try again for %d. Follow the top row right, then the bottom row left." % goal
 		launch.text = "Replay sweep"
 		launch.show()
@@ -205,7 +215,22 @@ func _clock() -> void:
 	clock.text = "%.1fs" % (ceilf(remaining * 10.0) / 10.0)
 	meter.value = remaining
 
+func _compare() -> void:
+	var title: String = PACES[pace].name
+	var showing_round := running or pace == finished_pace
+	var previous: int = prior if showing_round else last_catches.get(pace, -1)
+	if previous < 0:
+		comparison.text = "%s   /   First round this session" % title if showing_round else "Practice only   /   No %s round yet" % title
+	elif not showing_round:
+		comparison.text = "%s   /   Last round: %d catches" % [title, previous]
+	else:
+		var change := caught - previous
+		var delta_text := "Tied" if change == 0 else "%+d" % change
+		comparison.text = "%s   /   Previous: %d   /   %s" % [title, previous, delta_text]
+	comparison.add_theme_color_override("font_color", MINT if previous >= 0 else ui.MUTED)
+
 func _paint() -> void:
+	_compare()
 	_clock()
 	for choice in pace_choices:
 		choice.disabled = running

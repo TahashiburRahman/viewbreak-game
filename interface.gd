@@ -189,6 +189,7 @@ func setup(controller: Node) -> void:
 	game.invert_y = _setting_flag("camera", "invert_y", false)
 	game.look_sensitivity = _setting_scalar("look", 1.0, 0.2, 2.5)
 	game.move_sensitivity = _setting_scalar("move", 1.0, 0.4, 2.5)
+	game.pad_speed = _setting_index("gamepad", "speed", 1, game.PAD_SPEEDS.size() - 1)
 	game.pad_zone = _setting_index("gamepad", "zone", 1, game.PAD_ZONES.size() - 1)
 	game.dead_zone = _setting_scalar("dead_zone", 0.7, 0.2, 2.0)
 	resolution_index = _setting_index("display", "resolution", 1, dimensions.size() - 1)
@@ -929,7 +930,17 @@ func _build_results(won: bool) -> void:
 		if not game.daily_sprint_date.is_empty():
 			practice = "Daily Sprint  /  %s UTC  •  Local route best only" % game.daily_sprint_date
 		summary.add_child(_label(practice, 16, MUTED))
-		summary.add_child(_button("Retry sprint", game.start, true))
+		var retries := HBoxContainer.new()
+		retries.add_theme_constant_override("separation", 12)
+		summary.add_child(retries)
+		var retry := _button("Retry sprint", game.start, true)
+		retry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		retries.add_child(retry)
+		if game.can_retry_ghost():
+			var ghost := _button("Retry with ghost", game.start.bind(true))
+			ghost.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ghost.add_theme_color_override("font_color", Color("#ff94c3"))
+			retries.add_child(ghost)
 		summary.add_child(_button("Sector select", _results_to_maps))
 		return
 	# Read the finished run once, not the user's choices for the next deployment.
@@ -1223,19 +1234,21 @@ func _build_settings(frame: VBoxContainer) -> void:
 	_slider(content, "Movement sensitivity", 0.4, 2.5, game.move_sensitivity, func(value): game.move_sensitivity = value)
 	if not game.touch_mode:
 		_slider(content, "Movement dead zone", 0.2, 2.0, game.dead_zone, func(value): game.dead_zone = value)
-	var pair := HBoxContainer.new()
-	pair.add_theme_constant_override("separation", 12)
-	content.add_child(pair)
+	var devices := HBoxContainer.new()
+	devices.add_theme_constant_override("separation", 6)
+	content.add_child(devices)
 	var quality := VBoxContainer.new()
 	var pad := VBoxContainer.new()
-	for column in [quality, pad]:
+	var speed := VBoxContainer.new()
+	for column in [quality, pad, speed]:
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		column.add_theme_constant_override("separation", 6)
-		pair.add_child(column)
+		devices.add_child(column)
 	_select(pad, "Pad dead zone", ["Tight   14%", "Default   22%", "Wide   32%"], game.pad_zone, func(index):
 		game.pad_zone = index
 		game.pad_pending.clear())
-	_select(quality, "Graphics quality", ["Performance", "Quality"], graphics, func(index):
+	_select(speed, "Pad look", ["Gentle", "Default", "Fast"], game.pad_speed, func(index): game.pad_speed = index)
+	_select(quality, "Graphics", ["Performance", "Quality"], graphics, func(index):
 		graphics = index
 		_apply_graphics())
 	if game.touch_mode:
@@ -1437,6 +1450,7 @@ func _save_settings() -> void:
 	settings.set_value("mouse", "move", game.move_sensitivity)
 	settings.set_value("mouse", "dead_zone", game.dead_zone)
 	settings.set_value("gamepad", "zone", game.pad_zone)
+	settings.set_value("gamepad", "speed", game.pad_speed)
 	settings.set_value("display", "graphics", graphics)
 	settings.set_value("display", "resolution", resolution_index)
 	settings.set_value("display", "fullscreen", full)

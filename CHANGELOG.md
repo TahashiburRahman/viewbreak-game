@@ -1,5 +1,12 @@
 # Changelog
 
+## 19.0.0 · endurance cycle 17 (Android build 190000)
+
+- Optional Retry with ghost replays a bounded trace of the previous Sprint on that exact route. The pink diamond is session-only and never collides or steers.
+- Saved Gentle, Default and Fast gamepad look options act independently of mouse and touch; Default retains existing response.
+- Signal Sweep compares catches against the prior completed round at the same pace within the practice session.
+- Fixed small analog movements dashing in the previous direction. The Falling Signal skyline now has a clearer ringed-planet focal point.
+
 ## 18.0.0 · endurance cycle 16 (Android build 180000)
 
 - A Sprint retry compares relay splits against the previous attempt on the same route, including Daily Sprint. Comparison is session-only; personal-best files are unchanged.
