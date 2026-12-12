@@ -17,6 +17,7 @@ const CRYSTAL := Color("#ae8fd0")
 var arena_id: String
 var _scenery: MultiMeshInstance3D
 var _phase := 0.0
+var _station_signs := {}
 
 func _init(id: String) -> void:
 	arena_id = id
@@ -216,8 +217,27 @@ func _base(p: Vector3,s: Vector3,c: Color) -> void:
 	_tile(p.x,p.z,s.x+0.47,s.z+0.47,COAL,0.066)
 	_solid(self,p+Vector3.UP*s.y*0.5,s,c)
 
+# The same district survives a same-map restart. Rebind each new item immediately;
+# never infer availability from a second timer or recolor a shared material in place.
+func bind_station(at: Vector3, item: Node3D) -> void:
+	item.visibility_changed.connect(_show_station_state.bind(at, item))
+	_show_station_state(at, item)
+
+func _show_station_state(at: Vector3, item: Node3D) -> void:
+	var sign: Dictionary = _station_signs[at]
+	var ready_now := item.visible
+	sign.upright.visible = ready_now
+	sign.rail.material_override = _material(SEA, 0.58) if ready_now else _material(CONCRETE, 0)
+	sign.bar.material_override = _material(WHITE, 0.43) if ready_now else _material(CREAM, 0)
+	sign.lamp.material_override = _material(SEA, 1.1) if ready_now else _material(CONCRETE, 0)
+
 func _pickup_landmark(at: Vector3) -> void:
-	_station(self, at, SEA)
+	# A bright + becomes a dim minus when empty; the side lamp follows in street view.
+	_box(self, at + Vector3.UP * 0.04, Vector3(1.65, 0.065, 1.65), DARK)
+	var rail := _box(self, at + Vector3.UP * 0.078, Vector3(1.45, 0.02, 1.45), SEA, 0.58)
+	_box(self, at + Vector3.UP * 0.092, Vector3(1.25, 0.018, 1.25), GRAPHITE)
+	var bar := _box(self, at + Vector3.UP * 0.108, Vector3(1.02, 0.019, 0.24), WHITE, 0.43)
+	var upright := _box(self, at + Vector3.UP * 0.109, Vector3(0.24, 0.019, 1.02), WHITE, 0.43)
 	# Neighboring shape marks the interaction site in both perspectives. Leave the
 	# actual pickup point and an open approach clear of physical fixtures.
 	var p := at + Vector3(0.88, 0, 0.88)
@@ -225,7 +245,8 @@ func _pickup_landmark(at: Vector3) -> void:
 	add_child(prop)
 	prop.position = p
 	Roster.apply_vertex_paint(prop)
-	_box(self, p + Vector3.UP * 1.5, Vector3(0.11, 0.28, 0.11), SEA, 1.1)
+	var lamp := _box(self, p + Vector3.UP * 1.5, Vector3(0.18, 0.34, 0.18), SEA, 1.1)
+	_station_signs[at] = {"rail": rail, "bar": bar, "upright": upright, "lamp": lamp}
 
 const SCARLET := Color("d7452a")
 const INK := Color("23212f")

@@ -152,6 +152,8 @@ func setup(controller: Node) -> void:
 	reticle_style = _setting_index("display", "reticle", 0, 2)
 	story_on = _setting_flag("story", "enabled", true)
 	game.combat_view = _setting_index("camera", "combat", 0, 1)
+	game.look_response = _setting_index("camera", "response", 0, game.LOOK_GAINS.size() - 1)
+	game.invert_y = _setting_flag("camera", "invert_y", false)
 	game.look_sensitivity = _setting_scalar("look", 1.0, 0.2, 2.5)
 	game.move_sensitivity = _setting_scalar("move", 1.0, 0.4, 2.5)
 	game.dead_zone = _setting_scalar("dead_zone", 0.7, 0.2, 2.0)
@@ -431,11 +433,36 @@ func _position_relay(rel: Vector2) -> void:
 	relay_indicator.text = ("▶" if drift.x > 0 else "◀") if absf(drift.x) > absf(drift.y) else ("▼" if drift.y > 0 else "▲")
 	relay_indicator.position = point - Vector2(20, 20)
 
+# Give low-health players a static, text-first cue even with flashes disabled.
+# Distances are straight-line proximity, not a route through cover.
+func _refresh_vitals() -> void:
+	var critical: bool = game.health <= 30
+	var tint := Color("#ff928a") if critical else CYAN
+	if health_text.get_theme_color("font_color") != tint:
+		health_text.add_theme_color_override("font_color", tint)
+		(hp_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = tint
+	hp_bar.value = game.health
+	if not critical:
+		health_text.text = "VITALS   %03d / 100" % game.health
+		return
+	var nearest := INF
+	var delay := INF
+	for item in game.pickups:
+		if item.delay <= 0:
+			nearest = minf(nearest, game.player.position.distance_squared_to(item.point))
+		else:
+			delay = minf(delay, item.delay)
+	var recovery := ""
+	if is_finite(nearest):
+		recovery = "  •  MED %dm" % ceili(sqrt(nearest))
+	elif is_finite(delay):
+		recovery = "  •  MED %ds" % ceili(delay)
+	health_text.text = "LOW %d" % game.health + recovery
+
 func refresh() -> void:
 	if page != "play":
 		return
-	health_text.text = "VITALS   %03d / 100" % game.health
-	hp_bar.value = game.health
+	_refresh_vitals()
 	score_text.text = "%06d  SCORE" % game.score
 	chain_frame.visible = game.chain_left > 0 and game.chain > 0
 	if chain_frame.visible:
@@ -444,7 +471,8 @@ func refresh() -> void:
 	if game.run_format == game.ENDLESS:
 		location_text.text = "%s   /   CIRCUIT %02d" % [game.active_map.name, game.wave_index]
 	if game.relay_stage < 3:
-		goal_text.text = "RELAYS %d / 3  •  HAZARD %d" % [game.relay_stage, game.heat_level]
+		var metres := ceili(game.player.position.distance_to(game.relay_position()))
+		goal_text.text = "RELAYS %d / 3  •  %dm  •  HAZARD %d" % [game.relay_stage, metres, game.heat_level]
 		goal_bar.value = float(game.relay_stage) / 3.0
 	elif game.interceptor_hp > 0:
 		goal_text.text = game.interceptor_name.to_upper()
@@ -525,7 +553,7 @@ func show_page(name: String) -> void:
 		_build_results(name == "victory")
 		return
 	var width := 840.0 if name == "settings" else 480.0 if name == "controls" else 412.0
-	var height := 574.0 if name == "settings" else 420.0 if name == "controls" else 365.0
+	var height := (574.0 if game.touch_mode else 626.0) if name == "settings" else 420.0 if name == "controls" else 365.0
 	if name == "pause" and game.run_format == game.ENDLESS:
 		height = 462.0 if game.touch_mode else 390.0
 	var content := _panel(menu, Vector2(0.5, 0.5), Rect2(-width / 2, -height / 2, width, height))
@@ -621,12 +649,29 @@ func _build_results(won: bool) -> void:
 		var note := _label(finale, 17, LILAC)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		report.add_child(note)
+	_add_rematches(report)
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 10)
 	report.add_child(actions)
 	for button: Button in [_button("Restart", game.start, true), _button("Sector select", _results_to_maps), _button("Main menu", game.main_menu), _button("Exit game", func(): get_tree().quit())]:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		actions.add_child(button)
+
+func _add_rematches(report: VBoxContainer) -> void:
+	if game.challenge >= 0:
+		var value: int = game.challenge_progress()
+		var met: bool = value >= game.challenge_target
+		var verdict := "GOAL MET" if met else "GOAL MISSED"
+		report.add_child(_label("%s   /   %s   /   Achieved: %d" % [verdict, game.challenge_goal(), value], 18, CYAN if met else LILAC))
+	var strip := HBoxContainer.new()
+	strip.add_theme_constant_override("separation", 10)
+	report.add_child(strip)
+	strip.add_child(_label("REMATCH", 15, MUTED))
+	var offers := ["Link 2 relays", "3 takedowns", "Beat %d points" % game.score]
+	for i in offers.size():
+		var button := _button(offers[i], game.take_challenge.bind(i))
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		strip.add_child(button)
 
 func _results_to_maps() -> void:
 	if page not in ["defeat", "victory"]:
@@ -699,6 +744,33 @@ func _select(parent: VBoxContainer, title: String, options: Array, selected: int
 	option.item_selected.connect(action)
 	parent.add_child(option)
 
+func _look_options(content: VBoxContainer) -> void:
+	var profiles := HBoxContainer.new()
+	content.add_child(profiles)
+	var group := ButtonGroup.new()
+	var hints := ["Standard on both axes", "40% less vertical turn", "50% more horizontal turn"]
+	var caption := _label(hints[game.look_response], 15, CYAN)
+	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	for index in 3:
+		var choice := _button(["Direct", "Steady", "Sweep"][index], func():
+			game.look_response = index
+			caption.text = hints[index])
+		choice.toggle_mode = true
+		choice.button_group = group
+		choice.button_pressed = game.look_response == index
+		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		profiles.add_child(choice)
+	var row := HBoxContainer.new()
+	content.add_child(row)
+	row.add_child(caption)
+	var invert := CheckButton.new()
+	invert.text = "Invert Y"
+	invert.custom_minimum_size = Vector2(126, 46 if game.touch_mode else 32)
+	invert.button_pressed = game.invert_y
+	invert.toggled.connect(func(enabled): game.invert_y = enabled)
+	row.add_child(invert)
+
 func _build_settings(frame: VBoxContainer) -> void:
 	frame.add_child(_label("Settings", 32))
 	var columns := HBoxContainer.new()
@@ -716,6 +788,7 @@ func _build_settings(frame: VBoxContainer) -> void:
 	_select(content, "Combat camera", ["First person", "Third person"], game.combat_view, func(index):
 		game.set_combat_view(index))
 	_slider(content, "Aim sensitivity", 0.2, 2.5, game.look_sensitivity, func(value): game.look_sensitivity = value)
+	_look_options(content)
 	_slider(content, "Movement sensitivity", 0.4, 2.5, game.move_sensitivity, func(value): game.move_sensitivity = value)
 	if not game.touch_mode:
 		_slider(content, "Movement dead zone", 0.2, 2.0, game.dead_zone, func(value): game.dead_zone = value)
@@ -814,6 +887,8 @@ func _apply_graphics() -> void:
 		light.shadow_enabled = graphics == 1
 
 func _save_settings() -> void:
+	settings.set_value("camera", "response", game.look_response)
+	settings.set_value("camera", "invert_y", game.invert_y)
 	settings.set_value("mouse", "look", game.look_sensitivity)
 	settings.set_value("mouse", "move", game.move_sensitivity)
 	settings.set_value("mouse", "dead_zone", game.dead_zone)

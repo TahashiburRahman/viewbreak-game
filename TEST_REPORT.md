@@ -1,3 +1,18 @@
+# Viewbreak 7.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Touch uses Linux synthetic events/layouts. Neither platform binary ran natively.
+
+| Lane | v7 result |
+| --- | --- |
+| Source | Normal launch and all 71 smoke assertions passed. The camera smoke also passed with a saved inverted profile without rewriting it. |
+| Rematch goals | 88 checks each on desktop, normal touch and wide touch: three goals, ties, reset, real input to rematch, Mission victory, Endless extraction and loss with a successful side goal. |
+| Camera response | 187 desktop and 186 checks per touch layout; default gains match v6; touch event segmentation preserves the same net camera adjustment. |
+| Health and world cues | 68 HUD assertions per desktop or touch layout. 100 station checks per layout; 12 sites, neighbor isolation, restart, sign visibility and real pickup recovery. 112 route pairs and all 70 static collider signatures preserved. |
+| Spawn spacing | 472/472 deterministic fixture checks, compared with 83 failures on v6 when arrivals were forced into the same tick. Short occupancy scan with a busy fallback; 1,697 overload checks passed. No claim of a fully deterministic game simulation. |
+| Independent combined review | 264 checks across desktop and synthetic touch in four sectors and both formats. Verified the goal survives pause/settings and replay restores signs and health while retaining preferences. |
+| Package | APK and EXE embedded packs: 71 smoke, 2,743 cycle-5 checks per pack, plus prior depth/soak lanes. Android app ID and debug signer match 2.1.0 and v6; build 70000 aligned as verified. Platform runtime and on-device save retention are untested. |
+| Footage | 14-second staged excerpt captured in Linux Godot, including a same-run first-person switch, extraction and actual rematch launch. |
+
 # Viewbreak 6.0.0 overnight QA
 
 Godot 4.7.2 on Linux. Touch below means synthetic input/layout, not an Android device.

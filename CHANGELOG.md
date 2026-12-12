@@ -1,5 +1,12 @@
 # Changelog
 
+## 7.0.0 · endurance cycle 5 (Android build 70000)
+
+- Try optional rematch goals after a run: link two relays, score three takedowns, or beat the last score without a bonus or a rule change.
+- Save a Direct, Steady or Sweep camera response and independent Invert Y for desktop mouse or touch. Direct remains the default.
+- At low health, find the closest usable med station or see when one reopens. Relay distance appears in the objective line. Med-station signs visibly switch from plus to minus while recharging.
+- Enemy arrivals avoid occupied corners when another valid site is available. The selection now uses the run’s own random generator.
+
 ## 6.0.0 · endurance cycle 4 (Android build 60000)
 
 - Added a replayable Relay Drill from the survivor picker. Link three relays, switch view, and clear a target without changing a live run or score.

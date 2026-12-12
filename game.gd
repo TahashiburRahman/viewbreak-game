@@ -140,6 +140,9 @@ var feedback := ""
 var feedback_time := 0.0
 var damage_flash := 0.0
 var defeat_time := 0.0
+const LOOK_GAINS := [Vector2.ONE, Vector2(1.0, 0.6), Vector2(1.5, 1.0)]
+var look_response := 0
+var invert_y := false
 var look_sensitivity := 1.0
 var move_sensitivity := 1.0
 var dead_zone := 0.7
@@ -166,6 +169,43 @@ var run_shots := 0
 var run_hits := 0
 var run_kills := 0
 var run_switches := 0
+
+# One-run side goals observe normal play. They never award points or change difficulty.
+var challenge := -1
+var challenge_target := 0
+var challenge_announced := false
+
+func take_challenge(index: int) -> void:
+	if state not in ["victory", "defeat"] or index < 0 or index > 2:
+		return
+	var previous := score
+	start()
+	challenge = index
+	challenge_target = [2, 3, previous + 1][index]
+	_notice("REMATCH   /   " + challenge_goal(), 4.5)
+
+func challenge_goal() -> String:
+	match challenge:
+		0: return "Link 2 relays"
+		1: return "Get 3 takedowns"
+		2: return "Beat %d points" % (challenge_target - 1)
+	return ""
+
+func challenge_progress() -> int:
+	match challenge:
+		0: return waves_cleared * 3 + relay_stage
+		1: return run_kills
+		2: return score
+	return 0
+
+func _check_challenge() -> void:
+	if challenge < 0 or challenge_announced or challenge_progress() < challenge_target:
+		return
+	# Don't replace a live circuit, extraction, or other important notification.
+	if feedback_time <= 0.0:
+		challenge_announced = true
+		_notice("GOAL MET   /   " + challenge_goal(), 2.6)
+
 
 func set_run_difficulty(index: int) -> void:
 	if state == "menu":
@@ -295,6 +335,9 @@ func deploy() -> void:
 			pause_game()
 
 func start() -> void:
+	challenge = -1
+	challenge_target = 0
+	challenge_announced = false
 	if is_instance_valid(arena):
 		remove_child(arena)
 		arena.queue_free()
@@ -411,6 +454,7 @@ func start() -> void:
 		arena.add_child(item)
 		item.position = point + Vector3.UP * 0.65
 		pickups.append({"node": item, "point": point, "delay": 0.0})
+		district.bind_station(point, item)
 	ui.show_page("play")
 	_notice("Touch: drag to the amber relay" if touch_mode else "Follow the amber relay in overhead", 4.0)
 
@@ -462,6 +506,13 @@ func toggle_mobile_scope() -> void:
 	if state == "play":
 		_set_scope(not scoped)
 
+func _look_delta(movement: Vector2, unit: float) -> void:
+	# Axis gains, not event-size thresholds: coalescing a swipe preserves its turn.
+	var gain: Vector2 = LOOK_GAINS[look_response]
+	yaw -= movement.x * unit * look_sensitivity * gain.x
+	var tilt := movement.y * unit * look_sensitivity * gain.y
+	pitch = clampf(pitch + tilt if invert_y else pitch - tilt, -1.22, 1.22)
+
 func _mobile_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
@@ -483,8 +534,7 @@ func _mobile_input(event: InputEvent) -> void:
 		touch_travel = maxf(touch_travel, event.position.distance_to(touch_start))
 		if scoped:
 			var movement: Vector2 = event.position - touch_at
-			yaw -= movement.x * 0.004 * look_sensitivity
-			pitch = clampf(pitch - movement.y * 0.004 * look_sensitivity, -1.22, 1.22)
+			_look_delta(movement, 0.004)
 		else:
 			var offset: Vector2 = event.position - touch_start
 			touch_axis = offset.normalized() * clampf((offset.length() - 12.0) / (TOUCH_RADIUS - 12.0), 0.0, 1.0)
@@ -502,8 +552,7 @@ func _input(event: InputEvent) -> void:
 		_mobile_input(event)
 		return
 	if event is InputEventMouseMotion and scoped:
-		yaw -= event.screen_relative.x * 0.0024 * look_sensitivity
-		pitch = clampf(pitch - event.screen_relative.y * 0.0024 * look_sensitivity, -1.22, 1.22)
+		_look_delta(event.screen_relative, 0.0024)
 		return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
@@ -728,6 +777,7 @@ func _physics_process(delta: float) -> void:
 	_update_pickups(delta)
 	if touch_mode and not scoped and health < 100:
 		_interact(true)
+	_check_challenge()
 	ui.refresh()
 
 func _recoil_weight() -> float:
@@ -938,14 +988,27 @@ func _attach_hit_zones(body: CharacterBody3D, profile: Dictionary, scale_factor:
 
 func _spawn_bot(boss: bool = false) -> void:
 	var points: Array = district.spawn_points.duplicate()
-	points.shuffle()
+	# Keep arrivals reproducible under the run seed, not the global UI RNG.
+	for i in range(points.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var swap: Vector3 = points[i]
+		points[i] = points[j]
+		points[j] = swap
 	var chosen: Vector3 = points[0]
 	var farthest := -1.0
 	for point in points:
 		var distance := player.position.distance_to(point)
 		if distance > 11.0 and not boss:
-			chosen = point
-			break
+			# Keep a free corner if another actor is waiting at this one.
+			# If all four are busy, use the original farthest-point fallback.
+			var free_corner := true
+			for bot in bots:
+				if Vector3(point).distance_squared_to(bot.body.position) < 1.0:
+					free_corner = false
+					break
+			if free_corner:
+				chosen = point
+				break
 		if boss:
 			for bot in bots:
 				distance -= maxf(0.0, 4.0 - Vector3(point).distance_to(bot.body.position)) * 5.0
@@ -1317,8 +1380,9 @@ func _smoke_test() -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.screen_relative = Vector2(35, -22)
 	var old_yaw := yaw
+	var old_pitch := pitch
 	_input(motion)
-	_expect(not is_equal_approx(old_yaw, yaw) and pitch > 0, "captured mouse look")
+	_expect(not is_equal_approx(old_yaw, yaw) and (pitch < old_pitch if invert_y else pitch > old_pitch), "captured mouse look")
 	_test_mouse(MOUSE_BUTTON_WHEEL_UP, true)
 	_expect(scope_fov < 70, "wheel zooms scope")
 	_test_mouse(MOUSE_BUTTON_MIDDLE, true)

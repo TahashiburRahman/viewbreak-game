@@ -1,4 +1,4 @@
-# Viewbreak 6.0.0
+# Viewbreak 7.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,19 +8,32 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 6.0.0 package |
+| Platform | Viewbreak 7.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-6.0.0-Android.apk` · signed test APK, build 60000 |
-| Windows (x64) | `Viewbreak-6.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-7.0.0-Android.apk` · signed test APK, build 70000 |
+| Windows (x64) | `Viewbreak-7.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
+
+## Rematch goals and med-station cues (7.0.0)
+[Med station ready vs. recharging](docs/screenshots/v7-med-station-cooldown.jpg) · [Camera response settings](docs/screenshots/v7-camera-response.jpg)
+
+After a run, choose one optional rematch goal: **Link 2 relays**, **3 takedowns**, or **Beat your last score**. The arena, survivor and difficulty stay the same. The goal does not change scoring.
+
+**Steady** camera response softens vertical look and **Sweep** makes horizontal turning quicker. **Direct** is the unchanged default; **Invert Y** is separate. At 30 HP or less, the HUD points out the closest available med station or shows a cooldown. A plus marks a ready station; a minus means it is recharging.
 
 ## Field training and accessibility (6.0.0)
 [Relay Drill screenshot](docs/screenshots/v6-relay-drill.jpg) · [Reticle settings screenshot](docs/screenshots/v6-reticle-settings.jpg)
 
 Open **Relay Drill** from the survivor picker to practice planning overhead, changing views and clearing a target. It’s replayable and doesn’t affect mission records. **Settings → Reticle** offers Etched, Bold and Ring sights; **Reduced Motion** calms decorative animation while leaving input timing unchanged.
 
-## Current gameplay: a single Endless run (6.0.0)
+## Current gameplay: from extraction to rematch (7.0.0)
+
+[![First-person view and the after-action rematch menu](docs/screenshots/viewbreak-7.0.0-rematch.jpg)](docs/video/viewbreak-7.0.0-rematch.mp4)
+
+[Watch the 14-second gameplay excerpt](docs/video/viewbreak-7.0.0-rematch.mp4): switch views with the same health and clock, extract, and choose a two-relay rematch. Captured in Linux Godot with staged health and an interceptor to keep the clip short. Not native Android or Windows footage.
+
+## Earlier gameplay: a single Endless run (6.0.0)
 
 [![Viewbreak 6.0.0 shifts from overhead into combat](docs/screenshots/viewbreak-6.0.0-endless.jpg)](docs/video/viewbreak-6.0.0-endless.mp4)
 

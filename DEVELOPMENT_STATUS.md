@@ -1,4 +1,8 @@
-# Viewbreak 6.0.0 overnight checkpoint
+# Viewbreak 7.0.0 overnight checkpoint
+
+## Cycle 5
+
+Optional rematch contracts, persistent camera response and inversion, a low-health recovery HUD, and med-station state signs are integrated. Spawn selection skips occupied corners when a viable alternative is available. No change to base scoring or default look gains.
 
 ## Cycle 4
 
