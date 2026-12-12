@@ -1,4 +1,8 @@
-# Viewbreak 4.0.0 overnight checkpoint
+# Viewbreak 5.0.0 overnight checkpoint
+
+## Cycle 3
+
+Endless circuits preserve the live run and add capped difficulty growth, separate scores and optional extraction. Startup settings discard malformed data without overwriting valid choices. Original arena details remain collision-neutral.
 
 ## Cycle 2
 

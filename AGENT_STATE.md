@@ -1,11 +1,11 @@
 # Viewbreak overnight state
 
 - Run: `overnight-run`; cutoff 2026-12-13 09:00 Asia/Dhaka (03:00 UTC).
-- Current verified candidate: v4 / 4.0.0 (Android 40000).
-- Current phase: cycle 2 source, rendered picker, soak and exact exports green; v5 in progress in separate workspace.
+- Current verified candidate: v5 / 5.0.0 (Android 50000).
+- Current phase: cycle 3 source, independent review and exports verified; promote only exact hashes.
 - Done: read branch guide, development status, QA report and brief; inspected PR #2, created isolated branch from development 9f18c6d. Baseline Godot 4.7.2 smoke passed 64 checks and normal headless launch passed. Remote game/runtime file hashes match tested baseline; old documentation and screenshots were not build inputs.
-- Next: finish Endless loop with optional extraction, robust Settings boot, environment polish and long-session QA. When v5 is verified, tag nightly-v5 if supported. Keep PR #2 untouched.
-- Known limits: inherited malformed settings can break startup; fix prepared in v5; 238.63 ms worst sampled step with 256 forced concurrent bots. Native Android and Windows execution not yet verified.
+- Next: tag nightly-v5 if supported, then improve feedback accessibility, onboarding and performance before another gated v6 release. Keep PR #2 untouched.
+- Known limits: No source blocker from v5 review; some isolated llvmpipe startup fixtures emit driver diagnostics; 238.63 ms worst sampled step with 256 forced concurrent bots. Native Android and Windows execution not yet verified.
 - Current parallel lanes: visuals, HUD, stress, packaging, audit and content (six GPT‑6.3 Astra subagents).
 - Live work lock: see local evidence directory for expiry; resume only once no writer is active. No ongoing continuous-run guarantee; scheduled checkpoints can resume from verified state.
 

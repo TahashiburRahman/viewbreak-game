@@ -29,6 +29,7 @@ func _run() -> void:
 		game.ui.show_page("maps")
 		await _settle()
 		var menu: Node = game.ui.menu.get_child(0)
+		game.set_run_format(0)
 		game.set_run_difficulty(0)
 		menu._update_difficulty()
 		for label in ["Standard", "Scout", "Surge"]:
@@ -41,6 +42,19 @@ func _run() -> void:
 			game._click_button("Difficulty: " + label)
 			await _settle()
 		_check(game.run_difficulty == 0, "difficulty wraps to Standard")
+		var chosen: int = game.map_index
+		game._click_button("Format: Mission")
+		await _settle()
+		_check(game.run_format == 1 and menu.format_button.text == "Format: Endless", "switch to Endless")
+		for mode in ["Standard", "Scout", "Surge"]:
+			_check(menu.format_button.get_global_rect().end.x <= menu.difficulty_button.get_global_rect().position.x, "format button clear of difficulty")
+			_check(menu.dispatch_hint.text.contains("extract") and menu.difficulty_hint.text.contains("No ranks"), "explain Endless")
+			_check(menu.dispatch_hint.size.x >= 420, "room for Endless instructions")
+			game._click_button("Difficulty: " + mode)
+			await _settle()
+		game._click_button("Format: Endless")
+		await _settle()
+		_check(game.run_format == 0 and game.map_index == chosen and not menu.dispatch_hint.text.contains("extract"), "return to Mission without losing map")
 		for button in menu.find_children("*", "Button", true, false):
 			_check(menu.get_global_rect().encloses(button.get_global_rect()), "all actions in bounds")
 		game.ui.show_page("menu")

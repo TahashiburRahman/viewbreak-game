@@ -16,6 +16,7 @@ var menu: Control
 var hud: Control
 var overlay: ColorRect
 var pause_button: Button
+var extract_hint: Label
 var mobile_scope: Button
 var mobile_ability: Button
 var mobile_charge: ProgressBar
@@ -113,22 +114,40 @@ func setup(controller: Node) -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	get_viewport().size_changed.connect(_fit_safe_area)
 	_fit_safe_area()
-	settings.load(SAVE_PATH)
-	left_handed = bool(settings.get_value("touch", "left_handed", false))
-	reduce_flash = bool(settings.get_value("display", "reduce_flash", false))
-	story_on = bool(settings.get_value("story", "enabled", true))
-	game.combat_view = clampi(int(settings.get_value("camera", "combat", 0)), 0, 1)
-	game.look_sensitivity = clampf(float(settings.get_value("mouse", "look", 1.0)), 0.2, 2.5)
-	game.move_sensitivity = clampf(float(settings.get_value("mouse", "move", 1.0)), 0.4, 2.5)
-	game.dead_zone = clampf(float(settings.get_value("mouse", "dead_zone", 0.7)), 0.2, 2.0)
-	resolution_index = clampi(int(settings.get_value("display", "resolution", 1)), 0, dimensions.size() - 1)
-	graphics = clampi(int(settings.get_value("display", "graphics", 0 if game.touch_mode else 1)), 0, 1)
-	full = bool(settings.get_value("display", "fullscreen", false))
+	# A truncated file may leave partial values; never apply them on boot.
+	if settings.load(SAVE_PATH) != OK:
+		settings.clear()
+	left_handed = _setting_flag("touch", "left_handed", false)
+	reduce_flash = _setting_flag("display", "reduce_flash", false)
+	story_on = _setting_flag("story", "enabled", true)
+	game.combat_view = _setting_index("camera", "combat", 0, 1)
+	game.look_sensitivity = _setting_scalar("look", 1.0, 0.2, 2.5)
+	game.move_sensitivity = _setting_scalar("move", 1.0, 0.4, 2.5)
+	game.dead_zone = _setting_scalar("dead_zone", 0.7, 0.2, 2.0)
+	resolution_index = _setting_index("display", "resolution", 1, dimensions.size() - 1)
+	graphics = _setting_index("display", "graphics", 0 if game.touch_mode else 1, 1)
+	full = _setting_flag("display", "fullscreen", false)
 	_apply_graphics()
 	if not game.touch_mode and DisplayServer.get_name() != "headless" and settings.has_section("display"):
 		_apply_window()
 	_build_hud()
 	show_page("menu")
+
+func _setting_flag(section: String, key: String, fallback: bool) -> bool:
+	var value: Variant = settings.get_value(section, key, fallback)
+	return value if value is bool else fallback
+
+func _setting_index(section: String, key: String, fallback: int, maximum: int) -> int:
+	var value: Variant = settings.get_value(section, key, fallback)
+	return clampi(value, 0, maximum) if value is int else fallback
+
+func _setting_scalar(key: String, fallback: float, low: float, high: float) -> float:
+	var value: Variant = settings.get_value("mouse", key, fallback)
+	if not (value is int or value is float) or not is_finite(float(value)):
+		return fallback
+	return clampf(float(value), low, high)
+
+var _save_warning_active := false
 
 func _fit_safe_area() -> void:
 	if not OS.has_feature("android"):
@@ -284,6 +303,13 @@ func _build_hud() -> void:
 	# Interactive HUD must render above the full-viewport scope/flash controls.
 	hud.move_child(pause_button, -1)
 	pause_button.z_index = 4
+	extract_hint = _label("Extract ready", 15, CYAN)
+	extract_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	extract_hint.add_theme_color_override("font_outline_color", INK)
+	extract_hint.add_theme_constant_override("outline_size", 5)
+	pause_button.add_child(extract_hint)
+	_pin(extract_hint, Vector2(0.5, 1), Rect2(-62, 3, 124, 24))
+	extract_hint.hide()
 	var guide := TouchGuide.new()
 	guide.game = game
 	touch_guide = guide
@@ -384,6 +410,8 @@ func refresh() -> void:
 	if chain_frame.visible:
 		chain_text.text = "CHAIN %d   NEXT +%d" % [game.chain, mini(4, game.chain) * 25]
 		chain_bar.value = game.chain_left
+	if game.run_format == game.ENDLESS:
+		location_text.text = "%s   /   CIRCUIT %02d" % [game.active_map.name, game.wave_index]
 	if game.relay_stage < 3:
 		goal_text.text = "RELAYS %d / 3  •  HAZARD %d" % [game.relay_stage, game.heat_level]
 		goal_bar.value = float(game.relay_stage) / 3.0
@@ -414,6 +442,7 @@ func refresh() -> void:
 		reticle.aim_screen = projected.clamp(available.position, available.end)
 	reticle.queue_redraw()
 	var pause_caption := "Release RMB" if game.scoped and not game.touch_mode else "Pause"
+	extract_hint.visible = game.run_format == game.ENDLESS and game.waves_cleared > 0 and pause_caption == "Pause"
 	if pause_button.text != pause_caption:
 		pause_button.text = pause_caption
 	pause_button.disabled = game.scoped and not game.touch_mode
@@ -443,7 +472,10 @@ func show_page(name: String) -> void:
 	if name == "loading":
 		var loading := LoadingScreen.new()
 		menu.add_child(loading)
-		loading.setup(game.MAPS[game.map_index].name, game.MAPS[game.map_index].id, str(game.story_beat().get("briefing", "")))
+		var briefing := str(game.story_beat().get("briefing", ""))
+		if game.run_format == game.ENDLESS:
+			briefing = "Endless   /   Clear a circuit, then pause to extract or keep going."
+		loading.setup(game.MAPS[game.map_index].name, game.MAPS[game.map_index].id, briefing)
 		return
 	if name == "menu":
 		_build_title()
@@ -462,12 +494,25 @@ func show_page(name: String) -> void:
 		return
 	var width := 480.0 if name == "controls" or name == "settings" else 412.0
 	var height := 574.0 if name == "settings" else 420.0 if name == "controls" else 365.0
+	if name == "pause" and game.run_format == game.ENDLESS:
+		height = 462.0 if game.touch_mode else 390.0
 	var content := _panel(menu, Vector2(0.5, 0.5), Rect2(-width / 2, -height / 2, width, height))
 	content.add_theme_constant_override("separation", 9)
 	match name:
 		"pause":
+			var endless: bool = game.run_format == game.ENDLESS
 			content.add_child(_label("Paused", 35))
+			if endless:
+				content.add_child(_label("ENDLESS   /   CIRCUIT %02d   /   %d CLEARED" % [game.wave_index, game.waves_cleared], 16, CYAN))
 			content.add_child(_button("Resume", game.resume_game, true))
+			if endless:
+				var extract := _button("Extract", game.extract_run)
+				if not game.can_extract():
+					extract.disabled = true
+					extract.text = "Extract after clearing circuit 1"
+					extract.add_theme_color_override("font_disabled_color", MUTED)
+					extract.add_theme_stylebox_override("disabled", _style(INK, Color("#395767")))
+				content.add_child(extract)
 			content.add_child(_button("Restart", game.start))
 			content.add_child(_button("Settings", func(): _open_settings("pause")))
 			content.add_child(_button("Main menu", game.main_menu))
@@ -516,12 +561,16 @@ func _build_results(won: bool) -> void:
 	report.add_child(_label("%s   /   %s   /   AFTER ACTION" % [game.active_map.name.to_upper(), difficulty], 16, accent))
 	var heading := HBoxContainer.new()
 	report.add_child(heading)
-	var title := _label("Dispatch complete" if won else "Signal lost", 35)
+	var endless: bool = game.run_format == game.ENDLESS
+	var success := "Extracted" if endless else "Dispatch complete"
+	var title := _label(success if won else "Signal lost", 35)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(title)
 	heading.add_child(_label("%06d  SCORE" % game.score, 28, CYAN))
 	var rank: String = ["UNRANKED", "BRONZE", "SILVER", "GOLD"][game.rank_index]
-	if game.run_difficulty != 0:
+	if endless:
+		rank = "ENDLESS   /   CIRCUITS CLEARED  %d" % game.waves_cleared
+	elif game.run_difficulty != 0:
 		rank = "NO RANKS IN " + difficulty
 	var record := "NEW SECTOR BEST" if game.score > game.previous_run_best else "SECTOR BEST"
 	report.add_child(_label("%s   /   %s  %06d" % [rank, record, game.best_score], 17, MUTED))
@@ -535,7 +584,7 @@ func _build_results(won: bool) -> void:
 	var seconds := int(game.elapsed)
 	report.add_child(_label("TIME  %02d:%02d    /    HAZARD  %d    /    RELAYS  %d/3    /    HITS  %d/%d" % [
 		seconds / 60, seconds % 60, game.heat_level, game.relay_stage, game.run_hits, game.run_shots], 16, MUTED))
-	var finale: String = str(game.story_beat().get("victory", "")) if won else ""
+	var finale: String = str(game.story_beat().get("victory", "")) if won and not endless else ""
 	if not finale.is_empty():
 		var note := _label(finale, 17, LILAC)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -689,4 +738,7 @@ func _save_settings() -> void:
 	settings.set_value("touch", "left_handed", left_handed)
 	settings.set_value("story", "enabled", story_on)
 	settings.set_value("camera", "combat", game.combat_view)
-	settings.save(SAVE_PATH)
+	var result := settings.save(SAVE_PATH)
+	if result != OK and not _save_warning_active:
+		push_warning("Settings apply this session but could not be saved: " + error_string(result))
+	_save_warning_active = result != OK

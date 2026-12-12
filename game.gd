@@ -44,6 +44,9 @@ const ENEMY_HITS := {
 }
 const STORY_FILE := "res://assets/viewbreak/dispatch_story.json"
 const ROUTE_TARGETS := [500, 1200, 2400]
+const MISSION := 0
+const ENDLESS := 1
+const WAVE_RECOVERY := 8
 const RUN_PROFILES := [
 	{"label": "Standard", "records": "scores", "damage": 1.0, "interval": 1.0, "crowd": 0},
 	{"label": "Scout", "records": "scores_scout", "damage": 0.72, "interval": 1.35, "crowd": -2},
@@ -155,6 +158,9 @@ var rank_index := 0
 var best_score := 0
 var previous_run_best := 0
 var run_difficulty := 0
+var run_format := MISSION
+var wave_index := 1
+var waves_cleared := 0
 var run_shots := 0
 var run_hits := 0
 var run_kills := 0
@@ -164,14 +170,30 @@ func set_run_difficulty(index: int) -> void:
 	if state == "menu":
 		run_difficulty = clampi(index, 0, RUN_PROFILES.size() - 1)
 
+func set_run_format(index: int) -> void:
+	if state == "menu":
+		run_format = clampi(index, MISSION, ENDLESS)
+
+func can_extract() -> bool:
+	return state == "pause" and run_format == ENDLESS and waves_cleared > 0
+
+func extract_run() -> void:
+	if can_extract():
+		_finish_run()
+
 func _difficulty_label() -> String:
 	return str(RUN_PROFILES[run_difficulty].label)
 
-func sector_best_score(index: int, difficulty: int = -1) -> int:
+func _record_group(difficulty: int, format: int) -> String:
+	var profile: Dictionary = RUN_PROFILES[clampi(difficulty, 0, RUN_PROFILES.size() - 1)]
+	var base := str(profile.records)
+	return base + "_endless" if format == ENDLESS else base
+
+func sector_best_score(index: int, difficulty: int = -1, format: int = -1) -> int:
 	if index < 0 or index >= MAPS.size():
 		return 0
-	var profile: Dictionary = RUN_PROFILES[run_difficulty if difficulty < 0 else clampi(difficulty, 0, RUN_PROFILES.size() - 1)]
-	var value: Variant = record.get_value(str(profile.records), str(MAPS[index].id), 0)
+	var group := _record_group(run_difficulty if difficulty < 0 else difficulty, run_format if format < 0 else format)
+	var value: Variant = record.get_value(group, str(MAPS[index].id), 0)
 	return maxi(0, int(value)) if value is int else 0
 
 func _enemy_attack_damage() -> int:
@@ -180,6 +202,7 @@ var aim_lock := false
 var heat_level := 1
 var hit_feedback := 0.0
 var relay_stage := 0
+var relay_requires_clear := false
 var relay_beacon: Node3D
 var operator_ring: Node3D
 var interceptor_hp := 0
@@ -189,10 +212,13 @@ var interceptor_wait := 0.0
 var dispatch_story: Dictionary = {}
 
 func relay_position() -> Vector3:
-	return RELAY_ROUTES[map_index][mini(relay_stage, 2)]
+	var index := clampi(relay_stage, 0, 2)
+	if run_format == ENDLESS and wave_index % 2 == 0:
+		index = 2 - index
+	return RELAY_ROUTES[map_index][index]
 
 func story_beat(index: int = -1) -> Dictionary:
-	if not ui or not ui.story_on:
+	if run_format == ENDLESS or not ui or not ui.story_on:
 		return {}
 	var selection := map_index if index < 0 else index
 	var story: Variant = dispatch_story.get("sectors", {})
@@ -324,12 +350,15 @@ func start() -> void:
 	run_hits = 0
 	run_kills = 0
 	run_switches = 0
+	wave_index = 1
+	waves_cleared = 0
 	chain = 0
 	chain_left = 0
 	rank_index = 0
 	heat_level = 1
 	hit_feedback = 0
 	relay_stage = 0
+	relay_requires_clear = false
 	first_scope_hint = true
 	interceptor_hp = 0
 	interceptor_max_hp = 0
@@ -671,9 +700,10 @@ func _physics_process(delta: float) -> void:
 	_pose_viewmodel()
 	spawn_timer -= delta
 	var profile: Dictionary = RUN_PROFILES[run_difficulty]
-	if spawn_timer <= 0 and relay_stage < 3 and bots.size() < (6 + heat_level + int(profile.crowd)):
+	var wave_pressure := mini(4, waves_cleared) if run_format == ENDLESS else 0
+	if spawn_timer <= 0 and relay_stage < 3 and bots.size() < (6 + heat_level + int(profile.crowd) + wave_pressure):
 		_spawn_bot()
-		spawn_timer = maxf(1.8, 5.5 - float(heat_level - 1) * 0.78) * active_map.spawn_scale * float(profile.interval)
+		spawn_timer = maxf(1.8, 5.5 - float(heat_level - 1) * 0.78 - wave_pressure * 0.13) * active_map.spawn_scale * float(profile.interval)
 	_update_bots(delta)
 	_update_bolts(delta)
 	if state != "play":
@@ -858,7 +888,10 @@ func _update_dispatch(delta: float) -> void:
 		return
 	relay_beacon.visible = not scoped
 	relay_beacon.scale = Vector3.ONE * (1.0 + sin(elapsed * 5.4) * 0.075)
-	if scoped or player.position.distance_to(relay_position()) > 0.92:
+	var near := player.position.distance_to(relay_position()) <= 0.92
+	if not near:
+		relay_requires_clear = false
+	if scoped or not near or relay_requires_clear:
 		return
 	relay_stage += 1
 	if relay_stage == 3:
@@ -914,6 +947,8 @@ func _spawn_bot(boss: bool = false) -> void:
 	if boss:
 		model.scale = dimensions
 		interceptor_max_hp = int(INTERCEPTORS[map_index].hp)
+		if run_format == ENDLESS:
+			interceptor_max_hp += mini(12, 2 * waves_cleared)
 		interceptor_hp = interceptor_max_hp
 		enemy_hp = interceptor_max_hp
 		var nameplate := Label3D.new()
@@ -1061,7 +1096,7 @@ func _hit_bot(body: Object) -> void:
 			chain_left = 5.5
 			score += (1600 if bot.boss else 100) + mini(chain - 1, 4) * 25
 			best_score = maxi(best_score, score)
-			if run_difficulty == 0 and rank_index < ROUTE_TARGETS.size() and score >= ROUTE_TARGETS[rank_index]:
+			if run_format == MISSION and run_difficulty == 0 and rank_index < ROUTE_TARGETS.size() and score >= ROUTE_TARGETS[rank_index]:
 				while rank_index < ROUTE_TARGETS.size() and score >= ROUTE_TARGETS[rank_index]:
 					rank_index += 1
 				_notice(["BRONZE SIGNAL", "SILVER SIGNAL", "GOLD SIGNAL"][rank_index - 1], 2.4)
@@ -1071,18 +1106,38 @@ func _hit_bot(body: Object) -> void:
 			bot.body.queue_free()
 			bots.remove_at(i)
 			if bot.boss:
-				_save_run_record()
-				_set_scope(false, false)
-				state = "victory"
-				ui.show_page("victory")
+				if run_format == ENDLESS:
+					_advance_wave()
+				else:
+					_finish_run()
 		return
+
+func _advance_wave() -> void:
+	waves_cleared += 1
+	wave_index += 1
+	health = mini(100, health + WAVE_RECOVERY)
+	relay_stage = 0
+	interceptor_hp = 0
+	interceptor_max_hp = 0
+	interceptor_wait = 0.0
+	spawn_timer = maxf(2.0, spawn_timer)
+	relay_beacon.position = relay_position() + Vector3.UP * 0.11
+	relay_beacon.visible = not scoped
+	relay_requires_clear = player.position.distance_to(relay_position()) <= 0.92
+	_notice("CIRCUIT %d CLEARED  •  EXTRACT VIA PAUSE OR CONTINUE" % waves_cleared, 3.7)
+
+func _finish_run() -> void:
+	_save_run_record()
+	_set_scope(false, false)
+	state = "victory"
+	ui.show_page("victory")
 
 func _enemy_tint() -> Color:
 	return PURPLE if active_map.kind == "robot" else active_map.accent
 
 func _save_run_record() -> void:
 	if best_score > previous_run_best and not simulate:
-		record.set_value(str(RUN_PROFILES[run_difficulty].records), str(active_map.id), best_score)
+		record.set_value(_record_group(run_difficulty, run_format), str(active_map.id), best_score)
 		record.save(RECORD_PATH)
 
 func _damage(amount: int = 12) -> void:
@@ -1187,6 +1242,10 @@ func _smoke_test() -> void:
 	_expect(run_difficulty == 2 and ui.page == "maps", "Surge mode selectable before deploy")
 	_click_button("Difficulty: Surge")
 	_expect(run_difficulty == 0 and ui.page == "maps", "Standard mode retains default smoke rules")
+	_click_button("Format: Mission")
+	_expect(run_format == ENDLESS and ui.page == "maps", "Endless format selectable before deploy")
+	_click_button("Format: Endless")
+	_expect(run_format == MISSION and ui.page == "maps", "Mission format restores default smoke rules")
 	_click_button("Back")
 	await get_tree().process_frame
 	for index in Roster.CHARACTERS.size():

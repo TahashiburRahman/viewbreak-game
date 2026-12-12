@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.0.0 · endurance cycle 3 (Android build 50000)
+
+- Added Endless circuits as a separate playable format while Mission remains the default. Relays alternate order, interceptors scale with a cap, and each completed circuit returns up to 8 HP.
+- Added optional extraction through Pause after the first circuit, independent Endless records per difficulty, and a debrief that reports cleared circuits.
+- Hardened settings startup against malformed values and non-finite numbers; valid settings remain intact.
+- Added route-side reflector details in all four arenas and raised the Falling Signal satellite for better visibility.
+- Added a long-session restart and lifecycle fixture plus mode and extraction coverage.
+
 ## 4.0.0 · endurance cycle 2 (Android build 40000)
 
 - Added Scout and Surge difficulty to the sector picker, with independent records and Standard-only rank thresholds.

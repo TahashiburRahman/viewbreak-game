@@ -36,6 +36,7 @@ func _ready() -> void:
 		_:
 			_shell("746467","754058","ffb163","ffe0c6")
 			_floodline()
+	_approach_markings()
 	_flush()
 	_build_skyline_motion()
 	for point in pickup_points:
@@ -88,6 +89,28 @@ func _flush() -> MultiMeshInstance3D:
 	batches.clear()
 	return last
 
+# Paired road studs lead north along the central lane. These are paint, not
+# objectives: stay off the active amber beacon and never pulse or react to waves.
+func _approach_markings() -> void:
+	var shoulder := 4.59
+	var stripe := CREAM
+	match arena_id:
+		"orbit":
+			shoulder = 5.58
+			stripe = SEA
+		"quarantine":
+			shoulder = 3.7
+			stripe = Color("a9e5bf")
+		"rift":
+			shoulder = 4.77
+			stripe = CRYSTAL
+	for side in [-1, 1]:
+		for z in [18, 10, 1, -10, -20]:
+			var x: float = shoulder * side
+			_tile(x, z, 0.53, 1.03, INK, 0.079)
+			_tile(x, z - 0.19, 0.34, 0.31, stripe, 0.092)
+			_tile(x, z + 0.19, 0.34, 0.12, stripe, 0.092)
+
 # A single rigid batch outside the playfield. No lighting pulses, particles or collision.
 func _build_skyline_motion() -> void:
 	match arena_id:
@@ -128,7 +151,7 @@ func update_roofs(player_position: Vector3) -> void:
 func _pose_scenery() -> void:
 	match arena_id:
 		"orbit":
-			_scenery.position = Vector3(13 + 5 * sin(_phase), 12 + 2 * cos(_phase), -42)
+			_scenery.position = Vector3(16 + 4 * sin(_phase), 18 + cos(_phase), -42)
 			_scenery.rotation.z = -0.27
 		"quarantine":
 			_scenery.position = Vector3(6, 12.5, -28)

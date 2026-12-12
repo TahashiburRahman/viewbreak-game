@@ -1,4 +1,4 @@
-# Viewbreak 4.0.0
+# Viewbreak 5.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,10 +8,10 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 4.0.0 package |
+| Platform | Viewbreak 5.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-4.0.0-Android.apk` · signed test APK, build 40000 |
-| Windows (x64) | `Viewbreak-4.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-5.0.0-Android.apk` · signed test APK, build 50000 |
+| Windows (x64) | `Viewbreak-5.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
 
@@ -23,6 +23,12 @@ Review packages are delivered separately. This page does not claim a public rele
 - [Signal Fault: guardian visibility, Close View, Shield and camera recovery](docs/video/viewbreak-2.1-sector-combat.mp4)
 
 Recorded in Godot on Linux using the touch layout and scripted gameplay input. Not a phone or Windows device recording.
+
+## Endless circuits (5.0.0)
+
+![Endless circuit 2 in the real Linux touch HUD](docs/screenshots/v5-endless-hud.jpg)
+
+Select **Format: Endless** to keep the same arena, health, score and clock across repeated relay circuits. Each cleared interceptor restores up to 8 health. Continue into the next circuit or use **Pause → Extract** after clearing one. Endless keeps a separate best score for each sector and difficulty, and does not change Mission ranks.
 
 ## Difficulty selection (4.0.0)
 

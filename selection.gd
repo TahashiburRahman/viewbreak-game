@@ -27,6 +27,7 @@ var threat_name: Label
 var threat_description: Label
 var clock := 0.0
 var pending_preview := -1
+var format_button: Button
 var difficulty_button: Button
 var difficulty_hint: Label
 var dispatch_hint: Label
@@ -71,6 +72,9 @@ func setup(interface: CanvasLayer, characters: bool) -> void:
 	header.add_child(header_space)
 	if not characters:
 		header.add_theme_constant_override("separation", 10)
+		format_button = ui._button("", _cycle_format)
+		format_button.custom_minimum_size.x = 176
+		header.add_child(format_button)
 		difficulty_button = ui._button("", _cycle_difficulty)
 		difficulty_button.custom_minimum_size.x = 228
 		header.add_child(difficulty_button)
@@ -165,6 +169,11 @@ func setup(interface: CanvasLayer, characters: bool) -> void:
 
 	_choose(ui.game.character_index if characters else ui.game.map_index)
 
+func _cycle_format() -> void:
+	ui.game.set_run_format(1 - ui.game.run_format)
+	_update_difficulty()
+	dispatch_hint.text = _record_hint(ui.game.map_index)
+
 func _cycle_difficulty() -> void:
 	ui.game.set_run_difficulty((ui.game.run_difficulty + 1) % 3)
 	_update_difficulty()
@@ -172,12 +181,15 @@ func _cycle_difficulty() -> void:
 
 func _update_difficulty() -> void:
 	var mode: int = ui.game.run_difficulty
+	format_button.text = "Format: " + ["Mission", "Endless"][ui.game.run_format]
 	difficulty_button.text = "Difficulty: " + ["Standard", "Scout", "Surge"][mode]
 	difficulty_hint.text = [
 		"Classic pressure  /  Earn ranks\nTap difficulty to switch modes.",
 		"Less damage, fewer arrivals\nSeparate best  /  No ranks",
 		"More damage, faster arrivals\nSeparate best  /  No ranks"
 	][mode]
+	if ui.game.run_format == 1 and mode == 0:
+		difficulty_hint.text = "Classic pressure  /  No ranks\nSeparate Endless best"
 	difficulty_hint.add_theme_color_override("font_color", [SOFT, CYAN, Color("#ffbc62")][mode])
 
 func _sector_best(index: int) -> int:
@@ -200,6 +212,8 @@ func _shortcut() -> void:
 
 func _record_hint(index: int) -> String:
 	var best := _sector_best(index)
+	if ui.game.run_format == 1:
+		return "Endless best %06d  /  3 relays + boss per wave\nWaves get harder. Pause after a win to extract." % best
 	if ui.game.run_difficulty != 0:
 		return "%s best %06d" % ["Scout" if ui.game.run_difficulty == 1 else "Surge", best]
 	var ranks := ["Bronze", "Silver", "Gold"]

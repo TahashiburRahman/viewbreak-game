@@ -1,3 +1,23 @@
+# Viewbreak 5.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Native Android/Windows launches and device frame pacing are not claimed.
+
+| Lane | v5 result |
+| --- | --- |
+| Smoke | 71 source and package assertions, including switching between Mission and Endless on the picker. |
+| Endless mode | 1,057 assertions each on desktop and wide synthetic touch, 32 circuits per lane, alternate routes, release/re-entry guard, capped boss HP, 8 HP recovery, stable camera state and optional extraction. Fixture used real collision with scripted positions and cooldown acceleration. |
+| Endless presentation | 20 checks in each of desktop and two synthetic touch layouts. Linux render at 1600×720 passed the menu, Extract lock/enable and debrief checks. |
+| Settings robustness | 20 desktop and 20 synthetic touch assertions in empty temporary user roots. Verified invalid types and finite validation without discarding valid neighbors. |
+| Extended session | 120 menu deployments, restarts and focus/pause interruptions; 86,400 live physics steps, 61,812 with naturally spawned enemies, 2,160 shots and 1,440 camera samples. 9,587 assertions, zero failures. Sampled scene teardown stays at 212 nodes, zero orphans and 281 resources; static bytes +436,344 between first warm and final sample before flattening late in the agent run. No leak-free guarantee or native FPS claim. |
+| Visual/route | All 112 routes and collision signatures matched v4. Actual Linux view screenshots cover all four arenas. |
+| Export | Same frozen source, 16 KiB-aligned development-signed ARM64 APK (build 50000), standalone Windows x64 EXE in ZIP. Exact game packs verified in Linux with previous camera, restart, touch and route suites plus Endless and settings regressions. |
+
+See [checksums](docs/BUILD-SHA256SUMS.txt) and [overnight log](OVERNIGHT_LOG.md).
+
+---
+
+## Previous checkpoints
+
 # Viewbreak 4.0.0 overnight QA
 
 Linux Godot 4.7.2, Compatibility renderer for visual checks. Source and both exported game packs are tested separately. No native Android/Windows launch claim.
