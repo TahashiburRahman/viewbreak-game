@@ -1,3 +1,18 @@
+# Viewbreak 15.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Input was synthetic; native Windows/Android launches are not verified.
+
+| Lane | v15 result |
+| --- | --- |
+| Source | 71/71 smoke, normal headless boot, clean staged import. |
+| Reverse Sprint | 126 checks per desktop/two touch layouts, plus rendered touch. All four real physics routes completed without teleporting. Reverse PB persistence, splits, timeout, pause and retry are separate from original Sprint, ranks and Recent runs. |
+| Keyboard actions | F and Space use existing interact/fire/dash/shield actions, fresh edges only. Focus, echoes, paused state and a target view that changed before release do not dispatch stale input. |
+| Field supply choice | 69 headless and 23 rendered assertions for existing cooldown reduction or alternative +8 HP capped at 100, sharing the charge. No auto-heal, full-health waste, or Mission/Sprint effect. |
+| Objective hint | v14 baseline failed 24/228 assertions after guiding players to already-linked relays; v15 passed all 228 across three layouts. |
+| Integrated review | 1,224 passing assertions. All 24 live WASD route exercises completed across four arenas, both directions and three input layouts; original and reverse records reloaded separately. |
+| Graphics and capture | 220 route, 70 collision and 4,800 motion hashes match v14; scene batch counts unchanged. Current Linux clip shows a real 3→2→1 run, 10.367s scripted touch time and a separate Reverse best. |
+| Packages | Each exact Linux-hosted pack passed 71 smoke and 12,892 supplemental checks; app ID, signer, build 150000 and delivery SHA verified. No native launch or device upgrade. |
+
 # Viewbreak 14.0.0 overnight QA
 
 Godot 4.7.2 on Linux. Input events were synthesized. Native Android and Windows launches remain unverified.

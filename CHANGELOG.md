@@ -1,5 +1,12 @@
 # Changelog
 
+## 15.0.0 · endurance cycle 13 (Android build 150000)
+
+- Reverse Relay Sprint sends players through relays 3 → 2 → 1 on the same 30-second course with separate local personal bests. Original Sprint is unchanged.
+- On desktop, F interacts or fires and Space uses Dash or Shield in the appropriate view. A held key from an old input context does not trigger the new action.
+- Endless Field charge now offers a choice: cooldown recovery or up to 8 HP, once after a circuit.
+- After the third relay, returning overhead correctly guides the player to the interceptor. Each sector has distinct original pennants.
+
 ## 14.0.0 · endurance cycle 12 (Android build 140000)
 
 - After an Endless circuit, an optional Field charge can shave up to two seconds off each running Dash and Shield cooldown. It never consumes a charge when both are ready.

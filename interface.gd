@@ -538,7 +538,7 @@ func refresh() -> void:
 		if rematch_text.get_theme_color("font_color") != color:
 			rematch_text.add_theme_color_override("font_color", color)
 	if game.sprint:
-		location_text.text = "RELAY SPRINT"
+		location_text.text = "REVERSE SPRINT" if game.reverse_sprint else "RELAY SPRINT"
 		var count: int = game.sprint_splits.size()
 		if count > 0:
 			location_text.text += "   /   LEG %d  +%.3fs" % [count, game.sprint_leg_ms(count - 1) / 1000.0]
@@ -704,7 +704,7 @@ func show_page(name: String) -> void:
 		menu.add_child(loading)
 		var briefing := str(game.story_beat().get("briefing", ""))
 		if game.sprint:
-			briefing = "Relay Sprint   /   Link all three in 30 seconds. No enemies or scores."
+			briefing = "Reverse Sprint   /   Link 3, 2, 1 in 30 seconds." if game.reverse_sprint else "Relay Sprint   /   Link all three in 30 seconds. No enemies or scores."
 		elif game.run_format == game.ENDLESS:
 			briefing = "Endless   /   Clear a circuit, then pause to extract or keep going."
 		loading.setup(game.MAPS[game.map_index].name, game.MAPS[game.map_index].id, briefing)
@@ -740,7 +740,8 @@ func show_page(name: String) -> void:
 	var width := 840.0 if name == "settings" else 574.0 if name == "controls" else 412.0
 	var height := 626.0 if name == "settings" else 560.0 if name == "controls" else 365.0
 	if name == "pause" and not game.sprint and game.run_format == game.ENDLESS:
-		height = 536.0 if game.touch_mode else 446.0
+		width = 600.0
+		height = 568.0 if game.touch_mode else 478.0
 	var content := _panel(menu, Vector2(0.5, 0.5), Rect2(-width / 2, -height / 2, width, height))
 	content.add_theme_constant_override("separation", 9)
 	match name:
@@ -770,14 +771,30 @@ func show_page(name: String) -> void:
 						charge.text = "Charge held  /  Both ready"
 					else:
 						charge.text = "Charge used  /  Clear to refill"
-				content.add_child(charge)
+				var summary := "1 CHARGE   /   CHOOSE ONE" if game.has_field_charge() else "NO CHARGE AVAILABLE"
+				content.add_child(_label("%s      •      HP %d / 100" % [summary, game.health], 16, CYAN))
+				var choices := HBoxContainer.new()
+				choices.add_theme_constant_override("separation", 12)
+				content.add_child(choices)
+				charge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				choices.add_child(charge)
+				var gain := mini(game.FIELD_PATCH, 100 - game.health)
+				var patch := _button("Patch up  /  +%d HP" % gain, game.patch_field_charge)
+				patch.name = "FieldPatch"
+				patch.custom_minimum_size.x = 208
+				if not game.can_patch_charge():
+					patch.disabled = true
+					patch.add_theme_color_override("font_disabled_color", MUTED)
+					patch.add_theme_stylebox_override("disabled", _style(INK, Color("#395767")))
+					patch.text = "Patch  /  Full HP" if game.health >= 100 else "Patch unavailable"
+				choices.add_child(patch)
 			content.add_child(_button("Restart", game.start))
 			content.add_child(_button("Settings", func(): _open_settings("pause")))
 			content.add_child(_button("Main menu", game.main_menu))
 			content.add_child(_button("Exit game", func(): get_tree().quit()))
 		"controls":
 			content.add_child(_label("Controls", 34))
-			var lines := ["Drag to move or use WASD on a keyboard.", "Tap Scope to enter your selected combat view.", "Swipe to aim; tap the field to fire.", "Tap Overhead to run again.", "Dash on the ground. Shield in the scope.", "Walk across a mint cross to recover health."] if game.touch_mode else ["Move with WASD or the cursor in overhead", "Tap Q to switch views, or hold right-click", "Release right-click to return overhead", "Left-click to interact or fire", "Scroll to change zoom", "Middle-click to dash or shield", "Escape or Mouse Back pauses the run"]
+			var lines := ["Drag to move or use WASD on a keyboard.", "Tap Scope to enter your selected combat view.", "Swipe to aim; tap the field to fire.", "Tap Overhead to run again.", "Dash on the ground. Shield in the scope.", "Walk across a mint cross to recover health."] if game.touch_mode else ["Move with WASD or the cursor in overhead", "Tap Q to switch views, or hold right-click", "Release right-click to return overhead", "F or left-click to interact or fire", "Scroll to change zoom", "Space or middle-click to dash or shield", "Escape or Mouse Back pauses the run"]
 			for line in lines:
 				content.add_child(_label(line, 18, MUTED))
 			content.add_child(_label("GAMEPAD   /   MENU & PLAY", 16, CYAN))
@@ -806,12 +823,12 @@ func _results_tile(row: HBoxContainer, title: String, result: String, color: Col
 
 func _build_results(won: bool) -> void:
 	if game.sprint:
-		var times: RefCounted = game.sprint_records
+		var times: RefCounted = game.reverse_records if game.reverse_sprint else game.sprint_records
 		var sector: String = game.active_map.id
 		var summary := _panel(menu, Vector2(0.5, 0.5), Rect2(-316, -272, 632, 544))
 		summary.name = "SprintSummary"
 		summary.add_theme_constant_override("separation", 12)
-		summary.add_child(_label("RELAY SPRINT   /   " + game.active_map.name.to_upper(), 17, CYAN))
+		summary.add_child(_label(("REVERSE SPRINT   /   " if game.reverse_sprint else "RELAY SPRINT   /   ") + game.active_map.name.to_upper(), 17, CYAN))
 		summary.add_child(_label(times.medal(times.result) + "   /   " + times.display(times.result) if won else "Time up   /   30.000s", 34))
 		summary.add_child(_label("%d / 3 linked    •    %s" % [game.relay_stage, times.feedback], 19, CYAN if won else LILAC))
 		var split := HBoxContainer.new()
@@ -825,7 +842,7 @@ func _build_results(won: bool) -> void:
 		summary.add_child(legs)
 		for i in 3:
 			var reached: bool = i < game.sprint_splits.size()
-			var heading := "RELAY %d" % (i + 1)
+			var heading := "RELAY %d" % (3 - i if game.reverse_sprint else i + 1)
 			if reached:
 				heading += "   +%.3fs" % (game.sprint_leg_ms(i) / 1000.0)
 			var stamp: String = times.display(game.sprint_splits[i]) if reached else "Unlinked"

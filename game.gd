@@ -121,6 +121,7 @@ var rng := RandomNumberGenerator.new()
 var state := "menu"
 var scoped := false
 var scope_key_down := false
+var action_keys: Dictionary = {}
 var scope_mouse_held := false
 var transition := 0.0
 var motion_lock := false
@@ -176,11 +177,14 @@ var previous_run_best := 0
 var run_difficulty := 0
 var run_format := MISSION
 var sprint := false
+var reverse_sprint := false
+var reverse_records := preload("res://sprint_records.gd").new(true)
 var sprint_splits: Array[int] = []
 var sprint_records := preload("res://sprint_records.gd").new()
 var wave_index := 1
 var waves_cleared := 0
 # Only the most recent clear can be redeemed. Unused charges never stack.
+const FIELD_PATCH := 8
 var charge_spent_at := 0
 const FIELD_RECOVERY := 2.0
 var run_shots := 0
@@ -248,6 +252,21 @@ func claim_field_charge() -> void:
 	_notice("FIELD CHARGE USED   /   Dash %.1fs   •   Shield %.1fs" % [ceilf(dash_timer * 10.0) / 10.0, ceilf(shield_timer * 10.0) / 10.0], 2.4)
 	ui.show_page("pause")
 
+# Patch and cooldown recovery share the same non-stacking circuit reward.
+# Ordinary wave recovery is separate; this option is never auto-claimed.
+func can_patch_charge() -> bool:
+	return state == "pause" and ui.page == "pause" and has_field_charge() and health > 0 and health < 100
+
+func patch_field_charge() -> void:
+	if not can_patch_charge():
+		return
+	var restored := mini(FIELD_PATCH, 100 - health)
+	charge_spent_at = waves_cleared
+	health += restored
+	sound.cue(&"heal")
+	_notice("FIELD PATCH   /   +%d HP   •   %d / 100" % [restored, health], 2.4)
+	ui.show_page("pause")
+
 func can_extract() -> bool:
 	return state == "pause" and run_format == ENDLESS and waves_cleared > 0
 
@@ -287,7 +306,7 @@ var dispatch_story: Dictionary = {}
 
 func relay_position() -> Vector3:
 	var index := clampi(relay_stage, 0, 2)
-	if run_format == ENDLESS and wave_index % 2 == 0:
+	if (sprint and reverse_sprint) or (not sprint and run_format == ENDLESS and wave_index % 2 == 0):
 		index = 2 - index
 	return RELAY_ROUTES[map_index][index]
 
@@ -306,6 +325,7 @@ func _ready() -> void:
 	touch_mode = OS.has_feature("android") or "--touch-ui" in OS.get_cmdline_user_args()
 	record.load(RECORD_PATH)
 	sprint_records.load_times(MAPS)
+	reverse_records.load_times(MAPS)
 	if FileAccess.file_exists(STORY_FILE):
 		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(STORY_FILE))
 		if raw is Dictionary:
@@ -350,10 +370,11 @@ func create_map(index: int) -> Node3D:
 # and start(). Finish the transition on Pause, never into unattended play.
 var pause_on_deploy := false
 
-func deploy(as_sprint: bool = false) -> void:
+func deploy(as_sprint: bool = false, reverse_route: bool = false) -> void:
 	if ui.page != "maps" or state == "loading":
 		return
 	sprint = as_sprint
+	reverse_sprint = as_sprint and reverse_route
 	pause_on_deploy = false
 	state = "loading"
 	ui.show_page("loading")
@@ -449,7 +470,7 @@ func start() -> void:
 	hit_feedback = 0
 	relay_stage = 0
 	sprint_splits.clear()
-	relay_requires_clear = false
+	relay_requires_clear = sprint and reverse_sprint and player.position.distance_to(relay_position()) <= 0.92
 	first_scope_hint = true
 	interceptor_hp = 0
 	interceptor_max_hp = 0
@@ -496,7 +517,7 @@ func start() -> void:
 		district.bind_station(point, item)
 	ui.show_page("play")
 	if sprint:
-		_notice("RELAY SPRINT   /   Link 3 in 30 seconds. Dash to save time.", 3.2)
+		_notice("REVERSE SPRINT   /   Link 3, 2, 1 in 30 seconds." if reverse_sprint else "RELAY SPRINT   /   Link 3 in 30 seconds. Dash to save time.", 3.2)
 		ui.refresh()
 	else:
 		_notice("Touch: drag to the amber relay" if touch_mode else "Follow the amber relay in overhead", 4.0)
@@ -523,6 +544,7 @@ func resume_game() -> void:
 
 func main_menu(target_page: String = "menu") -> void:
 	sprint = false
+	reverse_sprint = false
 	sprint_splits.clear()
 	_set_scope(false, false)
 	state = "menu"
@@ -546,6 +568,7 @@ func _notification(what: int) -> void:
 		return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and not simulate:
 		pad_held.clear()
+		action_keys.clear()
 		scope_key_down = false
 		if state == "loading":
 			pause_on_deploy = true
@@ -716,8 +739,30 @@ func _scope_key(event: InputEventKey) -> bool:
 			_set_scope(not scoped)
 	return true
 
+func _action_key(event: InputEventKey) -> bool:
+	var key := event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+	if key not in [KEY_F, KEY_SPACE]:
+		return false
+	# Keep the edge latch through camera and input changes; release even in menus.
+	if not event.pressed:
+		var held := action_keys.erase(key)
+		return held or state == "play"
+	if event.echo or action_keys.has(key):
+		return state == "play" or action_keys.has(key)
+	if state != "play" or event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
+		return false
+	action_keys[key] = true
+	_clear_pad()
+	if key == KEY_SPACE:
+		_ability()
+	elif scoped:
+		_fire()
+	else:
+		_interact(true)
+	return true
+
 func _input(event: InputEvent) -> void:
-	if not touch_mode and event is InputEventKey and _scope_key(event):
+	if not touch_mode and event is InputEventKey and (_scope_key(event) or _action_key(event)):
 		get_viewport().set_input_as_handled()
 		return
 	if state == "play" and event is InputEventKey and _walk_key(event):
@@ -918,7 +963,10 @@ func _set_scope(enabled: bool, deliberate := true) -> void:
 		first_scope_hint = false
 		_notice("Swipe to aim  •  Tap to fire" if touch_mode else "Aim with the mouse  •  Left-click to fire", 2.9)
 	elif not enabled and (feedback.begins_with("Swipe to aim") or feedback.begins_with("Aim with the mouse") or feedback.begins_with("Right stick to look")):
-		_notice("Drag towards the amber relay" if touch_mode else "Follow the amber relay in overhead", 1.6)
+		if relay_stage >= 3:
+			_notice("All relays linked  •  Defeat the interceptor", 1.6)
+		else:
+			_notice("Drag towards the amber relay" if touch_mode else "Follow the amber relay in overhead", 1.6)
 	ui.refresh()
 	avatar.visible = not enabled or shoulder_clear
 	operator_ring.visible = not enabled
@@ -1196,7 +1244,7 @@ func _update_dispatch(delta: float) -> void:
 	else:
 		relay_beacon.position = relay_position() + Vector3.UP * 0.11
 		if sprint:
-			_notice("RELAY %d   /   %.3fs total" % [relay_stage, sprint_splits.back() / 1000.0], 1.8)
+			_notice("RELAY %d   /   %.3fs total" % [4 - relay_stage if reverse_sprint else relay_stage, sprint_splits.back() / 1000.0], 1.8)
 			return
 		var lines: Array = story_beat().get("relays", [])
 		_notice(str(lines[relay_stage - 1]) if lines.size() >= relay_stage else "RELAY %d LINKED  •  KEEP MOVING" % relay_stage, 1.8)
@@ -1451,7 +1499,8 @@ func sprint_leg_ms(index: int) -> int:
 func _end_sprint(won: bool) -> void:
 	if not sprint or state != "play":
 		return
-	sprint_records.finish(active_map.id, elapsed, won, simulate)
+	var times := reverse_records if reverse_sprint else sprint_records
+	times.finish(active_map.id, elapsed, won, simulate)
 	if won:
 		sound.cue(&"clear")
 	_set_scope(false, false)

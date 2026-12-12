@@ -1,6 +1,7 @@
 extends RefCounted
 ## Practice PBs are integer milliseconds, never ranked points or dispatch entries.
 const PATH := "user://sprint-times-v1.json"
+const REVERSE_PATH := "user://reverse-sprint-times-v1.json"
 const GOLD := 8000
 const SILVER := 14000
 var times: Dictionary = {}
@@ -8,11 +9,16 @@ var previous := 0
 var result := 0
 var feedback := ""
 
+var save_path := PATH
+
+func _init(reverse_route := false) -> void:
+	save_path = REVERSE_PATH if reverse_route else PATH
+
 func load_times(maps: Array) -> void:
 	times.clear()
-	if not FileAccess.file_exists(PATH):
+	if not FileAccess.file_exists(save_path):
 		return
-	var file := FileAccess.open(PATH, FileAccess.READ)
+	var file := FileAccess.open(save_path, FileAccess.READ)
 	if file == null or file.get_length() > 4096:
 		return
 	var parser := JSON.new()
@@ -65,7 +71,7 @@ func finish(id: String, elapsed: float, won: bool, simulate: bool) -> void:
 		feedback = "First time saved." if previous == 0 else "New best! %s faster." % display(previous - result)
 
 func _save(updated: Dictionary) -> bool:
-	var temp := PATH + ".tmp"
+	var temp := save_path + ".tmp"
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if not file:
 		return false
@@ -73,4 +79,4 @@ func _save(updated: Dictionary) -> bool:
 	file.flush()
 	var ok := written and file.get_error() == OK
 	file.close()
-	return ok and DirAccess.rename_absolute(ProjectSettings.globalize_path(temp), ProjectSettings.globalize_path(PATH)) == OK
+	return ok and DirAccess.rename_absolute(ProjectSettings.globalize_path(temp), ProjectSettings.globalize_path(save_path)) == OK

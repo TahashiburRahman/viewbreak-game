@@ -1,4 +1,8 @@
-# Viewbreak 14.0.0 overnight checkpoint
+# Viewbreak 15.0.0 overnight checkpoint
+
+## Cycle 13
+
+Reverse Sprint has separate local sector bests. Desktop F and Space add action bindings; optional Endless recovery now offers a small patch-up instead of cooldowns. Deferred interceptor feedback no longer points to a nonexistent relay.
 
 ## Cycle 12
 

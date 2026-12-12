@@ -155,7 +155,7 @@ func setup(interface: CanvasLayer, characters: bool) -> void:
 	briefing.add_child(story_label)
 
 	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 12)
+	actions.add_theme_constant_override("separation", 12 if characters else 8)
 	layout.add_child(actions)
 	var back: Button = ui._button("Back", _back)
 	back.custom_minimum_size.x = 96
@@ -172,8 +172,9 @@ func setup(interface: CanvasLayer, characters: bool) -> void:
 		dispatch_hint.text = "%s  /  %s" % [Roster.CHARACTERS[featured.x].name, ui.game.MAPS[featured.y].name]
 	else:
 		actions.add_child(ui._button("Sprint • 30s", ui.game.deploy.bind(true)))
+		actions.add_child(ui._button("Reverse", ui.game.deploy.bind(true, true)))
 	var next: Button = ui._button("Choose map" if characters else "Deploy", _next, true)
-	next.custom_minimum_size.x = 166
+	next.custom_minimum_size.x = 166 if characters else 142
 	actions.add_child(next)
 
 	_choose(ui.game.character_index if characters else ui.game.map_index)
@@ -322,6 +323,8 @@ func _choose(index: int) -> void:
 	if not choose_character:
 		var pb: int = ui.game.sprint_records.best(entry.id)
 		overview.text += "    /    Sprint: " + (ui.game.sprint_records.display(pb) + "  " + ui.game.sprint_records.medal(pb) if pb > 0 else "3 relays in 30s")
+		var reverse_pb: int = ui.game.reverse_records.best(entry.id)
+		overview.text += "    /    Reverse: " + (ui.game.reverse_records.display(reverse_pb) if reverse_pb > 0 else "3–2–1")
 		dispatch_hint.text = _record_hint(index)
 		arena_badge.texture = load("res://assets/viewbreak/ui/arena_%s.svg" % entry.id)
 		threat_name.text = entry.faction

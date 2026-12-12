@@ -1,4 +1,4 @@
-# Viewbreak 14.0.0
+# Viewbreak 15.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,12 +8,18 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 14.0.0 package |
+| Platform | Viewbreak 15.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-14.0.0-Android.apk` · signed test APK, build 140000 |
-| Windows (x64) | `Viewbreak-14.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-15.0.0-Android.apk` · signed test APK, build 150000 |
+| Windows (x64) | `Viewbreak-15.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
+
+## Reverse Sprint and keyboard action bindings (15.0.0)
+
+Select **Reverse** beside Sprint to link relays 3, 2 and 1 and keep a separate best time. Desktop **F** interacts or fires; **Space** dashes or shields according to view. After an Endless circuit, spend your charge on cooldown recovery or a small patch-up. Both options share one charge.
+
+[Original sector pennants](docs/screenshots/v15-sector-pennants.jpg)
 
 ## Endless Field charge and rematch progress (14.0.0)
 
@@ -66,7 +72,13 @@ After a run, choose one optional rematch goal: **Link 2 relays**, **3 takedowns*
 
 Open **Relay Drill** from the survivor picker to practice planning overhead, changing views and clearing a target. It’s replayable and doesn’t affect mission records. **Settings → Reticle** offers Etched, Bold and Ring sights; **Reduced Motion** calms decorative animation while leaving input timing unchanged.
 
-## Current gameplay: an Endless Field charge (14.0.0)
+## Current gameplay: Reverse Relay Sprint (15.0.0)
+
+[![Reverse route result with split times for relays 3, 2 and 1](docs/screenshots/viewbreak-15.0.0-reverse-sprint.jpg)](docs/video/viewbreak-15.0.0-reverse-sprint.mp4)
+
+[Watch the 14-second Reverse Sprint excerpt](docs/video/viewbreak-15.0.0-reverse-sprint.mp4). Scripted touch drag finishes in 10.367 seconds, with three reverse splits and a separate local personal best. Linux Godot capture, not a human time.
+
+## Earlier gameplay: an Endless Field charge (14.0.0)
 
 [![Endless pause menu with the Field charge choice](docs/screenshots/viewbreak-14.0.0-field-charge.jpg)](docs/video/viewbreak-14.0.0-field-charge.mp4)
 

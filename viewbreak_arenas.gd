@@ -40,6 +40,7 @@ func _ready() -> void:
 	_approach_markings()
 	_relay_inlays()
 	_north_landmark()
+	_sector_pennants()
 	_south_landmark()
 	_sky_accents()
 	_flush()
@@ -214,6 +215,39 @@ func _south_landmark() -> void:
 			for side in [-1, 1]:
 				_part(Vector3(7.6 + side * 1.45, 7.1, 43), Vector3(0.13, 3.0, 0.13), INK)
 			_part(Vector3(7.6, 4.5, 43), Vector3(4.6, 2.3, 2.3), WET)
+
+# Twin non-emissive pennants frame the last northbound approach. Fixed behind
+# the wall so the same channel stays open in reverse on an Endless circuit.
+func _sector_pennants() -> void:
+	for side in [-1, 1]:
+		var p := Vector3(side * 6.0, 3.32, -26.16)
+		var tint := Color("a53424")
+		match arena_id:
+			"orbit": tint = Color("2f3566")
+			"quarantine": tint = Color("245849")
+			"rift": tint = Color("41234c")
+		_part(p + Vector3(0, -1.0, -0.15), Vector3(0.15, 4.8, 0.14), COAL)
+		_part(p + Vector3.UP * 1.32, Vector3(1.95, 0.13, 0.16), COAL)
+		_part(p, Vector3(1.55, 2.58, 0.08), tint)
+		_part(p + Vector3(0, -1.06, 0.06), Vector3(1.55, 0.12, 0.05), CREAM)
+		var mark := p + Vector3(0, 0.13, 0.07)
+		match arena_id:
+			"orbit":
+				# A ringed planet in projection.
+				_part(mark, Vector3(0.89, 0.89, 0.09), CREAM, "ball")
+				_part(mark + Vector3.BACK * 0.07, Vector3(1.41, 0.15, 0.03), SEA, "box", Vector3(0, 0, 0.45))
+			"quarantine":
+				# Paired sprouting leaves, distinct from a working medical cross.
+				for leaf in [-1, 1]:
+					_part(mark + Vector3(leaf * 0.25, leaf * 0.15, 0), Vector3(0.37, 0.93, 0.06), CREAM, "box", Vector3(0, 0, -leaf * 0.61))
+			"rift":
+				for half in [-1, 1]:
+					_part(mark + Vector3.UP * half * 0.35, Vector3(0.53, 0.53, 0.06), CRYSTAL, "box", Vector3(0, 0, PI/4))
+			_:
+				# A bridge span cut into the warm transit flag.
+				for column in [-1, 1]:
+					_part(mark + Vector3.RIGHT * column * 0.39, Vector3(0.18, 1.13, 0.06), CREAM)
+				_part(mark + Vector3.DOWN * 0.18, Vector3(1.31, 0.16, 0.07), CREAM)
 
 # Far silhouettes frame the north skyline without adding motion or draw batches.
 # Keep the middle clear: it carries the sector landmark and the objective banner.
