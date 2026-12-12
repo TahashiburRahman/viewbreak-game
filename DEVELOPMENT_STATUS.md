@@ -1,4 +1,8 @@
-# Viewbreak 8.0.0 overnight checkpoint
+# Viewbreak 9.0.0 overnight checkpoint
+
+## Cycle 7
+
+Controller menus, Signal Memory and saved cue preferences extend the training and accessibility loop. A paused dash resumes its remaining movement and protection without retaining held input, and skyline updates keep the previous collision and route geometry.
 
 ## Cycle 6
 

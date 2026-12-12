@@ -151,6 +151,8 @@ func setup(controller: Node) -> void:
 	reduce_motion = _setting_flag("display", "reduce_motion", false)
 	reticle_style = _setting_index("display", "reticle", 0, 2)
 	game.sound.muted = _setting_flag("audio", "muted", false)
+	game.sound.level = _setting_index("audio", "level", 1, 2)
+	game.sound.long_cues = _setting_flag("audio", "long_cues", false)
 	story_on = _setting_flag("story", "enabled", true)
 	game.combat_view = _setting_index("camera", "combat", 0, 1)
 	game.look_response = _setting_index("camera", "response", 0, game.LOOK_GAINS.size() - 1)
@@ -519,7 +521,96 @@ func refresh() -> void:
 	if reduce_flash:
 		overlay.color.a = 0
 
+# Controller focus is separate from keyboard/GUI focus. Only real button-down
+# edges activate a selection; releases cannot trigger the next screen.
+var pad_focus: Control
+var pad_frame: Panel
+var pad_guidance: Label
+var pad_help := ""
+
+func hide_pad_focus() -> void:
+	if is_instance_valid(pad_frame):
+		pad_frame.hide()
+		pad_frame.queue_free()
+	pad_frame = null
+	pad_focus = null
+	if is_instance_valid(pad_guidance):
+		pad_guidance.text = pad_help
+
+func _pad_controls() -> Array[Control]:
+	var items: Array[Control] = []
+	if not is_instance_valid(menu) or page == "loading":
+		return items
+	var surface: Control = menu
+	if page == "characters":
+		var drill := menu.find_child("RelayDrill", true, false) as Control
+		if is_instance_valid(drill) and drill.is_visible_in_tree():
+			surface = drill
+	for item in surface.find_children("*", "Control", true, false):
+		if not item.is_visible_in_tree() or item.is_queued_for_deletion():
+			continue
+		if (item is BaseButton and not item.disabled) or (item is HSlider and item.editable):
+			items.append(item)
+	return items
+
+func _pad_mark(item: Control) -> void:
+	hide_pad_focus()
+	if is_instance_valid(pad_guidance):
+		pad_guidance.text = "D-pad: move    A: choose    B: back"
+	pad_focus = item
+	pad_frame = Panel.new()
+	pad_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad_frame.z_index = 8
+	var outline := _style(Color.TRANSPARENT, Color.WHITE, 3)
+	outline.set_content_margin_all(0)
+	outline.draw_center = false
+	pad_frame.add_theme_stylebox_override("panel", outline)
+	item.add_child(pad_frame)
+	pad_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pad_frame.offset_left = -3
+	pad_frame.offset_top = -3
+	pad_frame.offset_right = 3
+	pad_frame.offset_bottom = 3
+
+func pad_menu(key: int) -> void:
+	var choices := _pad_controls()
+	if key == JOY_BUTTON_B:
+		game.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+		choices = _pad_controls()
+		if not choices.is_empty():
+			_pad_mark(choices[0])
+		return
+	if choices.is_empty():
+		return
+	var index := choices.find(pad_focus) if is_instance_valid(pad_focus) else -1
+	if index < 0:
+		_pad_mark(choices[0])
+		return
+	var forward := key == JOY_BUTTON_DPAD_RIGHT or key == JOY_BUTTON_DPAD_DOWN
+	var step := 1 if forward else -1
+	var horizontal := key == JOY_BUTTON_DPAD_LEFT or key == JOY_BUTTON_DPAD_RIGHT
+	if pad_focus is HSlider and horizontal:
+		var slider := pad_focus as HSlider
+		slider.value += step * slider.step
+	elif pad_focus is OptionButton and (horizontal or key == JOY_BUTTON_A):
+		var option := pad_focus as OptionButton
+		option.select(posmod(option.selected + (1 if key == JOY_BUTTON_A else step), option.item_count))
+		option.item_selected.emit(option.selected)
+	elif key == JOY_BUTTON_A:
+		var button := pad_focus as BaseButton
+		if not is_instance_valid(button):
+			return
+		if button.toggle_mode:
+			button.button_pressed = true if button.button_group else not button.button_pressed
+		button.pressed.emit()
+		choices = _pad_controls()
+		if not choices.is_empty() and (not is_instance_valid(pad_focus) or not choices.has(pad_focus)):
+			_pad_mark(choices[0])
+	else:
+		_pad_mark(choices[posmod(index + step, choices.size())])
+
 func show_page(name: String) -> void:
+	hide_pad_focus()
 	page = name
 	hud.visible = name == "play"
 	if is_instance_valid(menu):
@@ -557,6 +648,11 @@ func show_page(name: String) -> void:
 	scrim.color = Color(0.025, 0.03, 0.058, 0.68 if name == "menu" else 0.8)
 	menu.add_child(scrim)
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if name == "memory":
+		var exercise := preload("res://signal_memory.gd").new()
+		menu.add_child(exercise)
+		exercise.setup(self)
+		return
 	if name == "defeat" or name == "victory":
 		_build_results(name == "victory")
 		return
@@ -590,11 +686,16 @@ func show_page(name: String) -> void:
 			var lines := ["Drag on the field to move; lift to stop.", "Tap Scope to enter your selected combat view.", "Swipe to aim; tap the field to fire.", "Tap Overhead to run again.", "Dash on the ground. Shield in the scope.", "Walk across a mint cross to recover health."] if game.touch_mode else ["Move the cursor to walk or run", "Hold right-click to aim in 3D", "Release right-click to return overhead", "Left-click to interact or fire", "Scroll to change zoom", "Middle-click to dash or shield", "Escape or Mouse Back pauses the run"]
 			for line in lines:
 				content.add_child(_label(line, 18, MUTED))
-			content.add_child(_label("GAMEPAD   /   IN PLAY", 16, CYAN))
+			content.add_child(_label("GAMEPAD   /   MENU & PLAY", 16, CYAN))
 			content.add_child(_label("Left stick: move     Right stick: look     LB: switch view", 17))
 			content.add_child(_label("RB: use nearby station or fire     A / South: dash or shield", 17))
-			content.add_child(_label("Start: pause or resume     Use mouse or touch for menus", 17))
-			content.add_child(_button("Back", func(): show_page("menu"), true))
+			content.add_child(_label("Start: pause or resume    D-pad: move    A: select    B: back", 17))
+			var exercises := HBoxContainer.new()
+			exercises.add_theme_constant_override("separation", 12)
+			content.add_child(exercises)
+			for link: Button in [_button("Signal memory", func(): show_page("memory")), _button("Back", func(): show_page("menu"), true)]:
+				link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				exercises.add_child(link)
 		"settings":
 			_build_settings(content)
 
@@ -753,6 +854,8 @@ func _build_title() -> void:
 	title.add_child(mark)
 	title.add_child(_label("Find the route from above.", 29, WHITE))
 	var device_hint := _label("Drag to run. Tap Scope to fight." if game.touch_mode else "Move to run. Hold right-click to fight.", 19, MUTED)
+	pad_guidance = device_hint
+	pad_help = device_hint.text
 	title.add_child(device_hint)
 	title.add_child(_button("Play", func(): show_page("characters"), true))
 	var archives := HBoxContainer.new()
@@ -927,7 +1030,10 @@ func _build_settings(frame: VBoxContainer) -> void:
 	dispatch.button_pressed = story_on
 	dispatch.toggled.connect(func(enabled): story_on = enabled)
 	dispatch.custom_minimum_size.y = motion.custom_minimum_size.y
-	access.add_child(dispatch)
+	var toggles := HBoxContainer.new()
+	access.add_child(toggles)
+	dispatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	toggles.add_child(dispatch)
 	var mute := CheckButton.new()
 	mute.text = "Mute sound cues"
 	mute.custom_minimum_size.y = motion.custom_minimum_size.y
@@ -936,7 +1042,23 @@ func _build_settings(frame: VBoxContainer) -> void:
 		game.sound.muted = enabled
 		if not enabled:
 			game.sound.cue(&"relay"))
-	access.add_child(mute)
+	mute.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	toggles.add_child(mute)
+	var cues := HBoxContainer.new()
+	access.add_child(cues)
+	var levels := ["Soft", "Normal", "Strong"]
+	var volume := _button("Volume: " + levels[game.sound.level], func():
+		game.sound.level = (game.sound.level + 1) % levels.size()
+		(cues.get_child(0) as Button).text = "Volume: " + levels[game.sound.level]
+		game.sound.cue(&"relay"))
+	var duration := _button("Cues: Long" if game.sound.long_cues else "Cues: Short", func():
+		game.sound.long_cues = not game.sound.long_cues
+		(cues.get_child(1) as Button).text = "Cues: Long" if game.sound.long_cues else "Cues: Short"
+		game.sound.cue(&"relay"))
+	for option in [volume, duration]:
+		option.custom_minimum_size.y = motion.custom_minimum_size.y
+		option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cues.add_child(option)
 	frame.add_child(_button("Done", func():
 		_save_settings()
 		show_page(settings_back), true))
@@ -971,6 +1093,8 @@ func _save_settings() -> void:
 	settings.set_value("display", "reticle", reticle_style)
 	settings.set_value("touch", "left_handed", left_handed)
 	settings.set_value("audio", "muted", game.sound.muted)
+	settings.set_value("audio", "level", game.sound.level)
+	settings.set_value("audio", "long_cues", game.sound.long_cues)
 	settings.set_value("story", "enabled", story_on)
 	settings.set_value("camera", "combat", game.combat_view)
 	var result := settings.save(SAVE_PATH)

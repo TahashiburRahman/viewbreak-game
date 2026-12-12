@@ -159,6 +159,7 @@ var touch_at := Vector2.ZERO
 var touch_travel := 0.0
 var touch_axis := Vector2.ZERO
 var pad_id := -1
+var pad_held: Dictionary = {}
 var pad_move := Vector2.ZERO
 var pad_look := Vector2.ZERO
 const PAD_DEAD := 0.22
@@ -470,7 +471,14 @@ func start() -> void:
 func pause_game() -> void:
 	if state != "play":
 		return
+	# Clear held input and release the camera, but an already paid-for dash
+	# is a timed action. Freeze its remaining travel and protection like Shield.
+	var remaining := dash_left
+	var momentum: Vector3 = player.velocity
 	_set_scope(false, false)
+	if remaining > 0.0:
+		dash_left = remaining
+		player.velocity = momentum
 	state = "pause"
 	ui.show_page("pause")
 
@@ -497,10 +505,12 @@ func _notification(what: int) -> void:
 			"settings":
 				ui._save_settings()
 				ui.show_page(ui.settings_back)
+			"memory": ui.show_page("controls")
 			"maps": ui.show_page("characters")
 			"history", "controls", "characters", "defeat", "victory": main_menu()
 		return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and not simulate:
+		pad_held.clear()
 		if state == "loading":
 			pause_on_deploy = true
 		elif state == "play":
@@ -556,6 +566,9 @@ func _clear_pad() -> void:
 	pad_look = Vector2.ZERO
 
 func _pad_connection(device: int, connected: bool) -> void:
+	if not connected:
+		pad_held.erase(device)
+		ui.hide_pad_focus()
 	if not connected and device == pad_id:
 		_clear_pad()
 		if state == "play":
@@ -566,6 +579,22 @@ func _stick(value: Vector2) -> Vector2:
 	return value.normalized() * amount
 
 func _pad_input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton:
+		get_viewport().set_input_as_handled()
+		var mask: int = 1 << event.button_index
+		var held := int(pad_held.get(event.device, 0))
+		if not event.pressed:
+			pad_held[event.device] = held & ~mask
+			return
+		if held & mask:
+			return
+		pad_held[event.device] = held | mask
+		if state != "play" and event.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_UP, JOY_BUTTON_A, JOY_BUTTON_B]:
+			ui.pad_menu(event.button_index)
+			return
+	elif state != "play":
+		get_viewport().set_input_as_handled()
+		return
 	if state == "pause" and ui.page == "pause" and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START:
 		resume_game()
 		get_viewport().set_input_as_handled()
@@ -589,7 +618,9 @@ func _pad_input(event: InputEvent) -> void:
 		pad_id = event.device
 		_clear_touch()
 		match event.button_index:
-			JOY_BUTTON_START, JOY_BUTTON_B: pause_game()
+			JOY_BUTTON_START, JOY_BUTTON_B:
+				pause_game()
+				ui.pad_menu(JOY_BUTTON_DPAD_DOWN)
 			JOY_BUTTON_LEFT_SHOULDER: _set_scope(not scoped)
 			JOY_BUTTON_A: _ability()
 			JOY_BUTTON_RIGHT_SHOULDER:
@@ -603,6 +634,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadMotion or event is InputEventJoypadButton:
 		_pad_input(event)
 		return
+	if state != "play" and (event is InputEventScreenTouch or event is InputEventMouseButton or (event is InputEventMouseMotion and event.screen_relative.length() > 2)):
+		ui.hide_pad_focus()
 	if pad_id >= 0 and state == "play":
 		if touch_mode and event is InputEventScreenTouch and event.pressed:
 			_clear_pad()

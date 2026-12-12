@@ -8,7 +8,21 @@ const PATTERNS := {
 	&"damage": [196.0, 130.81],
 	&"clear": [392.0, 523.25, 659.26, 1046.50],
 }
+const LEVEL_DB := [-20.0, -10.0, -4.0]
 var bank := {}
+var level := 1:
+	set(value):
+		level = clampi(value, 0, LEVEL_DB.size() - 1)
+		volume_db = LEVEL_DB[level]
+var long_cues := false:
+	set(value):
+		if long_cues == value:
+			return
+		long_cues = value
+		# Rebuild only on preference changes, never during a gameplay cue.
+		for key in bank.keys():
+			bank[key] = synthesize(key)
+
 var muted := false:
 	set(value):
 		muted = value
@@ -17,7 +31,7 @@ var muted := false:
 			stream = null
 
 func _ready() -> void:
-	volume_db = -10.0
+	volume_db = LEVEL_DB[level]
 	# Do not allocate a bank or enqueue playback in unattended simulations.
 	if DisplayServer.get_name() != "headless":
 		for key in PATTERNS:
@@ -26,6 +40,8 @@ func _ready() -> void:
 func synthesize(key: StringName) -> AudioStreamWAV:
 	var notes: Array = PATTERNS[key]
 	var length := 2400 if key == &"clear" else 1800
+	if long_cues:
+		length *= 2
 	var bytes := PackedByteArray()
 	bytes.resize(2 * length * notes.size())
 	for index in notes.size():

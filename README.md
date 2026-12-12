@@ -1,4 +1,4 @@
-# Viewbreak 8.0.0
+# Viewbreak 9.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,17 +8,22 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 8.0.0 package |
+| Platform | Viewbreak 9.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-8.0.0-Android.apk` · signed test APK, build 80000 |
-| Windows (x64) | `Viewbreak-8.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-9.0.0-Android.apk` · signed test APK, build 90000 |
+| Windows (x64) | `Viewbreak-9.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
+
+## Controller menus and Signal Memory (9.0.0)
+[Before and after: four sector skylines](docs/screenshots/v9-sky-lines.jpg)
+
+The D-pad moves menu focus, A selects, and B goes back. Open **Field controls → Signal memory** for an untimed five-round practice drill that does not touch mission scores or history. Settings now remember cue volume and length; **Mute sound cues** still overrides both.
 
 ## Gamepad, recent runs and sound cues (8.0.0)
 [Route markers and arena landmarks](docs/screenshots/v8-route-marks.jpg)
 
-A gamepad can control a live match: left stick moves, right stick looks, LB switches views, RB fires or interacts, the south button dashes or shields, and Start pauses. Menus still use mouse or touch. **Recent runs** on the title screen saves the last eight ended runs on that installation, separately from best scores. **Mute sound cues** in Settings switches off the four original synthesized feedback sounds.
+A gamepad can control a live match: left stick moves, right stick looks, LB switches views, RB fires or interacts, the south button dashes or shields, and Start pauses. Menus also support a controller as of 9.0.0. **Recent runs** on the title screen saves the last eight ended runs on that installation, separately from best scores. **Mute sound cues** in Settings switches off the four original synthesized feedback sounds.
 
 ## Rematch goals and med-station cues (7.0.0)
 [Med station ready vs. recharging](docs/screenshots/v7-med-station-cooldown.jpg) · [Camera response settings](docs/screenshots/v7-camera-response.jpg)
@@ -32,7 +37,13 @@ After a run, choose one optional rematch goal: **Link 2 relays**, **3 takedowns*
 
 Open **Relay Drill** from the survivor picker to practice planning overhead, changing views and clearing a target. It’s replayable and doesn’t affect mission records. **Settings → Reticle** offers Etched, Bold and Ring sights; **Reduced Motion** calms decorative animation while leaving input timing unchanged.
 
-## Current gameplay: from the arena to Recent runs (8.0.0)
+## Current practice footage: Signal Memory (9.0.0)
+
+[![Signal Memory highlights a numbered anchor, then confirms a correct round](docs/screenshots/viewbreak-9.0.0-signal-memory.jpg)](docs/video/viewbreak-9.0.0-signal-memory.mp4)
+
+[Watch the 9-second exercise](docs/video/viewbreak-9.0.0-signal-memory.mp4): use a three-anchor sequence and see the next round add a fourth. Recorded in Linux Godot with scripted UI input.
+
+## Earlier gameplay: from the arena to Recent runs (8.0.0)
 
 [![First-person view and the local Recent runs screen](docs/screenshots/viewbreak-8.0.0-run-history.jpg)](docs/video/viewbreak-8.0.0-run-history.mp4)
 

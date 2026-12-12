@@ -39,6 +39,7 @@ func _ready() -> void:
 			_floodline()
 	_approach_markings()
 	_north_landmark()
+	_sky_accents()
 	_flush()
 	_build_skyline_motion()
 	for point in pickup_points:
@@ -147,6 +148,43 @@ func _north_landmark() -> void:
 				_part(Vector3(x, 5.30, -26.31), Vector3(6.42, 0.35, 0.10), SCARLET)
 				for window in 4:
 					_part(Vector3(x - 2.25 + 1.5 * window, 6.10, -26.31), Vector3(1.19, 0.80, 0.10), INK)
+
+# Far silhouettes frame the north skyline without adding motion or draw batches.
+# Keep the middle clear: it carries the sector landmark and the objective banner.
+func _sky_accents() -> void:
+	match arena_id:
+		"orbit":
+			# A pair of long, broken orbital trails over the eastern ridge.
+			for i in 2:
+				var start := Vector3(28 + 8 * i, 18 + 0.8 * i, -61)
+				var step := Vector3(1, 0.43, 0)
+				_line(start, start + step * 1.3, 0.45, CREAM, true)
+				_line(start + step * 1.9, start + step * 12.0, 0.25, Color("f4a5ad"), true)
+				_line(start + step * 13.4, start + step * 17.0, 0.16, CRYSTAL, true)
+		"quarantine":
+			# Low banks of cream cloud over the tree line.
+			for side in [-1, 1]:
+				var bank := Vector3(side * 28, 15 + side, -52)
+				for i in 4:
+					var height := 2.4 if i != 1 else 4.2
+					_part(bank + Vector3((i - 1.5) * 4.2, height * 0.43, 0), Vector3(7.4, height, 2.0), Color("ffeccc"), "ball")
+		"rift":
+			# Two broken fork silhouettes, far behind the outer columns.
+			for side in [-1, 1]:
+				var tip := Vector3(19 * side, 14.8, -42)
+				var fork := tip + Vector3(side * 5.0, 5.6, 0)
+				var elbow := fork + Vector3(-side * 3.2, -0.7, 0)
+				_line(tip, fork, 0.25, CRYSTAL, true)
+				_line(fork, elbow, 0.27, CRYSTAL, true)
+				_line(elbow, elbow + Vector3(side * 7, 6.1, 0), 0.20, CRYSTAL, true)
+				_line(fork, fork + Vector3(side * 6.1, 2.3, 0), 0.13, Color("ee8baa"), true)
+		_:
+			# Sunset breaks into thin peach strips across the riverside haze.
+			for side in [-1, 1]:
+				var cloud := Vector3(side * 31, 23.0 - side * 0.5, -53)
+				_part(cloud, Vector3(16, 0.62, 0.38), Color("ffac80"), "box", Vector3.ZERO, true)
+				_part(cloud + Vector3(side * 3, 0.61, 0), Vector3(9, 0.65, 0.38), Color("e89276"), "box", Vector3.ZERO, true)
+				_part(cloud + Vector3(-side * 7, -1.22, 0), Vector3(7.3, 0.28, 0.3), Color("ffd192"), "box", Vector3.ZERO, true)
 
 # A single rigid batch outside the playfield. No lighting pulses, particles or collision.
 func _build_skyline_motion() -> void:

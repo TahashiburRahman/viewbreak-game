@@ -1,3 +1,19 @@
+# Viewbreak 9.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Controller and touch events were synthesized. No physical controller, Android device, Windows launch or target-device sound output was tested.
+
+| Lane | v9 result |
+| --- | --- |
+| Source entry point | 71/71 smoke checks, normal launch and a clean final editor import. |
+| Controller menus | D-pad, A/B, modal focus and disabled controls covered in three layouts. Linux render uncovered a filled outline that hid button text; the frozen source uses a transparent center, visually rechecked. |
+| Signal Memory | 140 checks per desktop, normal touch and wide touch layout, plus a separate 140-check Linux render. Real playback advances without manual stepping, including a 163-frame fixed-60 Hz timing probe. Actual 8.57-second Linux capture cleared three anchors then opened a four-anchor round. |
+| Sound preferences | 85 Linux headless checks and 28 in rendered synthetic touch: persisted volume/length, immediate muted preview, and legacy default waveform preserved. |
+| Pause regression | 300 checks across all four maps and three synthetic input layouts. Interrupted dash preserves remaining movement and protection, but held input still clears; an ordinary restart discards it. |
+| Combined review | 519 mixed and 295 targeted independent checks. Tested all five Memory rounds via gamepad input, focus/Back and Settings integrations, and dash/game state across pause. |
+| Graphics | Eight Linux renders; 112 route order hashes, 70 collider signatures and 4×1,200 scenery-motion samples unchanged. No new draw batches or animation ticks. |
+| Overload soak | 15,681 passing checks, 32 scene loads, 736 camera switches, 256 forced concurrent actors (8,192 cumulative), and 2,880 sampled steps. CPU step median 9.51 ms, p95 15.79 ms, maximum 169.49 ms in this Linux headless sample; not a device frame-rate claim. |
+| Packages | Each exact APK/EXE embedded game pack passed 71 smoke and 4492 additional assertions. Signed, aligned Android build 90000 retained app ID and prior signer; on-device update and native Windows/Android execution remain untested. |
+
 # Viewbreak 8.0.0 overnight QA
 
 Godot 4.7.2 on Linux. Controller and touch inputs were synthesized. No physical controller, Android device, Windows launch or on-device sound output was tested.

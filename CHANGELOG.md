@@ -1,5 +1,12 @@
 # Changelog
 
+## 9.0.0 · endurance cycle 7 (Android build 90000)
+
+- Controller menus now support D-pad focus, A to select and B to go back. Mouse and touch still work.
+- Field controls now includes Signal Memory: watch, replay and recall five numbered-anchor sequences. Drills do not change live records.
+- Added saved Soft / Normal / Strong cue volume and Short / Long signal length with audible preview unless muted. Legacy defaults are unchanged.
+- In-progress dashes freeze rather than disappear when interrupted. Updated distinct skies without changing walk routes or collision.
+
 ## 8.0.0 · endurance cycle 6 (Android build 80000)
 
 - Added optional in-match gamepad controls. Move or look on sticks, switch views with LB, fire or interact with RB, and use the south button for Dash or Shield. Start pauses; menus still use mouse or touch.
