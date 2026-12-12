@@ -30,6 +30,9 @@ var goal_bar: ProgressBar
 var relay_indicator: Label
 var ability_frame: Control
 var left_handed := false
+# Width, view height, ability height. Default preserves the original touch targets.
+const ACTION_SIZES := [Vector3(154, 70, 62), Vector3(178, 84, 72), Vector3(222, 106, 90)]
+var action_size := 1
 var reduce_flash := false
 var reduce_motion := false
 var reticle_style := 0
@@ -147,6 +150,7 @@ func setup(controller: Node) -> void:
 	if settings.load(SAVE_PATH) != OK:
 		settings.clear()
 	left_handed = _setting_flag("touch", "left_handed", false)
+	action_size = _setting_index("touch", "action_size", 1, ACTION_SIZES.size() - 1)
 	reduce_flash = _setting_flag("display", "reduce_flash", false)
 	reduce_motion = _setting_flag("display", "reduce_motion", false)
 	reticle_style = _setting_index("display", "reticle", 0, 2)
@@ -367,6 +371,11 @@ func _build_hud() -> void:
 	mobile_ability.add_theme_color_override("font_disabled_color", WHITE)
 	mobile_ability.add_theme_color_override("icon_disabled_color", LILAC)
 	mobile_scope.add_theme_color_override("icon_normal_color", INK)
+	# Leave space for "Overhead" without growing the hitbox by five pixels.
+	for visual_state in ["normal", "hover", "pressed"]:
+		var box := mobile_scope.get_theme_stylebox(visual_state) as StyleBoxFlat
+		box.content_margin_left = 12
+		box.content_margin_right = 12
 	mobile_charge = _progress(1, LILAC)
 	mobile_charge.step = 0.0
 	mobile_ability.add_child(mobile_charge)
@@ -380,9 +389,13 @@ func _build_hud() -> void:
 
 func _layout_touch() -> void:
 	var side := Vector2(0, 1) if left_handed else Vector2(1, 1)
-	var start := 42.0 if left_handed else -220.0
-	_pin(mobile_scope, side, Rect2(start, -106, 178, 84))
-	_pin(mobile_ability, side, Rect2(start, -191, 178, 72))
+	var dims: Vector3 = ACTION_SIZES[action_size]
+	var start := 42.0 if left_handed else -(42.0 + dims.x)
+	for button in [mobile_scope, mobile_ability]:
+		button.add_theme_font_size_override("font_size", [19, 25, 30][action_size])
+		button.add_theme_constant_override("icon_max_width", [22, 28, 34][action_size])
+	_pin(mobile_scope, side, Rect2(start, -22 - dims.y, dims.x, dims.y))
+	_pin(mobile_ability, side, Rect2(start, -35 - dims.y - dims.z, dims.x, dims.z))
 
 func mobile_blocks(point: Vector2) -> bool:
 	for button in [pause_button, mobile_scope, mobile_ability]:
@@ -429,8 +442,10 @@ func _position_relay(rel: Vector2) -> void:
 	# behind the top status panel and touch controls for off-screen relays.
 	var top := 162.0 if chain_frame.visible and rel.x < 275.0 else 116.0
 	var bottom := hud.size.y - 82.0
-	if game.touch_mode and (rel.x < 248.0 if left_handed else rel.x > hud.size.x - 248.0):
-		bottom = hud.size.y - 200.0
+	var dims: Vector3 = ACTION_SIZES[action_size]
+	var reserved := dims.x + 70.0
+	if game.touch_mode and (rel.x < reserved if left_handed else rel.x > hud.size.x - reserved):
+		bottom = hud.size.y - (44.0 + dims.y + dims.z)
 	var point := Vector2(clampf(rel.x, 64, hud.size.x - 64), clampf(rel.y - 36, top + 20, bottom - 20))
 	var drift := rel - point
 	relay_indicator.text = ("▶" if drift.x > 0 else "◀") if absf(drift.x) > absf(drift.y) else ("▼" if drift.y > 0 else "▲")
@@ -466,16 +481,20 @@ func refresh() -> void:
 	if page != "play":
 		return
 	_refresh_vitals()
-	score_text.text = "%06d  SCORE" % game.score
+	score_text.text = ("%.1fs  LEFT" % (ceilf((game.SPRINT_SECONDS - game.elapsed) * 10.0) / 10.0)) if game.sprint else "%06d  SCORE" % game.score
 	chain_frame.visible = game.chain_left > 0 and game.chain > 0
 	if chain_frame.visible:
 		chain_text.text = "CHAIN %d   NEXT +%d" % [game.chain, mini(4, game.chain) * 25]
 		chain_bar.value = game.chain_left
-	if game.run_format == game.ENDLESS:
+	if game.sprint:
+		location_text.text = "RELAY SPRINT"
+	elif game.run_format == game.ENDLESS:
 		location_text.text = "%s   /   CIRCUIT %02d" % [game.active_map.name, game.wave_index]
 	if game.relay_stage < 3:
 		var metres := ceili(game.player.position.distance_to(game.relay_position()))
 		goal_text.text = "RELAYS %d / 3  •  %dm  •  HAZARD %d" % [game.relay_stage, metres, game.heat_level]
+		if game.sprint:
+			goal_text.text = "RELAYS %d / 3  •  %dm  •  PRACTICE" % [game.relay_stage, metres]
 		goal_bar.value = float(game.relay_stage) / 3.0
 	elif game.interceptor_hp > 0:
 		goal_text.text = game.interceptor_name.to_upper()
@@ -629,7 +648,9 @@ func show_page(name: String) -> void:
 		var loading := LoadingScreen.new()
 		menu.add_child(loading)
 		var briefing := str(game.story_beat().get("briefing", ""))
-		if game.run_format == game.ENDLESS:
+		if game.sprint:
+			briefing = "Relay Sprint   /   Link all three in 30 seconds. No enemies or scores."
+		elif game.run_format == game.ENDLESS:
 			briefing = "Endless   /   Clear a circuit, then pause to extract or keep going."
 		loading.setup(game.MAPS[game.map_index].name, game.MAPS[game.map_index].id, briefing)
 		return
@@ -658,13 +679,13 @@ func show_page(name: String) -> void:
 		return
 	var width := 840.0 if name == "settings" else 574.0 if name == "controls" else 412.0
 	var height := (574.0 if game.touch_mode else 626.0) if name == "settings" else 560.0 if name == "controls" else 365.0
-	if name == "pause" and game.run_format == game.ENDLESS:
+	if name == "pause" and not game.sprint and game.run_format == game.ENDLESS:
 		height = 462.0 if game.touch_mode else 390.0
 	var content := _panel(menu, Vector2(0.5, 0.5), Rect2(-width / 2, -height / 2, width, height))
 	content.add_theme_constant_override("separation", 9)
 	match name:
 		"pause":
-			var endless: bool = game.run_format == game.ENDLESS
+			var endless: bool = not game.sprint and game.run_format == game.ENDLESS
 			content.add_child(_label("Paused", 35))
 			if endless:
 				content.add_child(_label("ENDLESS   /   CIRCUIT %02d   /   %d CLEARED" % [game.wave_index, game.waves_cleared], 16, CYAN))
@@ -711,6 +732,16 @@ func _results_tile(row: HBoxContainer, title: String, result: String, color: Col
 	labels.add_child(_label(result, 25, color))
 
 func _build_results(won: bool) -> void:
+	if game.sprint:
+		var summary := _panel(menu, Vector2(0.5, 0.5), Rect2(-280, -178, 560, 356))
+		summary.add_theme_constant_override("separation", 14)
+		summary.add_child(_label("RELAY SPRINT   /   " + game.active_map.name.to_upper(), 17, CYAN))
+		summary.add_child(_label("Route cleared" if won else "Time up", 35))
+		summary.add_child(_label("%d / 3 linked    •    %.2fs of 30s" % [game.relay_stage, game.elapsed], 23, CYAN if won else LILAC))
+		summary.add_child(_label("Practice only. No scores or history changed.", 17, MUTED))
+		summary.add_child(_button("Retry sprint", game.start, true))
+		summary.add_child(_button("Sector select", _results_to_maps))
+		return
 	# Read the finished run once, not the user's choices for the next deployment.
 	var center := CenterContainer.new()
 	menu.add_child(center)
@@ -805,6 +836,28 @@ func _history_line(parent: VBoxContainer, fields: Array, tint: Color, header := 
 		cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if i == 5 else HORIZONTAL_ALIGNMENT_LEFT
 		strip.add_child(cell)
 
+# Filters operate on the validated local snapshot. Never sort, rewrite or
+# reload the save while the player browses. Keep controls alive for pad focus.
+func _filter_history(rows: Array, lines: Array[Control], result: Button, sector_filter: Button, note: Label, empty: Label) -> void:
+	var outcome := int(result.get_meta("filter", 0))
+	var area := int(sector_filter.get_meta("filter", 0))
+	result.text = ["All results", "Complete", "Extracted", "Defeat"][outcome]
+	sector_filter.text = "All sectors" if area == 0 else game.MAPS[area - 1].name
+	var count := 0
+	for i in rows.size():
+		var row: Dictionary = rows[i]
+		var category := (2 if int(row.format) == game.ENDLESS else 1) if row.won else 3
+		lines[i].visible = (outcome == 0 or outcome == category) and (area == 0 or row.sector == game.MAPS[area - 1].id)
+		if lines[i].visible:
+			count += 1
+	empty.visible = count == 0
+	var source := "Last run not saved. Previous runs" if game.history_error else "On this device  /  Newest first"
+	note.text = "%s  /  UTC  /  %d of %d shown" % [source, count, rows.size()]
+
+func _cycle_history(heading: HBoxContainer, index: int, count: int) -> void:
+	var control := heading.get_child(index)
+	control.set_meta("filter", (int(control.get_meta("filter", 0)) + 1) % count)
+
 func _build_history() -> void:
 	var panel := _panel(menu, Vector2(0.5, 0.5), Rect2(-496, -285, 992, 570))
 	panel.name = "RecentRuns"
@@ -814,15 +867,31 @@ func _build_history() -> void:
 	var title := _label("Recent runs", 32)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(title)
-	heading.add_child(_button("Back", func(): show_page("menu"), true))
-	var note := "Last eight finished runs on this device. Newest first."
-	if game.history_error:
-		note = "Could not save the last run. Showing previous entries."
-	panel.add_child(_label(note, 17, LILAC if game.history_error else MUTED))
+	heading.add_theme_constant_override("separation", 10)
 	var rows: Array = game.RunHistory.read(game.MAPS)
+	var note := _label("Last run not saved." if game.history_error else "On this device  /  UTC", 17, LILAC if game.history_error else MUTED)
+	panel.add_child(note)
+	var back := _button("Back", func(): show_page("menu"), true)
 	if rows.is_empty():
+		heading.add_child(back)
 		panel.add_child(_label("Finish a mission or an Endless run to see it here.", 21, CYAN))
 		return
+	var lines: Array[Control] = []
+	var empty := _label("No runs match these filters. Select Reset to see every run.", 21, CYAN)
+	var result := _button("All results", func(): _cycle_history(heading, 1, 4))
+	var sector_filter := _button("All sectors", func(): _cycle_history(heading, 2, game.MAPS.size() + 1))
+	var apply := _filter_history.bind(rows, lines, result, sector_filter, note, empty)
+	result.pressed.connect(apply)
+	sector_filter.pressed.connect(apply)
+	result.custom_minimum_size.x = 154
+	sector_filter.custom_minimum_size.x = 211
+	heading.add_child(result)
+	heading.add_child(sector_filter)
+	heading.add_child(_button("Reset", func():
+		result.set_meta("filter", 0)
+		sector_filter.set_meta("filter", 0)
+		apply.call()))
+	heading.add_child(back)
 	_history_line(panel, ["DATE / UTC", "SECTOR", "FORMAT", "DIFFICULTY", "RESULT", "SCORE"], MUTED, true)
 	for row: Dictionary in rows:
 		var sector := ""
@@ -835,6 +904,9 @@ func _build_history() -> void:
 		_history_line(panel, [Time.get_datetime_string_from_unix_time(int(row.time), true).left(16), sector,
 			"Endless" if endless else "Mission", game.RUN_PROFILES[int(row.difficulty)].label,
 			outcome, "%06d" % int(row.score)], CYAN if row.won else LILAC)
+		lines.append(panel.get_child(-1) as Control)
+	panel.add_child(empty)
+	apply.call()
 
 func _build_title() -> void:
 	var print_layer := PrintLayer.new()
@@ -968,6 +1040,21 @@ func _build_settings(frame: VBoxContainer) -> void:
 			left_handed = enabled
 			_layout_touch())
 		content.add_child(left)
+		content.add_child(_label("Action button size", 16, MUTED))
+		var sizes := HBoxContainer.new()
+		var sizes_group := ButtonGroup.new()
+		content.add_child(sizes)
+		for i in ACTION_SIZES.size():
+			var preset := _button(["Compact", "Default", "Large"][i], func():
+				action_size = i
+				_layout_touch())
+			preset.focus_mode = Control.FOCUS_ALL
+			preset.toggle_mode = true
+			preset.button_group = sizes_group
+			preset.button_pressed = i == action_size
+			preset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			preset.custom_minimum_size.y = 46
+			sizes.add_child(preset)
 	else:
 		_select(content, "Window resolution", ["1024 × 576", "1280 × 720", "1600 × 900", "1920 × 1080"], resolution_index, func(index):
 			resolution_index = index
@@ -1092,6 +1179,7 @@ func _save_settings() -> void:
 	settings.set_value("display", "reduce_motion", reduce_motion)
 	settings.set_value("display", "reticle", reticle_style)
 	settings.set_value("touch", "left_handed", left_handed)
+	settings.set_value("touch", "action_size", action_size)
 	settings.set_value("audio", "muted", game.sound.muted)
 	settings.set_value("audio", "level", game.sound.level)
 	settings.set_value("audio", "long_cues", game.sound.long_cues)

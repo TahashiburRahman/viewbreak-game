@@ -413,8 +413,15 @@ func _floodline() -> void:
 			var pole := Vector3(s*29,0,-23+i*9)
 			_part(pole+Vector3.UP*4,Vector3(6,8,7),Color("564047"))
 			_part(pole+Vector3.UP*8,Vector3(6.4,0.6,7.6),BRICK)
-	for h in [5.0,10.0,14.0]:
-		_part(Vector3(0,h,-28),Vector3(17,0.92,1.3),SCARLET)
+	# A shallow suspension arch leaves the sunset open between the two pylons.
+	for side in [-1, 1]:
+		var crown := Vector3(side * 8, 16.15, -28)
+		_part(crown, Vector3(2.18, 0.43, 1.76), INK)
+		_part(crown + Vector3.UP * 0.48, Vector3(1.18, 0.62, 1.0), CREAM)
+		_line(Vector3(side * 8, 9.3, -28), Vector3(side * 4.2, 12.7, -28), 0.89, SCARLET)
+		_line(Vector3(side * 4.2, 12.7, -28), Vector3(0, 13.5, -28), 0.89, SCARLET)
+		_line(Vector3(side * 8, 15.4, -27.9), Vector3(side * 4.2, 12.7, -27.9), 0.24, CREAM)
+	_part(Vector3(0, 5, -28), Vector3(17, 0.92, 1.3), SCARLET)
 	_part(Vector3(0,4.4,-28),Vector3(66,0.63,3.4),INK)
 	_part(Vector3(1,9,-49),Vector3(14,14,1),Color("fff395"),"ball",Vector3.ZERO,true)
 	for i in 14:
@@ -492,6 +499,13 @@ func _orbit() -> void:
 	_part(Vector3(0,16,-29),Vector3(4.4,4,4.4),SCARLET,"point")
 	for y in [2,3,9,13]:
 		_part(Vector3(0,y,-29),Vector3(4.5,0.64,4.5),INK,"tube")
+	# Split stabilisers and a dark observation blister break the central capsule silhouette.
+	for side in [-1, 1]:
+		_line(Vector3(side * 3.35, 6.2, -29), Vector3(side * 5.7, 1.6, -29), 0.89, SCARLET)
+		_part(Vector3(side * 4.7, 1.78, -29), Vector3(2.34, 0.62, 0.86), INK)
+		_part(Vector3(side * 2.8, 7.7, -29), Vector3(1.88, 0.51, 1.88), CREAM, "tube")
+	_part(Vector3(0, 11.1, -26.92), Vector3(2.31, 2.31, 0.6), INK, "ball")
+	_part(Vector3(0, 11.1, -26.61), Vector3(1.46, 1.46, 0.20), SEA, "ball")
 	_part(Vector3(-24,19,-56),Vector3.ONE*20,Color("fbc5ad"),"ball",Vector3.ZERO,true)
 	for i in 66:
 		_part(Vector3(-60+posmod(i*37,121),12+posmod(i*67,35),-70),Vector3.ONE*0.23,CREAM,"box",Vector3.ZERO,true)
@@ -547,8 +561,13 @@ func _clinic() -> void:
 	for i in [-8,-5,5,8]:
 		for j in [2,4,6,8]:
 			_part(Vector3(i,j,-26.4),Vector3(2.1,1.12,0.16),GOLD,"box",Vector3.ZERO,true)
-	for a in [0,PI/2]:
-		_part(Vector3(0,7.2,-26.3),Vector3(3,0.91,0.2),CREAM,"box",Vector3(0,0,a),true)
+	# Lift the badge into the silhouette of a stepped triage tower.
+	_part(Vector3(0, 8.85, -28.56), Vector3(6.25, 7.3, 4.92), mint)
+	_part(Vector3(0, 12.52, -28.56), Vector3(6.83, 0.37, 5.04), CREAM)
+	_part(Vector3(0, 13.00, -28.56), Vector3(4.6, 0.65, 3.74), mint)
+	_part(Vector3(0, 6.14, -26.03), Vector3(5.17, 0.71, 0.14), INK)
+	for a in [0, PI/2]:
+		_part(Vector3(0, 9.63, -26.0), Vector3(3.75, 1.17, 0.16), CREAM, "box", Vector3(0, 0, a), true)
 
 func _fault() -> void:
 	spawn_points = [Vector3(-22,0,-21),Vector3(22,0,-21),Vector3(-22,0,21),Vector3(22,0,21)]
@@ -602,4 +621,9 @@ func _fault() -> void:
 	for j in 16:
 		var a := TAU*j/16
 		_part(center+Vector3(sin(a),cos(a),0)*9.1,Vector3(1.18,2.7,1.4),INK,"box",Vector3(0,0,-a))
-	_part(center+Vector3.BACK,Vector3(1.9,5,1.3),GOLD,"rock",Vector3.ZERO,true)
+	# The split keystone floats inside the dark rim, behind the moving violet shards.
+	for side in [-1, 1]:
+		var tip := center + Vector3(0, side * 3.83, 1.0)
+		for wing in [-1, 1]:
+			_line(tip, center + Vector3(wing * 2.29, side * 0.41, 1.0), 0.38, GOLD, true)
+	_part(center + Vector3.BACK, Vector3(1.23, 1.23, 0.74), CRYSTAL, "box", Vector3(0, 0, PI/4), true)

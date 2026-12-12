@@ -1,5 +1,12 @@
 # Changelog
 
+## 10.0.0 · endurance cycle 8 (Android build 100000)
+
+- Added Relay Sprint, an unranked race to link three real relays in 30 seconds without enemies. Available beside Deploy; normal Mission and Endless are unchanged.
+- Added saved Compact, Default and Large touch action targets, including left-handed layouts. The Default target dimensions are unchanged.
+- Recent runs can filter by result and sector without editing saved runs or ranked scores.
+- Signal Memory freezes playback while the app is interrupted, so resuming does not skip a clue. All four arenas have updated landmark silhouettes.
+
 ## 9.0.0 · endurance cycle 7 (Android build 90000)
 
 - Controller menus now support D-pad focus, A to select and B to go back. Mouse and touch still work.

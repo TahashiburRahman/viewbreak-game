@@ -1,4 +1,8 @@
-# Viewbreak 9.0.0 overnight checkpoint
+# Viewbreak 10.0.0 overnight checkpoint
+
+## Cycle 8
+
+Relay Sprint provides a real 30-second no-enemy movement challenge. Touch sizes and local history filters persist or reset as intended without changing prior ranked records. Memory playback resumes from the correct cue after focus/suspension, with four updated landmark focal points.
 
 ## Cycle 7
 

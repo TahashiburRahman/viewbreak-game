@@ -1,4 +1,4 @@
-# Viewbreak 9.0.0
+# Viewbreak 10.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,12 +8,17 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 9.0.0 package |
+| Platform | Viewbreak 10.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-9.0.0-Android.apk` · signed test APK, build 90000 |
-| Windows (x64) | `Viewbreak-9.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-10.0.0-Android.apk` · signed test APK, build 100000 |
+| Windows (x64) | `Viewbreak-10.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
+
+## Relay Sprint, touch sizes and history filters (10.0.0)
+[Before and after: four arena landmarks](docs/screenshots/v10-landmarks.jpg) · [Large right-handed and compact left-handed touch targets](docs/screenshots/v10-touch-sizes.jpg)
+
+Select **Sprint • 30s** beside Deploy to race through three relays. It uses the same arena and movement, without enemies or ranked records. Choose **Compact**, **Default** or **Large** touch controls in Settings, with either handed layout. **Recent runs** now filters by result and sector.
 
 ## Controller menus and Signal Memory (9.0.0)
 [Before and after: four sector skylines](docs/screenshots/v9-sky-lines.jpg)
@@ -37,7 +42,13 @@ After a run, choose one optional rematch goal: **Link 2 relays**, **3 takedowns*
 
 Open **Relay Drill** from the survivor picker to practice planning overhead, changing views and clearing a target. It’s replayable and doesn’t affect mission records. **Settings → Reticle** offers Etched, Bold and Ring sights; **Reduced Motion** calms decorative animation while leaving input timing unchanged.
 
-## Current practice footage: Signal Memory (9.0.0)
+## Current gameplay: a Relay Sprint (10.0.0)
+
+[![Relay Sprint timer and result from the running game](docs/screenshots/viewbreak-10.0.0-relay-sprint.jpg)](docs/video/viewbreak-10.0.0-relay-sprint.mp4)
+
+[Watch the 10-second Relay Sprint excerpt](docs/video/viewbreak-10.0.0-relay-sprint.mp4). A scripted touch drag links all three on Floodline in 6.35 seconds without teleporting the survivor. Recorded in Linux Godot, not native Android or Windows.
+
+## Earlier practice footage: Signal Memory (9.0.0)
 
 [![Signal Memory highlights a numbered anchor, then confirms a correct round](docs/screenshots/viewbreak-9.0.0-signal-memory.jpg)](docs/video/viewbreak-9.0.0-signal-memory.mp4)
 

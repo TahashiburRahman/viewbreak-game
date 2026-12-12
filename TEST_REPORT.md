@@ -1,3 +1,18 @@
+# Viewbreak 10.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Touch and controller events were simulated; native Android and Windows execution remain untested.
+
+| Lane | v10 result |
+| --- | --- |
+| Source entry point | 71/71 smoke, clean normal headless launch and final staged editor import. |
+| Relay Sprint | 62 assertions each on desktop and two touch layouts for three relays, exact timeout, no combat spawns, pause/retry, normal Mission restoration and unchanged ranks/history. Scripted live physics routes cleared all four arenas without player teleport. |
+| Touch targets | 888 synthetic touch assertions across 1280×720 and 1600×720, including actual button taps, both hands, timing clearance and persisted sizes. Rendered Large right and Compact left have clear HUD labels and no clipping in the samples. |
+| Recent runs | 954 checks across three layouts, all 20 filter combinations, preserved order and byte-identical saved records. Actual Linux render at 1280×720 showed all eight rows. |
+| Memory interruption | 84 synthetic lifecycle assertions passed (v9 repro: 16/28 failed). A missed clue is no longer silently skipped through app suspension or focus loss. |
+| Arena and independent review | 112 walk paths, 70 collider signatures and 4,800 motion samples unchanged. Independent mixed 96/96 and wide targeted 852/852; checked Sprint→Mission, touch resize, history isolation, layout and practice focus. |
+| Exact-build footage | Real Linux Godot Sprint entered through the picker, then scripted touch dragging completed 3/3 relays in 6.35 seconds with no enemies. Not a human time or a phone recording. |
+| Packages | 71 smoke and 6,622 supplemental assertions in each embedded pack, including two synthetic touch size layouts. Full payload comparison matched 134 runtime paths after normalizing one generated Main node ID. Signed/aligned Android build 100000 keeps the prior signer and app ID. No native launch or device upgrade test. |
+
 # Viewbreak 9.0.0 overnight QA
 
 Godot 4.7.2 on Linux. Controller and touch events were synthesized. No physical controller, Android device, Windows launch or target-device sound output was tested.

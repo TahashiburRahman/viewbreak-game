@@ -170,6 +170,8 @@ func setup(interface: CanvasLayer, characters: bool) -> void:
 	actions.add_child(dispatch_hint)
 	if characters:
 		dispatch_hint.text = "%s  /  %s" % [Roster.CHARACTERS[featured.x].name, ui.game.MAPS[featured.y].name]
+	else:
+		actions.add_child(ui._button("Sprint • 30s", ui.game.deploy.bind(true)))
 	var next: Button = ui._button("Choose map" if characters else "Deploy", _next, true)
 	next.custom_minimum_size.x = 166
 	actions.add_child(next)

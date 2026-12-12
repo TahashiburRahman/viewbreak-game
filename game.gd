@@ -46,6 +46,7 @@ const ENEMY_HITS := {
 }
 const STORY_FILE := "res://assets/viewbreak/dispatch_story.json"
 const ROUTE_TARGETS := [500, 1200, 2400]
+const SPRINT_SECONDS := 30.0
 const MISSION := 0
 const ENDLESS := 1
 const WAVE_RECOVERY := 8
@@ -171,6 +172,7 @@ var best_score := 0
 var previous_run_best := 0
 var run_difficulty := 0
 var run_format := MISSION
+var sprint := false
 var wave_index := 1
 var waves_cleared := 0
 var run_shots := 0
@@ -267,7 +269,7 @@ func relay_position() -> Vector3:
 	return RELAY_ROUTES[map_index][index]
 
 func story_beat(index: int = -1) -> Dictionary:
-	if run_format == ENDLESS or not ui or not ui.story_on:
+	if sprint or run_format == ENDLESS or not ui or not ui.story_on:
 		return {}
 	var selection := map_index if index < 0 else index
 	var story: Variant = dispatch_story.get("sectors", {})
@@ -324,9 +326,10 @@ func create_map(index: int) -> Node3D:
 # and start(). Finish the transition on Pause, never into unattended play.
 var pause_on_deploy := false
 
-func deploy() -> void:
+func deploy(as_sprint: bool = false) -> void:
 	if ui.page != "maps" or state == "loading":
 		return
+	sprint = as_sprint
 	pause_on_deploy = false
 	state = "loading"
 	ui.show_page("loading")
@@ -466,7 +469,11 @@ func start() -> void:
 		pickups.append({"node": item, "point": point, "delay": 0.0})
 		district.bind_station(point, item)
 	ui.show_page("play")
-	_notice("Touch: drag to the amber relay" if touch_mode else "Follow the amber relay in overhead", 4.0)
+	if sprint:
+		_notice("RELAY SPRINT   /   Link 3 in 30 seconds. Dash to save time.", 3.2)
+		ui.refresh()
+	else:
+		_notice("Touch: drag to the amber relay" if touch_mode else "Follow the amber relay in overhead", 4.0)
 
 func pause_game() -> void:
 	if state != "play":
@@ -489,6 +496,7 @@ func resume_game() -> void:
 	ui.show_page("play")
 
 func main_menu(target_page: String = "menu") -> void:
+	sprint = false
 	_set_scope(false, false)
 	state = "menu"
 	ui.show_page("maps" if target_page == "maps" else "menu")
@@ -841,8 +849,12 @@ func _physics_process(delta: float) -> void:
 		ui.refresh()
 		return
 	elapsed += delta
+	if sprint and elapsed >= SPRINT_SECONDS - 0.000001:
+		elapsed = SPRINT_SECONDS
+		_end_sprint(false)
+		return
 	var heat := mini(5, 1 + int(elapsed / 28.0))
-	if heat != heat_level:
+	if not sprint and heat != heat_level:
 		heat_level = heat
 		_notice("THREAT LEVEL  %d" % heat_level, 2.0)
 	hit_feedback = maxf(0, hit_feedback - delta)
@@ -861,6 +873,8 @@ func _physics_process(delta: float) -> void:
 	shield.visible = shield_left > 0 and (not scoped or shoulder_clear)
 	_move_player(delta)
 	_update_dispatch(delta)
+	if state != "play":
+		return
 	district.update_roofs(player.position)
 	overhead.position = overhead.position.lerp(player.position + Vector3.UP * 32.0, 1.0 - exp(-10 * delta))
 	overhead.size = lerpf(overhead.size, map_size, 1.0 - exp(-11 * delta))
@@ -873,7 +887,7 @@ func _physics_process(delta: float) -> void:
 	spawn_timer -= delta
 	var profile: Dictionary = RUN_PROFILES[run_difficulty]
 	var wave_pressure := mini(4, waves_cleared) if run_format == ENDLESS else 0
-	if spawn_timer <= 0 and relay_stage < 3 and bots.size() < (6 + heat_level + int(profile.crowd) + wave_pressure):
+	if not sprint and spawn_timer <= 0 and relay_stage < 3 and bots.size() < (6 + heat_level + int(profile.crowd) + wave_pressure):
 		_spawn_bot()
 		spawn_timer = maxf(1.8, 5.5 - float(heat_level - 1) * 0.78 - wave_pressure * 0.13) * active_map.spawn_scale * float(profile.interval)
 	_update_bots(delta)
@@ -1074,6 +1088,9 @@ func _update_dispatch(delta: float) -> void:
 	sound.cue(&"relay")
 	if relay_stage == 3:
 		relay_beacon.hide()
+		if sprint:
+			_end_sprint(true)
+			return
 		interceptor_wait = 2.0
 		var lines: Array = story_beat().get("relays", [])
 		_notice(str(lines[2]) if lines.size() > 2 else "ALL SIGNALS LINKED  •  INTERCEPTOR INBOUND", 2.8)
@@ -1323,8 +1340,19 @@ func _advance_wave() -> void:
 	relay_requires_clear = player.position.distance_to(relay_position()) <= 0.92
 	_notice("CIRCUIT %d CLEARED  •  EXTRACT VIA PAUSE OR CONTINUE" % waves_cleared, 3.7)
 
+# Practice ends without visiting normal dispatch score/history writers.
+func _end_sprint(won: bool) -> void:
+	if not sprint or state != "play":
+		return
+	if won:
+		sound.cue(&"clear")
+	_set_scope(false, false)
+	defeat_time = 0.0
+	state = "victory" if won else "defeat"
+	ui.show_page(state)
+
 func _finish_run() -> void:
-	if state not in ["play", "pause"]:
+	if sprint or state not in ["play", "pause"]:
 		return
 	sound.cue(&"clear")
 	history_error = RunHistory.record(self, true) != OK
@@ -1342,7 +1370,7 @@ func _save_run_record() -> void:
 		record.save(RECORD_PATH)
 
 func _damage(amount: int = 12) -> void:
-	if state != "play" or shield_left > 0 or dash_left > 0 or grace_left > 0:
+	if sprint or state != "play" or shield_left > 0 or dash_left > 0 or grace_left > 0:
 		return
 	health = maxi(0, health - amount)
 	sound.cue(&"damage")

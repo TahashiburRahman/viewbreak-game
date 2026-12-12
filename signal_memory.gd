@@ -102,8 +102,27 @@ func _replay() -> void:
 	replay.hide()
 	_paint()
 
+# Desktop focus and mobile suspension can overlap and resume in either order.
+var focus_lost := false
+var suspended := false
+var skip_return_delta := false
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_OUT: focus_lost = true
+		NOTIFICATION_APPLICATION_FOCUS_IN: focus_lost = false
+		NOTIFICATION_APPLICATION_PAUSED: suspended = true
+		NOTIFICATION_APPLICATION_RESUMED: suspended = false
+		_: return
+	if phase == Phase.WATCH and (focus_lost or suspended):
+		skip_return_delta = true
+
 func _process(delta: float) -> void:
-	if phase != Phase.WATCH:
+	if phase != Phase.WATCH or focus_lost or suspended:
+		return
+	if skip_return_delta:
+		# The first frame after a sleep can contain the whole time away.
+		skip_return_delta = false
 		return
 	remaining -= delta
 	if remaining > 0:
