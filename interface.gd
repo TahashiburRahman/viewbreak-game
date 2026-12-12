@@ -33,6 +33,8 @@ var left_handed := false
 # Width, view height, ability height. Default preserves the original touch targets.
 const ACTION_SIZES := [Vector3(154, 70, 62), Vector3(178, 84, 72), Vector3(222, 106, 90)]
 var action_size := 1
+const ACTION_ALPHA := [1.0, 0.85, 0.7]
+var action_opacity := 0
 var reduce_flash := false
 var reduce_motion := false
 var reticle_style := 0
@@ -164,6 +166,7 @@ func setup(controller: Node) -> void:
 	if settings.load(SAVE_PATH) != OK:
 		settings.clear()
 	left_handed = _setting_flag("touch", "left_handed", false)
+	action_opacity = _setting_index("touch", "action_opacity", 0, ACTION_ALPHA.size() - 1)
 	action_size = _setting_index("touch", "action_size", 1, ACTION_SIZES.size() - 1)
 	reduce_flash = _setting_flag("display", "reduce_flash", false)
 	reduce_motion = _setting_flag("display", "reduce_motion", false)
@@ -402,7 +405,14 @@ func _build_hud() -> void:
 	mobile_charge.hide()
 	_layout_touch()
 
+func _apply_action_alpha() -> void:
+	# Only idle backplates fade. Text, borders, press feedback and cooldown stay solid.
+	for button in [mobile_scope, mobile_ability]:
+		var plate := button.get_theme_stylebox("normal") as StyleBoxFlat
+		plate.bg_color.a = ACTION_ALPHA[action_opacity]
+
 func _layout_touch() -> void:
+	_apply_action_alpha()
 	var side := Vector2(0, 1) if left_handed else Vector2(1, 1)
 	var dims: Vector3 = ACTION_SIZES[action_size]
 	var start := 42.0 if left_handed else -(42.0 + dims.x)
@@ -690,6 +700,11 @@ func show_page(name: String) -> void:
 	scrim.color = Color(0.025, 0.03, 0.058, 0.68 if name == "menu" else 0.8)
 	menu.add_child(scrim)
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if name == "sweep":
+		var sweep := preload("res://signal_sweep.gd").new()
+		menu.add_child(sweep)
+		sweep.setup(self)
+		return
 	if name == "memory":
 		var exercise := preload("res://signal_memory.gd").new()
 		menu.add_child(exercise)
@@ -699,7 +714,7 @@ func show_page(name: String) -> void:
 		_build_results(name == "victory")
 		return
 	var width := 840.0 if name == "settings" else 574.0 if name == "controls" else 412.0
-	var height := (574.0 if game.touch_mode else 626.0) if name == "settings" else 560.0 if name == "controls" else 365.0
+	var height := 626.0 if name == "settings" else 560.0 if name == "controls" else 365.0
 	if name == "pause" and not game.sprint and game.run_format == game.ENDLESS:
 		height = 462.0 if game.touch_mode else 390.0
 	var content := _panel(menu, Vector2(0.5, 0.5), Rect2(-width / 2, -height / 2, width, height))
@@ -735,7 +750,7 @@ func show_page(name: String) -> void:
 			var exercises := HBoxContainer.new()
 			exercises.add_theme_constant_override("separation", 12)
 			content.add_child(exercises)
-			for link: Button in [_button("Signal memory", func(): show_page("memory")), _button("Back", func(): show_page("menu"), true)]:
+			for link: Button in [_button("Signal memory", func(): show_page("memory")), _button("Signal sweep", func(): show_page("sweep")), _button("Back", func(): show_page("menu"), true)]:
 				link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				exercises.add_child(link)
 		"settings":
@@ -1096,6 +1111,28 @@ func _build_settings(frame: VBoxContainer) -> void:
 			preset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			preset.custom_minimum_size.y = 46
 			sizes.add_child(preset)
+		var opacity_row := HBoxContainer.new()
+		content.add_child(opacity_row)
+		var cycle_alpha := _button("", func():
+			action_opacity = (action_opacity + 1) % ACTION_ALPHA.size()
+			_apply_action_alpha()
+			(opacity_row.get_child(0) as Button).text = "Button opacity: %d%%" % roundi(ACTION_ALPHA[action_opacity] * 100))
+		cycle_alpha.focus_mode = Control.FOCUS_ALL
+		cycle_alpha.text = "Button opacity: %d%%" % roundi(ACTION_ALPHA[action_opacity] * 100)
+		cycle_alpha.custom_minimum_size.y = 46
+		cycle_alpha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		opacity_row.add_child(cycle_alpha)
+		# A light swatch behind the actual idle style previews bright terrain.
+		var terrain := ColorRect.new()
+		terrain.color = Color("#b5c4b8")
+		terrain.custom_minimum_size.x = 112
+		opacity_row.add_child(terrain)
+		var sample := _label("Dash", 18)
+		sample.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sample.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		sample.add_theme_stylebox_override("normal", mobile_ability.get_theme_stylebox("normal"))
+		terrain.add_child(sample)
+		sample.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	else:
 		_select(content, "Window resolution", ["1024 × 576", "1280 × 720", "1600 × 900", "1920 × 1080"], resolution_index, func(index):
 			resolution_index = index
@@ -1237,6 +1274,7 @@ func _save_settings() -> void:
 	settings.set_value("display", "reticle_ink", reticle_ink)
 	settings.set_value("touch", "left_handed", left_handed)
 	settings.set_value("touch", "action_size", action_size)
+	settings.set_value("touch", "action_opacity", action_opacity)
 	settings.set_value("audio", "muted", game.sound.muted)
 	settings.set_value("audio", "level", game.sound.level)
 	settings.set_value("audio", "long_cues", game.sound.long_cues)

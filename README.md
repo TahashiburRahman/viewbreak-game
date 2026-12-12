@@ -1,4 +1,4 @@
-# Viewbreak 12.0.0
+# Viewbreak 13.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,12 +8,18 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 12.0.0 package |
+| Platform | Viewbreak 13.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-12.0.0-Android.apk` · signed test APK, build 120000 |
-| Windows (x64) | `Viewbreak-12.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-13.0.0-Android.apk` · signed test APK, build 130000 |
+| Windows (x64) | `Viewbreak-13.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
+
+## Signal Sweep and touch opacity (13.0.0)
+
+[Distinct south-facing landmarks](docs/screenshots/v13-south-landmarks.jpg)
+
+Find **Signal sweep** in Field controls. Catch the amber signal before it moves to another port. Each practice round lasts 20 seconds; your streak and accuracy stay on that screen. Signal Memory now supports **1–4** for anchors and **R** for show/replay. Touch Settings can dim just the idle button fill without dimming text or cooldowns.
 
 ## Relay splits, keyboard scope and Memory pace (12.0.0)
 
@@ -54,7 +60,13 @@ After a run, choose one optional rematch goal: **Link 2 relays**, **3 takedowns*
 
 Open **Relay Drill** from the survivor picker to practice planning overhead, changing views and clearing a target. It’s replayable and doesn’t affect mission records. **Settings → Reticle** offers Etched, Bold and Ring sights; **Reduced Motion** calms decorative animation while leaving input timing unchanged.
 
-## Current gameplay: a three-relay split (12.0.0)
+## Current practice footage: Signal Sweep (13.0.0)
+
+[![Signal Sweep in progress and its practice-only results](docs/screenshots/viewbreak-13.0.0-signal-sweep.jpg)](docs/video/viewbreak-13.0.0-signal-sweep.mp4)
+
+[Watch a full 20-second Signal Sweep round](docs/video/viewbreak-13.0.0-signal-sweep.mp4). The Linux recording uses scripted clicks to demonstrate the moving amber port, streaks and the result. It is not a human score or native device footage.
+
+## Earlier gameplay: a three-relay split (12.0.0)
 
 [![Relay Sprint results with three split times](docs/screenshots/viewbreak-12.0.0-relay-splits.jpg)](docs/video/viewbreak-12.0.0-relay-splits.mp4)
 

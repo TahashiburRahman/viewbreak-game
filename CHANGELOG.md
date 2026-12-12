@@ -1,5 +1,12 @@
 # Changelog
 
+## 13.0.0 · endurance cycle 11 (Android build 130000)
+
+- Added Signal Sweep in Field controls: catch a roaming signal during a 20-second practice round, with streak and accuracy feedback and no saved scores.
+- Touch action buttons have saved 100%, 85% and 70% idle-fill intensity options; text, feedback and outlines stay opaque.
+- Added 1–4 and R shortcuts in Signal Memory for anchors and show/replay.
+- A run reliably pauses if the controller disconnects immediately after resuming, even before the first stick input. Refined each sector’s distant landmark silhouette.
+
 ## 12.0.0 · endurance cycle 10 (Android build 120000)
 
 - Relay Sprint shows cumulative splits and individual legs, including partial timing on timeout. Personal-best format is unchanged.

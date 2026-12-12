@@ -1,3 +1,19 @@
+# Viewbreak 13.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Controller and touch inputs were synthesized; no native Android or Windows execution is claimed.
+
+| Lane | v13 result |
+| --- | --- |
+| Source | 71/71 smoke, clean normal launch and staged editor import. |
+| Signal Sweep | 177 integrated input checks, plus rendered synthetic touch and an automatic timer test. Real Linux clip reached the summary after the full 20-second practice round: 21 scripted catches, no wrong clicks and two escaped signals. No rank/history write. |
+| Memory shortcuts | 90 checks in the integrated suite for top-row/keypad 1–4 and R, replay, held keys, modifiers, focus and inactive states. Prior focus and pace preserved. |
+| Touch opacity | 1,284 checks across two synthetic touch layouts, including reloads, both handednesses and all three target sizes. Only idle fill dims; text, outlines, pressed/cooldown state and default geometry stay intact. |
+| Controller lifecycle | 252 checks for immediate disconnect after resume across Start, A and B, with original or replacement pads in Mission and Sprint. The v12 frozen baseline failed 72 of those assertions. |
+| Combined and arena | 2,834 integrated checks. 220 route hashes, 70 colliders, 4,800 motion samples and scene batch counts match v12; eight rendered captures verified the revised distant landmarks. |
+| Packages | Each exact embedded pack passed 71 smoke and 10,268 supplemental checks. Export inspection found no QA/script harness files in either runtime. APK build 130000 remains signed and aligned with the prior signer; no device upgrade test. |
+
+Known inherited edge: holding the touch Dash target, entering Scope with a second finger, then releasing the first could spend Shield. The independent v14 audit reproduced this on v12 and v13 (12/96 failures per version); the cancellation fix is staged for v14.
+
 # Viewbreak 12.0.0 overnight QA
 
 Godot 4.7.2 on Linux. Input events were synthesized; no physical controller, Android deployment, or native Windows launch was verified.

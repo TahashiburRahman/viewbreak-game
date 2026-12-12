@@ -521,7 +521,7 @@ func _notification(what: int) -> void:
 			"settings":
 				ui._save_settings()
 				ui.show_page(ui.settings_back)
-			"memory": ui.show_page("controls")
+			"memory", "sweep": ui.show_page("controls")
 			"maps": ui.show_page("characters")
 			"history", "controls", "characters", "defeat", "victory": main_menu()
 		return
@@ -607,12 +607,19 @@ func _pad_input(event: InputEvent) -> void:
 			return
 		pad_held[event.device] = held | mask
 		if state != "play" and event.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_UP, JOY_BUTTON_A, JOY_BUTTON_B]:
+			var from_pause: bool = state == "pause" and ui.page == "pause"
 			ui.pad_menu(event.button_index)
+			# Resume via A or Back must restore disconnect protection even
+			# before the first stick event. Never restore old stick values.
+			if from_pause and state == "play":
+				pad_id = event.device
+				ui.refresh()
 			return
 	elif state != "play":
 		get_viewport().set_input_as_handled()
 		return
 	if state == "pause" and ui.page == "pause" and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START:
+		pad_id = event.device
 		resume_game()
 		get_viewport().set_input_as_handled()
 		return

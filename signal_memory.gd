@@ -23,6 +23,7 @@ var status: Label
 var replay: Button
 var advance: Button
 var ui: CanvasLayer
+var held_keys := {}
 
 func setup(interface: CanvasLayer) -> void:
 	name = "SignalMemory"
@@ -78,7 +79,10 @@ func setup(interface: CanvasLayer) -> void:
 	actions.add_theme_constant_override("separation", 12)
 	stack.add_child(actions)
 	actions.add_child(ui._button("Back", _leave))
-	var gap := Control.new()
+	var gap := ui._label("1–4   Answer       R   Show / replay", 17, ui.MUTED) as Label
+	gap.name = "KeyHints"
+	gap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(gap)
 	replay = ui._button("Show sequence", _replay, true)
@@ -104,6 +108,34 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_leave()
+		return
+	if not event is InputEventKey:
+		return
+	var key: int = event.keycode if event.keycode != KEY_NONE else event.physical_keycode
+	if not event.pressed:
+		held_keys.erase(key)
+		return
+	if event.echo or held_keys.has(key) or focus_lost or suspended or not is_visible_in_tree() or ui.page != "memory":
+		return
+	if event.ctrl_pressed or event.alt_pressed or event.meta_pressed or event.shift_pressed:
+		return
+	var index := -1
+	if key >= KEY_1 and key <= KEY_4:
+		index = key - KEY_1
+	elif key >= KEY_KP_1 and key <= KEY_KP_4:
+		index = key - KEY_KP_1
+	elif key != KEY_R:
+		return
+	# Even an ignored key-down during playback needs a release before
+	# recall. A held shortcut must never answer the next clue by itself.
+	held_keys[key] = true
+	get_viewport().set_input_as_handled()
+	if key == KEY_R and phase in [Phase.READY, Phase.MISSED, Phase.RECALL]:
+		ui.hide_pad_focus()
+		_replay()
+	elif index >= 0 and phase == Phase.RECALL and not pads[index].disabled:
+		ui.hide_pad_focus()
+		_answer(index)
 
 func _new_round(count: int) -> void:
 	sequence.clear()
@@ -144,6 +176,8 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_PAUSED: suspended = true
 		NOTIFICATION_APPLICATION_RESUMED: suspended = false
 		_: return
+	if focus_lost or suspended:
+		held_keys.clear()
 	if phase == Phase.WATCH and (focus_lost or suspended):
 		skip_return_delta = true
 

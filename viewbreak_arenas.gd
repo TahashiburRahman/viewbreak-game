@@ -40,6 +40,7 @@ func _ready() -> void:
 	_approach_markings()
 	_relay_inlays()
 	_north_landmark()
+	_south_landmark()
 	_sky_accents()
 	_flush()
 	_build_skyline_motion()
@@ -175,6 +176,44 @@ func _north_landmark() -> void:
 				_part(Vector3(x, 5.30, -26.31), Vector3(6.42, 0.35, 0.10), SCARLET)
 				for window in 4:
 					_part(Vector3(x - 2.25 + 1.5 * window, 6.10, -26.31), Vector3(1.19, 0.80, 0.10), INK)
+
+# The return leg used to face an empty horizon. One distant silhouette per
+# sector distinguishes the southern edge from the north landmark, even in fog.
+# These are static, unlit by gameplay signals, and clear of the 26 m perimeter.
+func _south_landmark() -> void:
+	match arena_id:
+		"orbit":
+			# The outpost's paired solar collectors on raised trestles.
+			for side in [-1, 1]:
+				var axis := Vector3(side * 8, 6.2, 44)
+				_part(axis + Vector3.DOWN * 3.2, Vector3(0.63, 6.4, 0.70), COAL)
+				_part(axis, Vector3(11.2, 4.8, 0.52), CREAM, "box", Vector3(0.21, 0, 0))
+				for i in range(-2, 3):
+					_part(axis + Vector3(2.17 * i, 0.06, -0.28), Vector3(2.00, 4.39, 0.12), Color("37305e"), "box", Vector3(0.21, 0, 0))
+		"quarantine":
+			# A striped water tower in the clearing before the southern tree line.
+			for side in [-1, 1]:
+				_part(Vector3(-1 + side * 1.28, 2.25, 30.8), Vector3(0.22, 4.5, 0.22), COAL)
+				_line(Vector3(-1 + side * 1.28, 1.2, 30.8), Vector3(-1 - side * 1.28, 4.4, 30.8), 0.14, COAL)
+			_part(Vector3(-1, 5.4, 30.8), Vector3(3.6, 2.45, 3.6), Color("377063"), "tube")
+			_part(Vector3(-1, 5.4, 30.8), Vector3(3.68, 0.48, 3.68), CREAM, "tube")
+			_part(Vector3(-1, 6.7, 30.8), Vector3(3.92, 0.29, 3.92), BRICK, "tube")
+		"rift":
+			# Twin leaning spires around a suspended violet shard.
+			for side in [-1, 1]:
+				_part(Vector3(side * 6.5, 2, 44), Vector3(5.3, 14.0, 5.3), INK, "rock", Vector3(0, 0, -side * 0.23))
+				_part(Vector3(side * 8.55, 11.2, 44), Vector3(3.39, 5.6, 3.39), CRYSTAL, "point", Vector3(0, 0, -side * 0.23))
+				_part(Vector3(0, 7 + side * 1.6, 44), Vector3(4.2, 3.2, 4.2), CRYSTAL if side > 0 else Color("92539c"), "point", Vector3(0, 0, 0 if side > 0 else PI))
+		_:
+			# A waterfront loading crane with a single suspended cargo box.
+			_part(Vector3(-4, 5, 43), Vector3(1.25, 10, 1.25), BRICK)
+			_part(Vector3(1.3, 8.9, 43), Vector3(18.6, 0.75, 1.0), SCARLET)
+			_part(Vector3(-5.5, 10.1, 43), Vector3(3.5, 1.8, 1.3), COAL)
+			_line(Vector3(-4, 12.8, 43), Vector3(10.4, 9.2, 43), 0.14, COAL)
+			_line(Vector3(-4, 12.8, 43), Vector3(-4, 10.0, 43), 0.31, SCARLET)
+			for side in [-1, 1]:
+				_part(Vector3(7.6 + side * 1.45, 7.1, 43), Vector3(0.13, 3.0, 0.13), INK)
+			_part(Vector3(7.6, 4.5, 43), Vector3(4.6, 2.3, 2.3), WET)
 
 # Far silhouettes frame the north skyline without adding motion or draw batches.
 # Keep the middle clear: it carries the sector landmark and the objective banner.

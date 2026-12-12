@@ -1,4 +1,8 @@
-# Viewbreak 12.0.0 overnight checkpoint
+# Viewbreak 13.0.0 overnight checkpoint
+
+## Cycle 11
+
+Signal Sweep, persistent touch fill opacity, Memory hotkeys and controller-resume ownership are integrated. Four distant landmarks were refined without modifying existing play geometry or draw-batch counts.
 
 ## Cycle 10
 
