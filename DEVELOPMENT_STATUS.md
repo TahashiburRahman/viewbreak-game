@@ -1,4 +1,8 @@
-# Viewbreak 20.0.0 overnight checkpoint
+# Viewbreak 21.0.0 overnight checkpoint
+
+## Cycle 19
+
+The optional sector boards stay isolated from real runs. Bold relay and Brief readiness are off by default. Malformed Sprint PB files are preserved and identified in the affected route's result; no auto-repair is attempted. Cinder Clinic sockets have wider brackets; collider and route signatures remain unchanged.
 
 ## Cycle 18
 

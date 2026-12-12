@@ -1,4 +1,4 @@
-# Viewbreak 20.0.0
+# Viewbreak 21.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,10 +8,10 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 20.0.0 package |
+| Platform | Viewbreak 21.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-20.0.0-Android.apk` · signed test APK, build 200000 |
-| Windows (x64) | `Viewbreak-20.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-21.0.0-Android.apk` · signed test APK, build 210000 |
+| Windows (x64) | `Viewbreak-21.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
 
@@ -20,6 +20,12 @@ Review packages are delivered separately. This page does not claim a public rele
 [![Desktop overhead waypoint shown on the active map](docs/screenshots/viewbreak-18.0.0-waypoint.jpg)](docs/video/viewbreak-18.0.0-waypoint.mp4)
 
 [Watch the 7-second waypoint excerpt](docs/video/viewbreak-18.0.0-waypoint.mp4). A scripted desktop key press places the marker; it hides in combat and returns in overhead without resetting the same run, then clears on G. Recorded in Linux Godot, not native Windows footage.
+
+## Sector drill boards, Bold relay and brief cues (21.0.0)
+
+**Relay Drill** can switch among the four sector layouts or the original starter board. **Bold relay** in Settings gives the direction arrow and goal label more contrast. **Brief** keeps optional Dash and Shield ready sounds short. If a local Sprint times file is unreadable, the game leaves it intact rather than overwriting what could be recovered.
+
+[Sector Drill gameplay](docs/screenshots/v21-sector-drill.jpg) · [Cinder Clinic street-level relay approach](docs/screenshots/v21-clinic-relay.jpg)
 
 ## Surge Skimmer, Sprint times and ability cues (20.0.0)
 

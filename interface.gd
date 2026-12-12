@@ -32,6 +32,7 @@ var goal_bar: ProgressBar
 var relay_indicator: Label
 var waypoint_tag: Label
 var relay_compass := false
+var bold_relay := false
 const CARDINALS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 var ability_frame: Control
 var left_handed := false
@@ -178,10 +179,12 @@ func setup(controller: Node) -> void:
 	reduce_flash = _setting_flag("display", "reduce_flash", false)
 	reduce_motion = _setting_flag("display", "reduce_motion", false)
 	reticle_style = _setting_index("display", "reticle", 0, 2)
+	bold_relay = _setting_flag("display", "bold_relay", false)
 	relay_compass = _setting_flag("display", "relay_compass", false)
 	reticle_ink = _setting_index("display", "reticle_ink", 0, 2)
 	game.sound.muted = _setting_flag("audio", "muted", false)
 	game.sound.level = _setting_index("audio", "level", 1, 2)
+	game.sound.brief_ready = _setting_flag("audio", "brief_ready", false)
 	game.sound.readiness = _setting_flag("audio", "readiness", false)
 	game.sound.long_cues = _setting_flag("audio", "long_cues", false)
 	story_on = _setting_flag("story", "enabled", true)
@@ -368,8 +371,7 @@ func _build_hud() -> void:
 	hud.add_child(waypoint_tag)
 	relay_indicator = _label("▼", 30, LILAC)
 	relay_indicator.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	relay_indicator.add_theme_color_override("font_outline_color", INK)
-	relay_indicator.add_theme_constant_override("outline_size", 4)
+	_style_relay()
 	hud.add_child(relay_indicator)
 	relay_indicator.size = Vector2(40, 40)
 	hud.resized.connect(_layout_notices)
@@ -531,6 +533,43 @@ func _refresh_waypoint() -> void:
 	waypoint_tag.size = Vector2(100,26)
 	waypoint_tag.position = point - Vector2(50,13)
 
+func _style_relay() -> void:
+	# Fixed-size, noninteractive arrow. Pure white + black remains legible
+	# across faction colors, and does not change the edge-clamping footprint.
+	relay_indicator.add_theme_font_size_override("font_size", 27 if bold_relay else 30)
+	relay_indicator.add_theme_color_override("font_color", Color.WHITE if bold_relay else LILAC)
+	relay_indicator.add_theme_color_override("font_outline_color", Color.BLACK if bold_relay else INK)
+	relay_indicator.add_theme_constant_override("outline_size", 6 if bold_relay else 4)
+	if bold_relay:
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = Color.BLACK
+		plate.border_color = Color("#ffd065")
+		plate.set_border_width_all(2)
+		plate.set_corner_radius_all(9)
+		for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
+			plate.set_content_margin(side, 0)
+		relay_indicator.add_theme_stylebox_override("normal", plate)
+		relay_indicator.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	else:
+		relay_indicator.remove_theme_stylebox_override("normal")
+		relay_indicator.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	if bold_relay:
+		relay_indicator.size = Vector2(40, 40)
+	_style_bearing()
+
+func _style_bearing() -> void:
+	var bright: bool = bold_relay and not game.scoped and game.relay_stage < 3
+	if goal_text.has_theme_constant_override("outline_size") == bright:
+		return
+	if bright:
+		goal_text.add_theme_color_override("font_outline_color", Color.BLACK)
+		goal_text.add_theme_constant_override("outline_size", 3)
+		goal_text.add_theme_color_override("font_color", Color.WHITE)
+	else:
+		goal_text.remove_theme_color_override("font_outline_color")
+		goal_text.remove_theme_constant_override("outline_size")
+		goal_text.add_theme_color_override("font_color", LILAC)
+
 func _relay_range() -> String:
 	var offset: Vector3 = game.relay_position() - game.player.position
 	var distance := "%dm" % ceili(offset.length())
@@ -629,6 +668,7 @@ func refresh() -> void:
 	else:
 		goal_text.text = "PULSE INBOUND" if game.pulse_circuit() else "INTERCEPTOR INBOUND"
 		goal_bar.value = 0
+	_style_bearing()
 	relay_indicator.visible = not game.scoped and game.relay_stage < 3
 	if relay_indicator.visible:
 		_position_relay(hud.get_global_transform().affine_inverse() * game.overhead.unproject_position(game.relay_position()))
@@ -1400,7 +1440,7 @@ func _build_settings(frame: VBoxContainer) -> void:
 	var palette := HBoxContainer.new()
 	access.add_child(palette)
 	var ink_names := ["Classic", "Aqua", "Lime"]
-	var caption := _label("Clear   /   Locked", 16, MUTED)
+	var caption := _label("Clear / Locked", 15, MUTED)
 	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	palette.add_child(caption)
@@ -1410,8 +1450,17 @@ func _build_settings(frame: VBoxContainer) -> void:
 		for mark in marks:
 			mark.ink = reticle_ink
 			mark.queue_redraw())
-	cycle.custom_minimum_size = Vector2(190, 46 if game.touch_mode else 38)
+	cycle.custom_minimum_size = Vector2(130, 46 if game.touch_mode else 38)
 	palette.add_child(cycle)
+	var contrast := CheckButton.new()
+	contrast.text = "Bold relay"
+	contrast.tooltip_text = "White direction arrow on black with an amber border"
+	contrast.custom_minimum_size.y = cycle.custom_minimum_size.y
+	contrast.button_pressed = bold_relay
+	contrast.toggled.connect(func(enabled):
+		bold_relay = enabled
+		_style_relay())
+	palette.add_child(contrast)
 	var motion := CheckButton.new()
 	motion.text = "Reduce motion"
 	motion.custom_minimum_size.y = 48 if game.touch_mode else 38
@@ -1470,7 +1519,17 @@ func _build_settings(frame: VBoxContainer) -> void:
 	readiness.custom_minimum_size.y = motion.custom_minimum_size.y
 	readiness.button_pressed = game.sound.readiness
 	readiness.toggled.connect(func(enabled): game.sound.readiness = enabled)
-	access.add_child(readiness)
+	var ready_row := HBoxContainer.new()
+	access.add_child(ready_row)
+	readiness.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ready_row.add_child(readiness)
+	var brief := CheckButton.new()
+	brief.text = "Brief"
+	brief.tooltip_text = "Halve only the Dash and Shield ready sounds"
+	brief.custom_minimum_size.y = motion.custom_minimum_size.y
+	brief.button_pressed = game.sound.brief_ready
+	brief.toggled.connect(func(enabled): game.sound.brief_ready = enabled)
+	ready_row.add_child(brief)
 	var cues := HBoxContainer.new()
 	access.add_child(cues)
 	var levels := ["Soft", "Normal", "Strong"]
@@ -1523,11 +1582,13 @@ func _save_settings() -> void:
 	settings.set_value("display", "reticle", reticle_style)
 	settings.set_value("display", "reticle_ink", reticle_ink)
 	settings.set_value("display", "relay_compass", relay_compass)
+	settings.set_value("display", "bold_relay", bold_relay)
 	settings.set_value("touch", "left_handed", left_handed)
 	settings.set_value("touch", "action_size", action_size)
 	settings.set_value("touch", "action_opacity", action_opacity)
 	settings.set_value("audio", "muted", game.sound.muted)
 	settings.set_value("audio", "level", game.sound.level)
+	settings.set_value("audio", "brief_ready", game.sound.brief_ready)
 	settings.set_value("audio", "readiness", game.sound.readiness)
 	settings.set_value("audio", "long_cues", game.sound.long_cues)
 	settings.set_value("story", "enabled", story_on)

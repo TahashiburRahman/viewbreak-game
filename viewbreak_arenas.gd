@@ -131,15 +131,20 @@ func _relay_inlays() -> void:
 	for point: Vector3 in game.RELAY_ROUTES[game.map_index]:
 		for side in [-1, 1]:
 			var x: float = point.x + side * 1.47
-			_tile(x, point.z, 0.49, 1.96, INK, 0.072)
+			if arena_id != "quarantine":
+				_tile(x, point.z, 0.49, 1.96, INK, 0.072)
 			match arena_id:
 				"orbit":
 					for end in [-1, 1]:
 						_tile(x, point.z + end * 0.49, 0.20, 0.72, SEA, 0.086)
 				"quarantine":
-					_tile(x, point.z, 0.25, 1.68, Color("a9e5bf"), 0.086)
+					# Broad clinic brackets stay distinct from the pale paving
+					# under street-view foreshortening. Leave the centre clear.
+					x += side * 0.17
+					_tile(x, point.z, 0.83, 2.74, INK, 0.072)
+					_tile(x, point.z, 0.35, 2.24, Color("a9e5bf"), 0.086)
 					for end in [-1, 1]:
-						_tile(x - side * 0.26, point.z + end * 0.72, 0.37, 0.24, INK, 0.081)
+						_tile(x - side * 0.42, point.z + end * 1.13, 0.66, 0.44, INK, 0.081)
 				"rift":
 					for cut in [-1, 0, 1]:
 						_part(Vector3(x, 0.086, point.z + cut * 0.60), Vector3(0.28, 0.012, 0.28), CRYSTAL, "box", Vector3(0, PI/4, 0))

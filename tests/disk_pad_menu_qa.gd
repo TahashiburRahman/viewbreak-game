@@ -54,7 +54,10 @@ func _run() -> void:
 	edge(JOY_BUTTON_A, false)
 	check(game.ui.page == "characters" and not game.ui.menu.find_child("RelayDrill", true, false), "no phantom confirmation")
 	select("drill")
-	check(game.ui.pad_focus.text == "Back to roster", "modal owns focus")
+	var drill: Node = game.ui.menu.find_child("RelayDrill", true, false)
+	check(drill != null and game.ui.pad_focus == drill.course_button, "modal owns focus through route selector")
+	tap(JOY_BUTTON_A)
+	check(drill != null and drill.course == 1 and game.ui.pad_focus == drill.course_button, "pad cycles practice route without leaving modal")
 	tap(JOY_BUTTON_B)
 	await process_frame
 	check(game.ui.page == "characters" and game.ui.pad_focus.text.contains("drill"), "modal back")

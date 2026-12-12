@@ -9,6 +9,10 @@ const AMBER := Color("#ffbc62")
 const MINT := Color("#62dad2")
 const MUTED := Color("#adc6ce")
 
+var course_button: Button
+var course_names: Array[String] = ["Starter board"]
+var courses: Array[PackedVector2Array] = [PackedVector2Array(ROUTE)]
+var course := 0
 var board: Control
 var prompt: Label
 var progress: Label
@@ -40,6 +44,13 @@ func setup(ui: CanvasLayer) -> void:
 	var title: Label = ui._label("Relay drill", 36)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(title)
+	for i in ui.game.MAPS.size():
+		course_names.append(ui.game.MAPS[i].name)
+		courses.append(_project_course(ui.game.RELAY_ROUTES[i]))
+	course_button = ui._button("", _next_course)
+	course_button.custom_minimum_size.x = 340
+	heading.add_child(course_button)
+	heading.add_theme_constant_override("separation", 20)
 	progress = ui._label("", 20, MINT)
 	heading.add_child(progress)
 	prompt = ui._label("", 23)
@@ -56,7 +67,7 @@ func setup(ui: CanvasLayer) -> void:
 	row.add_theme_constant_override("separation", 16)
 	stack.add_child(row)
 	row.add_child(ui._button("Back to roster", _leave))
-	var note: Label = ui._label("Practice only   /   No timer or score", 17, MUTED)
+	var note: Label = ui._label("Practice only   /   Next switches routes and resets the drill", 17, MUTED)
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(note)
 	again = ui._button("Replay drill", _restart, true)
@@ -65,6 +76,19 @@ func setup(ui: CanvasLayer) -> void:
 	view.custom_minimum_size.x = 155
 	row.add_child(view)
 	_refresh()
+
+# Preserve overhead orientation and relative depth; exaggerate lateral bends
+# equally across all four sectors so the board is legible on small displays.
+func _project_course(points: Array) -> PackedVector2Array:
+	var path := PackedVector2Array()
+	for point: Vector3 in points:
+		var depth := inverse_lerp(points[0].z, points[-1].z, point.z)
+		path.append(Vector2(0.5 + point.x * 0.095, lerpf(0.8, 0.2, depth)))
+	return path
+
+func _next_course() -> void:
+	course = (course + 1) % courses.size()
+	_restart()
 
 func _leave() -> void:
 	hide()
@@ -93,6 +117,7 @@ func _notification(what: int) -> void:
 		_refresh()
 
 func _refresh() -> void:
+	course_button.text = "Route: %s   /   Next ›" % course_names[course]
 	progress.text = "RELAYS   %d / 3    •    %s" % [stage, "COMPLETE" if cleared else ("SCOPE" if scoped else "OVERHEAD")]
 	view.visible = touch and stage == 3 and not cleared
 	view.text = "Overhead" if scoped else "Scope"
@@ -129,7 +154,7 @@ func _board_input(event: InputEvent) -> void:
 			return
 		# Fast drags can cross a ring between samples. Use only this event's
 		# displacement, never a cached point from a previous finger or gesture.
-		var target: Vector2 = ROUTE[stage] * board.size
+		var target: Vector2 = courses[course][stage] * board.size
 		var closest: Vector2 = event.position
 		if not event.relative.is_zero_approx():
 			closest = Geometry2D.get_closest_point_to_segment(target, event.position - event.relative, event.position)
@@ -156,9 +181,9 @@ func _draw_board() -> void:
 			board.draw_polyline(PackedVector2Array([c + Vector2(-20, 0), c + Vector2(-5, 15), c + Vector2(22, -14)]), Color("#102536"), 7.0, true)
 		return
 	for i in range(1, 3):
-		board.draw_dashed_line(ROUTE[i-1] * size_px, ROUTE[i] * size_px, MINT if stage > i else MUTED, 3, 10, true, true)
+		board.draw_dashed_line(courses[course][i-1] * size_px, courses[course][i] * size_px, MINT if stage > i else MUTED, 3, 10, true, true)
 	for i in 3:
-		var at: Vector2 = ROUTE[i] * size_px
+		var at: Vector2 = courses[course][i] * size_px
 		var tint := MINT if i < stage else (AMBER if i == stage else MUTED)
 		board.draw_circle(at, 44, Color("#102536"))
 		board.draw_arc(at, 44, 0, TAU, 64, tint, 6.0 if i == stage else 2.0, true)

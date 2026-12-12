@@ -1,5 +1,13 @@
 # Changelog
 
+## 21.0.0 · endurance cycle 19 (Android build 210000)
+
+- Relay Drill can cycle through four distinct sector boards as well as the original starter. Replay keeps the chosen board; live match selection is untouched.
+- Bold relay is an optional high-contrast HUD indicator with a white arrow on black and amber outline.
+- Brief readiness sounds cuts only Dash and Shield ready-cue duration in half. Existing cues and defaults are unchanged.
+- Unreadable Sprint record files are no longer replaced as if they were empty. Other records still work; repair or restore the affected file before new PBs can be stored.
+- Wider Cinder Clinic relay brackets make sockets easier to spot at street level without changing routes, colliders or draw batches.
+
 ## 20.0.0 · endurance cycle 18 (Android build 200000)
 
 - Surge gains the Skimmer: every fourth regular arrival is a quicker, one-hit variant with a longer readable warning. It does not replace bosses or alter Standard, Scout or Sprint.

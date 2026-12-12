@@ -10,13 +10,17 @@ var result := 0
 var feedback := ""
 
 var save_path := PATH
+var _load_failed := false
 
 func _init(reverse_route := false) -> void:
 	save_path = REVERSE_PATH if reverse_route else PATH
 
 func load_times(maps: Array) -> void:
 	times.clear()
-	if not FileAccess.file_exists(save_path):
+	# A missing file is a fresh profile. An existing file that cannot be
+	# decoded may contain other sectors' bests; never replace it as empty.
+	_load_failed = FileAccess.file_exists(save_path)
+	if not _load_failed:
 		return
 	var file := FileAccess.open(save_path, FileAccess.READ)
 	if file == null or file.get_length() > 4096:
@@ -24,6 +28,7 @@ func load_times(maps: Array) -> void:
 	var parser := JSON.new()
 	if parser.parse(file.get_as_text()) != OK or not parser.data is Dictionary:
 		return
+	_load_failed = false
 	for sector: Dictionary in maps:
 		var value: Variant = parser.data.get(sector.id)
 		if (value is float or value is int) and is_finite(value) and value > 0 and value < 30000 and floor(value) == value:
@@ -57,6 +62,8 @@ func finish(id: String, elapsed: float, won: bool, simulate: bool) -> void:
 		feedback = "Time up. Your best is unchanged."
 	elif simulate:
 		feedback = "Simulation only. No time saved."
+	elif _load_failed:
+		feedback = "Time not saved: unreadable records file."
 	elif result == previous:
 		feedback = "Tied your personal best."
 	elif previous > 0 and previous < result:

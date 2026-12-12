@@ -1,3 +1,18 @@
+# Viewbreak 21.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Input events were synthetic; no physical device/controller, Android installation or OS-level Windows launch verified.
+
+| Lane | v21 result |
+| --- | --- |
+| Source | 71 smoke, clean normal boot and editor import. |
+| Integrated | 1,693/1,693 independent checks; 174 combined checks across three desktop/phone-shaped configurations, three fresh launches per configuration. Both preferences persisted and reset, leaving unrelated modes and scores untouched. The legacy pad menu fixture now checks the new route selector and cycles it; 31/31 in each layout. |
+| Sector Drill | 231 integrated assertions, all four boards cleared with desktop/synthetic touch inputs; actual Linux render displays the sector selector. |
+| Bold relay | 907 targeted integrated checks including safe margins, mirrored controls, and legacy preference. Synthetic layout, not a native phone capture. |
+| Brief readiness | 273 integrated audio property checks plus a separate rendered 91-check settings pass using Dummy audio; actual hardware speaker output not tested. |
+| Sprint saves | Prior v20 overwrote 18/18 unreadable fixture files on a subsequent victory. v21 preserved all original bytes and otherwise valid records; 108 checks. Valid save operation restored after repairing and loading. |
+| Artwork | Matched Linux captures show Cinder Clinic relay brackets with 2.85× as many dark cropped pixels, a visibility proxy. 220 routes, 70 colliders and 4,800 motion digests unchanged. |
+| Packages | Both exact embedded game packs passed 71 smoke and 20001 supplemental assertions each in Linux Godot. Aligned signed ARM64 Android build 210000, same signer and app identity, Windows standalone x64 and paired delivery/runtime SHA verified. Actual Android install/upgrade and Windows runtime not verified. |
+
 # Viewbreak 20.0.0 overnight QA
 
 Godot 4.7.2 on Linux. Inputs were synthetic; no physical phone/controller or native Windows launch verified.

@@ -14,6 +14,16 @@ const PATTERNS := {
 const LEVEL_DB := [-20.0, -10.0, -4.0]
 var bank := {}
 var readiness := false
+const READY_KEYS := [&"dash_ready", &"shield_ready"]
+var brief_ready := false:
+	set(value):
+		if value == brief_ready:
+			return
+		brief_ready = value
+		cancel_readiness()
+		for key in READY_KEYS:
+			if bank.has(key):
+				bank[key] = synthesize(key)
 var level := 1:
 	set(value):
 		level = clampi(value, 0, LEVEL_DB.size() - 1)
@@ -44,6 +54,8 @@ func _ready() -> void:
 func synthesize(key: StringName) -> AudioStreamWAV:
 	var notes: Array = PATTERNS[key]
 	var length := 2400 if key == &"clear" else 1800
+	if brief_ready and key in READY_KEYS:
+		length = 900
 	if long_cues:
 		length *= 2
 	var bytes := PackedByteArray()
