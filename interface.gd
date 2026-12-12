@@ -65,6 +65,7 @@ class TouchGuide extends Control:
 		draw_circle(start + drag, 24.0, Color(0.62, 1.0, 0.81, 0.69))
 
 class ScopeMarks extends Control:
+	var shoulder_on := false
 	var shield_on := false
 	var has_lock := false
 	var hit_on := false
@@ -73,21 +74,30 @@ class ScopeMarks extends Control:
 		var viewport_rect := get_viewport_rect()
 		var center := get_global_transform().affine_inverse() * viewport_rect.get_center()
 		var middle := center if not aim_screen.is_finite() else get_global_transform().affine_inverse() * aim_screen
-		var tint := Color("#ffbc62") if has_lock else Color("#62dad2")
-		var radius := minf(size.x, size.y) * 0.34
-		for corner in [Vector2(-1,-1), Vector2(-1,1), Vector2(1,-1), Vector2(1,1)]:
-			var point: Vector2 = center + Vector2(corner) * radius
-			draw_line(point, point - Vector2(corner.x * 32, 0), tint, 2, true)
-			draw_line(point, point - Vector2(0, corner.y * 32), tint, 2, true)
+		var tint := Color("#ffd086") if has_lock else Color("#b7fff5")
+		var keyline := Color("#141c28")
+		var inner := 7.0 if shoulder_on else 9.0
+		var outer := 14.0 if shoulder_on else 19.0
+		# The dark keyline keeps the etched engraving readable on sunlit cement
+		# as well as dark territory, without filling the aim point.
 		for axis in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-			draw_line(middle + axis * 7, middle + axis * 19, tint, 1.5, true)
-		draw_circle(middle, 1.25, Color.WHITE)
-		draw_arc(middle, 30, 0, TAU, 48, Color(0.0, 0.9, 1.0, 0.23), 1.0, true)
+			draw_line(middle + axis * inner, middle + axis * outer, keyline, 4.0, true)
+			draw_line(middle + axis * inner, middle + axis * outer, tint, 1.5, true)
+		draw_circle(middle, 2.25, keyline)
+		draw_circle(middle, 1.10, Color("#fcfefd"))
+		if not shoulder_on:
+			for segment in range(4):
+				var start: float = PI * 0.25 + segment * PI * 0.5 - 0.16
+				draw_arc(middle, 25.0, start, start + 0.32, 10, keyline, 3.0, true)
+				draw_arc(middle, 25.0, start, start + 0.32, 10, tint, 1.25, true)
 		if hit_on:
-			for direction in [Vector2(-1,-1), Vector2(-1,1), Vector2(1,-1), Vector2(1,1)]:
-				draw_line(middle + Vector2(direction) * 10, middle + Vector2(direction) * 17, Color("#ffbc62"), 3.0, true)
+			for axis in [Vector2(-1,-1), Vector2(1,-1), Vector2(1,1), Vector2(-1,1)]:
+				var p: Vector2 = axis.normalized()
+				draw_line(middle + p * 11.0, middle + p * 16.5, keyline, 4.0, true)
+				draw_line(middle + p * 11.0, middle + p * 16.5, Color("#ffe6af"), 1.5, true)
 		if shield_on:
-			draw_rect(Rect2(Vector2(5, 5), size - Vector2(10, 10)), Color(0.0, 0.9, 1.0, 0.64), false, 4)
+			draw_arc(middle, 32.0, 1.10, 2.04, 14, keyline, 4.0, true)
+			draw_arc(middle, 32.0, 1.10, 2.04, 14, Color("#7feaee"), 2.0, true)
 
 func setup(controller: Node) -> void:
 	game = controller
@@ -245,7 +255,7 @@ func _build_hud() -> void:
 	relay_indicator.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud.add_child(relay_indicator)
 	relay_indicator.size = Vector2(40, 40)
-	_pin(notice_text, Vector2(0.5, 1), Rect2(-295, -75, 590, 54))
+	_pin(notice_text, Vector2(0.5, 1), Rect2(-295, -61, 590, 48))
 	reticle = ScopeMarks.new()
 	reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(reticle)
@@ -325,9 +335,10 @@ func refresh() -> void:
 	ability_bar.value = 1.0 - cooldown / maximum
 	ability_text.text = "%s   %s" % ["SHIELD" if game.scoped else "DASH", "%.1fs" % cooldown if cooldown > 0 else "READY"]
 	reticle.visible = game.scoped
+	reticle.shoulder_on = game.shoulder_clear
 	reticle.shield_on = game.shield_left > 0
 	reticle.has_lock = game.aim_lock
-	reticle.hit_on = game.hit_feedback > 0
+	reticle.hit_on = not reduce_flash and game.hit_feedback > 0
 	reticle.aim_screen = Vector2.INF
 	if game.scoped and game.shoulder_clear:
 		var available := get_viewport().get_visible_rect().grow(-30)

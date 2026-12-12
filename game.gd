@@ -10,7 +10,13 @@ const PURPLE = Color("#a78bfa")
 const PLAYER_RADIUS = 0.37
 const DASH_RECOVERY = 2.8
 const SHIELD_RECOVERY = 7.0
+const SHIELD_DURATION := 2.1
+const FIRE_RECOVERY := 0.2
+const WEAPON_REST := Vector3(0.38, -0.32, -0.64)
 const SCOPE_SWITCH_TIME = 0.07
+const CLOSE_CAMERA_ENTRY := 2.45
+const CLOSE_CAMERA_RELEASE := 2.90
+const CLOSE_CAMERA_SETTLE := 0.14
 const SCOPE_GRACE = 0.4
 const SCOPE_GRACE_COOLDOWN = 3.0
 const SCOPE_ASSIST_RANGE = 16.0
@@ -85,7 +91,11 @@ var scope: Camera3D
 var shoulder: Camera3D
 var combat_view := 0
 var shoulder_clear := false
+var shoulder_wall_cover := false
+var close_camera_latched := false
+var close_camera_clear_time := 0.0
 var aim_point := Vector3.ZERO
+var contact_mesh: PlaneMesh
 var camera_probe := SphereShape3D.new()
 var camera_query := PhysicsShapeQueryParameters3D.new()
 var weapon: Node3D
@@ -268,7 +278,7 @@ func start() -> void:
 		scope.remove_child(weapon)
 		weapon.queue_free()
 	weapon = Roster.viewmodel(character_index)
-	weapon.position = Vector3(0.38, -0.32, -0.64)
+	weapon.position = WEAPON_REST
 	scope.add_child(weapon)
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.0
@@ -448,6 +458,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func set_combat_view(index: int) -> void:
 	combat_view = clampi(index, 0, 1)
+	_reset_close_camera()
 	_clear_touch()
 	if scoped and is_instance_valid(player):
 		_update_aim_camera()
@@ -456,9 +467,11 @@ func set_combat_view(index: int) -> void:
 func combat_view_label() -> String:
 	if combat_view == 0:
 		return "FIRST PERSON"
-	return "THIRD PERSON" if shoulder_clear else "THIRD PERSON  /  COVER"
+	if shoulder_clear:
+		return "THIRD PERSON"
+	return "COVER  /  FIRST PERSON" if shoulder_wall_cover else "CLOSE VIEW  /  FIRST PERSON"
 
-func _update_aim_camera() -> void:
+func _update_aim_camera(delta := 0.0) -> void:
 	var aim_basis := Basis.from_euler(Vector3(pitch, yaw, 0))
 	var eye := player.position + Vector3.UP * 1.54
 	scope.position = eye
@@ -467,10 +480,11 @@ func _update_aim_camera() -> void:
 	aim_lock = not hit.is_empty() and hit.collider is Area3D
 	aim_point = Vector3(hit.position) if not hit.is_empty() else eye - aim_basis.z * 26.0
 	shoulder_clear = false
+	shoulder_wall_cover = false
 	if combat_view == 1:
 		# Sweep a sphere from the eye to the shoulder rig, never through cover.
 		# The gameplay ray and projectile still originate at the eye, not the rig.
-		var offset := aim_basis.z * 3.0 + aim_basis.x * 0.79 + Vector3.UP * 0.42
+		var offset := aim_basis.z * 3.55 + aim_basis.x * 2.02 + Vector3.UP * 0.31
 		camera_query.transform.origin = eye
 		camera_query.motion = offset
 		var space := get_world_3d().direct_space_state
@@ -478,16 +492,56 @@ func _update_aim_camera() -> void:
 		var safe_fraction := sweep[0] if not sweep.is_empty() else 0.0
 		if not space.intersect_shape(camera_query, 1).is_empty():
 			safe_fraction = 0.0
-		shoulder_clear = safe_fraction >= 0.47
+		shoulder_wall_cover = safe_fraction < 0.76
+		shoulder_clear = not shoulder_wall_cover
 		shoulder.position = eye + offset * maxf(0.0, safe_fraction - 0.035)
 		shoulder.basis = aim_basis
 		shoulder.fov = scope.fov
+		if shoulder_clear:
+			var distance := eye.distance_to(aim_point)
+			var blocked := distance < CLOSE_CAMERA_RELEASE and _shoulder_avatar_covers_aim()
+			_update_close_camera(distance, blocked, delta)
+			shoulder_clear = not close_camera_latched
 	if shoulder_clear:
 		shoulder.make_current()
 	else:
 		scope.make_current()
 	avatar.visible = shoulder_clear
 	weapon.visible = not shoulder_clear
+
+func _reset_close_camera() -> void:
+	close_camera_latched = false
+	close_camera_clear_time = 0.0
+	shoulder_wall_cover = false
+
+func _update_close_camera(distance: float, blocked: bool, delta: float) -> void:
+	if not close_camera_latched:
+		if blocked and distance < CLOSE_CAMERA_ENTRY:
+			close_camera_latched = true
+			close_camera_clear_time = 0.0
+		return
+	# Stay put when an enemy rocks at the cutoff. Cover still falls back immediately.
+	if blocked:
+		close_camera_clear_time = 0.0
+	else:
+		close_camera_clear_time += delta
+		if close_camera_clear_time >= CLOSE_CAMERA_SETTLE:
+			_reset_close_camera()
+
+# A small conservative envelope avoids putting the body between the player
+# and a point-blank target. The renderer changes, not the underlying aim ray.
+func _shoulder_avatar_covers_aim() -> bool:
+	var aim_screen := shoulder.unproject_position(aim_point)
+	var minimum := Vector2(INF, INF)
+	var maximum := Vector2(-INF, -INF)
+	for x in [-0.49, 0.49]:
+		for y in [0.04, 1.95]:
+			for z in [-0.46, 0.33]:
+				var point := shoulder.unproject_position(avatar.to_global(Vector3(x, y, z)))
+				minimum = minimum.min(point)
+				maximum = maximum.max(point)
+	var guard := get_viewport().get_visible_rect().size.y * (24.0 / 720.0)
+	return Rect2(minimum, maximum - minimum).grow(guard).has_point(aim_screen)
 
 func _set_scope(enabled: bool) -> void:
 	if not is_instance_valid(player):
@@ -504,6 +558,7 @@ func _set_scope(enabled: bool) -> void:
 	else:
 		overhead.make_current()
 		shoulder_clear = false
+		_reset_close_camera()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		if scoped and not touch_mode and DisplayServer.get_name() != "headless":
 			lock_origin = get_viewport().get_visible_rect().size * 0.5
@@ -517,6 +572,9 @@ func _set_scope(enabled: bool) -> void:
 			grace_left = SCOPE_GRACE
 			grace_cooldown = SCOPE_GRACE_COOLDOWN
 	scoped = enabled
+	for bot in bots:
+		if bot.get("overhead_rim") != null:
+			bot.overhead_rim.visible = not enabled
 	weapon.visible = enabled and not shoulder_clear
 	if enabled and first_scope_hint:
 		first_scope_hint = false
@@ -575,10 +633,10 @@ func _physics_process(delta: float) -> void:
 	overhead.size = lerpf(overhead.size, map_size, 1.0 - exp(-11 * delta))
 	scope.fov = lerpf(scope.fov, scope_fov, 1.0 - exp(-13 * delta))
 	if scoped:
-		_update_aim_camera()
+		_update_aim_camera(delta)
 	else:
 		aim_lock = false
-	weapon.position.z = -0.64 + fire_timer * 0.34
+	_pose_viewmodel()
 	spawn_timer -= delta
 	if spawn_timer <= 0 and relay_stage < 3 and bots.size() < (6 + heat_level):
 		_spawn_bot()
@@ -592,6 +650,25 @@ func _physics_process(delta: float) -> void:
 	if touch_mode and not scoped and health < 100:
 		_interact(true)
 	ui.refresh()
+
+func _recoil_weight() -> float:
+	return pow(clampf(fire_timer / FIRE_RECOVERY, 0.0, 1.0), 2.15)
+
+func _brace_weight() -> float:
+	if not scoped or shield_left <= 0.0:
+		return 0.0
+	return smoothstep(0.0, 1.0, minf((SHIELD_DURATION - shield_left) / 0.10, shield_left / 0.16))
+
+func _pose_viewmodel() -> void:
+	var brace := _brace_weight()
+	var kick := _recoil_weight()
+	# Mesh only: the active camera basis and shot ray are never animated.
+	weapon.position = WEAPON_REST + Vector3(-0.14 * brace, -0.08 * brace + 0.03 * kick, 0.034 * brace + 0.112 * kick)
+	weapon.rotation = Vector3(0.14 * kick - 0.13 * brace, 0.06 * brace, -0.09 * brace - 0.015 * kick)
+	var shield_paint := shield.material_override as StandardMaterial3D
+	var tint := shield_paint.albedo_color
+	tint.a = (0.11 if ui.reduce_flash else 0.22)
+	shield_paint.albedo_color = tint
 
 func _cursor_offset() -> Vector3:
 	var mouse := get_viewport().get_mouse_position()
@@ -626,9 +703,33 @@ func _move_player(delta: float) -> void:
 			player.rotation.y = lerp_angle(player.rotation.y, angle, 1.0 - exp(-14 * delta))
 	player.velocity = player.velocity.lerp(desired, 1.0 - exp(-21 * delta))
 	player.move_and_slide()
+	var strength := minf(1.0, player.velocity.length() / 4.0)
 	if scoped and fire_timer > 0:
 		animation = "fire"
-	Models.animate(avatar, animation, elapsed, fire_timer / 0.2 if animation == "fire" else minf(1.0, player.velocity.length() / 4.0), delta)
+		strength = _recoil_weight()
+	elif scoped and shield_left > 0:
+		animation = "shield"
+		strength = _brace_weight()
+	Models.animate(avatar, animation, elapsed, strength, delta)
+
+func _actor_contact_mesh() -> PlaneMesh:
+	if contact_mesh == null:
+		var paint := Shader.new()
+		paint.code = """
+shader_type spatial;
+render_mode unshaded, shadows_disabled, fog_disabled, depth_draw_never;
+void fragment() {
+	float r = length((UV - vec2(0.5)) * 2.0);
+	ALBEDO = vec3(0.027, 0.039, 0.075);
+	ALPHA = (1.0 - smoothstep(0.23, 0.96, r)) * 0.44;
+}
+"""
+		var material := ShaderMaterial.new()
+		material.shader = paint
+		contact_mesh = PlaneMesh.new()
+		contact_mesh.size = Vector2(1.54, 1.07)
+		contact_mesh.material = material
+	return contact_mesh
 
 func _body(layer: int, mask: int, radius: float, height: float) -> CharacterBody3D:
 	var body := CharacterBody3D.new()
@@ -642,6 +743,13 @@ func _body(layer: int, mask: int, radius: float, height: float) -> CharacterBody
 	shape.shape = capsule
 	shape.position.y = height * 0.5 + 0.02
 	body.add_child(shape)
+	# A small shared projected contact cue reads even with mobile shadows off.
+	var contact := MeshInstance3D.new()
+	contact.mesh = _actor_contact_mesh()
+	contact.position.y = 0.072 if str(active_map.id) == "quarantine" else 0.032
+	contact.scale = Vector3.ONE * (radius / 0.42)
+	contact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(contact)
 	arena.add_child(body)
 	return body
 
@@ -661,7 +769,7 @@ func _ability() -> void:
 		return
 	if scoped and shield_timer <= 0:
 		shield_timer = SHIELD_RECOVERY
-		shield_left = 2.1
+		shield_left = SHIELD_DURATION
 		_notice("SHIELD ACTIVE", 1.4)
 	elif not scoped and dash_timer <= 0:
 		var offset := Vector3(touch_axis.x, 0, touch_axis.y) * 7.0 if touch_mode else _cursor_offset()
@@ -673,11 +781,12 @@ func _ability() -> void:
 func _fire() -> void:
 	if fire_timer > 0:
 		return
-	fire_timer = 0.2
+	fire_timer = FIRE_RECOVERY
 	var direction := -Basis.from_euler(Vector3(pitch, yaw, 0)).z
 	var origin := player.position + Vector3.UP * 1.54
 	_bolt(origin, direction, true)
-	_burst(origin + direction * 0.75 if shoulder_clear else scope.to_global(Vector3(0.38, -0.29, -1.0)), CYAN, 4)
+	if not ui.reduce_flash:
+		_burst(origin + direction * 0.75 if shoulder_clear else scope.to_global(Vector3(0.38, -0.29, -1.0)), CYAN, 4)
 
 func _bolt(origin: Vector3, direction: Vector3, friendly: bool) -> void:
 	var sphere := SphereMesh.new()
@@ -794,7 +903,35 @@ func _spawn_bot(boss: bool = false) -> void:
 	marker.position.y = 0.055
 	marker.hide()
 	body.add_child(marker)
-	bots.append({"body": body, "model": model, "marker": marker, "hp": enemy_hp, "boss": boss, "aim_height": float(profile.aim) * dimensions.y, "emitter_height": float(profile.emitter) * dimensions.y, "attack": rng.randf_range(0.6, 1.4), "route_time": 0.0, "route": PackedVector3Array(), "seen": false})
+	var overhead_rim: Node3D
+	if active_map.kind == "monster":
+		overhead_rim = _guardian_overhead_rim(body, dimensions.x)
+	bots.append({"overhead_rim": overhead_rim, "body": body, "model": model, "marker": marker, "hp": enemy_hp, "boss": boss, "aim_height": float(profile.aim) * dimensions.y, "emitter_height": float(profile.emitter) * dimensions.y, "attack": rng.randf_range(0.6, 1.4), "route_time": 0.0, "route": PackedVector3Array(), "seen": false})
+
+# Signal Fault's dark guardian blends into the purple floor at overhead distance.
+# A cool, quiet ring denotes its silhouette, distinct from the orange danger cue.
+func _guardian_overhead_rim(body: Node3D, weight: float) -> Node3D:
+	var root := Node3D.new()
+	root.name = "OverheadGuardianContrast"
+	body.add_child(root)
+	root.position.y = 0.09
+	root.scale = Vector3.ONE * weight
+	root.visible = not scoped
+	for coat in [0, 1]:
+		var arc := TorusMesh.new()
+		arc.inner_radius = 0.55 if coat == 0 else 0.59
+		arc.outer_radius = 0.73 if coat == 0 else 0.69
+		arc.rings = 18
+		arc.ring_segments = 6
+		var piece := _mesh(arc, Color("#221439") if coat == 0 else Color("#c7dbff"))
+		piece.scale.y = 0.10
+		piece.position.y = float(coat) * 0.018
+		var mat := piece.material_override as StandardMaterial3D
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.disable_fog = true
+		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(piece)
+	return root
 
 func _update_bots(delta: float) -> void:
 	var ranged: bool = active_map.projectile > 0.0

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Roster = preload("res://roster.gd")
+
 var passes := 0
 var failures := 0
 
@@ -44,6 +46,27 @@ func _run() -> void:
 	game._fire()
 	_check(game.bolts.back().node.position.is_equal_approx(first_origin) and game.bolts.back().velocity.is_equal_approx(first_velocity), "third-person bolt matches first-person origin and velocity")
 	_check(game.ui.reticle.aim_screen.is_finite(), "third-person reticle projects the same combat ray")
+	var original_aim: Vector3 = game.aim_point
+	var aim_direction: Vector3 = -game.scope.basis.z
+	game.aim_point = origin + aim_direction * 0.70
+	_check(game._shoulder_avatar_covers_aim(), "point-blank reticle overlap triggers camera guard")
+	for distance in [3.0, 6.0]:
+		game.aim_point = origin + aim_direction * distance
+		_check(not game._shoulder_avatar_covers_aim(), "shoulder clear envelope at %sm with HUD gap" % distance)
+	game.aim_point = original_aim
+	# Confirm the all-survivor visual kit points down local -Z when aiming,
+	# while the shot-origin equality above is independent of the kit geometry.
+	for index in Roster.CHARACTERS.size():
+		var model := Roster.character(index)
+		game.add_child(model)
+		var arm := model.get_node("Body/ArmR") as Node3D
+		var grip := arm.get_node("Grip") as Node3D
+		for animation in ["aim", "fire"]:
+			Models.animate(model, animation, 0.0, 0.5)
+			var hand: Vector3 = model.to_local(grip.global_position) - model.to_local(arm.global_position)
+			var forward: Vector3 = model.global_basis.inverse() * -grip.global_basis.z.normalized()
+			_check(hand.z < -0.30 and forward.z < -0.96 and absf(forward.y) < 0.09, "survivor %02d %s reaches and points forward" % [index + 1, animation])
+		model.free()
 	var wall := StaticBody3D.new()
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()

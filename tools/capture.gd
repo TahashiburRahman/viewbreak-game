@@ -16,6 +16,87 @@ func _capture() -> void:
 	var scene := load("res://main.tscn") as PackedScene
 	var game := scene.instantiate()
 	root.add_child(game)
+	if "--combat-pose-demo" in OS.get_cmdline_user_args():
+		await process_frame
+		game.set_physics_process(false)
+		for view in range(2):
+			game.map_index = 2 if view == 0 else 0
+			game.start()
+			game.spawn_timer = 90.0
+			await physics_frame
+			await physics_frame
+			game._spawn_bot()
+			var opponent: Dictionary = game.bots[0]
+			opponent.body.position = game.player.position + Vector3(0.0, 0.0, -6.5)
+			opponent.attack = 90.0
+			await physics_frame
+			await physics_frame
+			game.set_combat_view(view)
+			game.toggle_mobile_scope()
+			for tick in range(22):
+				game._physics_process(1.0 / 60.0)
+			var subject := "first" if view == 0 else "third"
+			await _save(subject + "-aim")
+			game._fire()
+			for tick in range(2):
+				game._physics_process(1.0 / 60.0)
+			await _save(subject + "-recoil")
+			for tick in range(18):
+				game._physics_process(1.0 / 60.0)
+			game._ability()
+			for tick in range(13):
+				game._physics_process(1.0 / 60.0)
+			await _save(subject + "-brace")
+		quit()
+		return
+	if "--camera-rim-demo" in OS.get_cmdline_user_args():
+		game.set_physics_process(false)
+		game.map_index = 3
+		game.start()
+		game._spawn_bot()
+		var opponent: Dictionary = game.bots[0]
+		var start: Vector3 = game.player.position
+		opponent.body.position = start + Vector3(0, 0, -4.8)
+		opponent.body.rotation.y = PI
+		await physics_frame
+		await physics_frame
+		game.transition = 0.0
+		game.ui.refresh()
+		await _save("guardian-overhead")
+		opponent.body.position = start + Vector3(0, 0, -1.8)
+		await physics_frame
+		await physics_frame
+		game.set_combat_view(1)
+		game.toggle_mobile_scope()
+		game.transition = 0.0
+		game.ui.refresh()
+		await _save("guardian-close-view")
+		opponent.body.position = start + Vector3(0, 0, -6.0)
+		await physics_frame
+		await physics_frame
+		for tick in range(9):
+			game._update_aim_camera(1.0 / 60.0)
+		game.Models.animate(game.avatar, "aim", 0.0, 0.0)
+		game.ui.refresh()
+		await _save("guardian-shoulder-restored")
+		var wall := StaticBody3D.new()
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(3.4, 3.0, 0.25)
+		collision.shape = shape
+		wall.add_child(collision)
+		game.add_child(wall)
+		wall.position = start + Vector3(0, 1.5, 0.9)
+		await physics_frame
+		await physics_frame
+		game._update_aim_camera(0.0)
+		game.ui.refresh()
+		await _save("guardian-wall-cover")
+		game.queue_free()
+		for frame in range(3):
+			await RenderingServer.frame_post_draw
+		quit()
+		return
 	if "--astra-views" in OS.get_cmdline_user_args():
 		await _save("ui-title")
 		game.ui.show_page("characters")
@@ -37,6 +118,8 @@ func _capture() -> void:
 			game._spawn_bot()
 			var opponent: Dictionary = game.bots[0]
 			opponent.attack = 60.0
+			game.active_map = game.active_map.duplicate()
+			game.active_map.reach = 50.0
 			var eye: Vector3 = game.player.position + Vector3.UP * 1.54
 			for offset: Vector3 in [Vector3(-0.8, 0, -6.2), Vector3(0.8, 0, -6), Vector3(1.4, 0, -4.7), Vector3(-2.4, 0, -5.5), Vector3(0, 0, 6)]:
 				var site: Vector3 = game.player.position + offset

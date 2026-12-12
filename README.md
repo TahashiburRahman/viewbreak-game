@@ -1,11 +1,38 @@
-# Viewbreak 2.0 · Godot development
+# Viewbreak 2.1.0
 
-![Viewbreak title screen](docs/screenshots/title.png)
+**Plan from above. Fight at street level.**
 
-**Find the route from above. Fight it at street level.** An offline Godot
-arcade game for Android and Windows. Scout each sector from overhead, then
-switch to first- or third-person combat when it's time to fight. All views share one world,
-including your position, health, enemies and objectives.
+![Viewbreak title menu, with the courier and launch options](docs/screenshots/title.png)
+
+Viewbreak is an offline Godot survival game for Android and Windows. Scout from overhead, then drop into first- or third-person combat. All three views share the same survivor, enemies, position, health, and objectives.
+
+## Review builds
+
+| Platform | Viewbreak 2.1.0 package |
+| --- | --- |
+| Android (ARM64, Android 7+) | `Viewbreak-2.1.0-Android.apk` · signed test APK, build 20101 |
+| Windows (x64) | `Viewbreak-2.1.0-Windows-x64.zip` · extract the single standalone `Viewbreak.exe` |
+
+These are development builds. Downloads were sent privately for review; there is no public release download for this checkpoint. See [SHA-256 checksums](docs/BUILD-SHA256SUMS.txt), [the changelog](CHANGELOG.md) and [what was tested](TEST_REPORT.md).
+
+## Gameplay videos
+
+[![Preview of switching from overhead to combat on Floodline](docs/video/viewbreak-2.1-camera-switch.webp)](docs/video/viewbreak-2.1-camera-switch.mp4)
+
+- [Floodline: overhead navigation, first-person fire and third-person Shield](docs/video/viewbreak-2.1-camera-switch.mp4)
+- [Signal Fault: guardian visibility, Close View, Shield and camera recovery](docs/video/viewbreak-2.1-sector-combat.mp4)
+
+Recorded in Godot on Linux using the touch layout and scripted gameplay input. Not a phone or Windows device recording.
+
+## Screenshots
+
+| Overhead navigation | First-person scope | Third-person combat |
+| --- | --- | --- |
+| ![Floodline viewed overhead](docs/screenshots/overhead.png) | ![Etched first-person sight against a Cinder Clinic enemy](docs/screenshots/scope.png) | ![New courier and compact aim marker at Floodline](docs/screenshots/third-person.png) |
+
+[Character picker](docs/screenshots/character-picker.png) · [Map picker](docs/screenshots/map-picker.png) · [Camera settings](docs/screenshots/combat-camera-settings.png) · [Fire and Shield comparison](docs/screenshots/combat-2.1.jpg) · [Third-person survivor lineup](docs/screenshots/third-person-roster-2.1.jpg)
+
+The Linux captures include the actual Godot UI; the unchanged picker screens and overhead shot are from the early 2.1 checkpoint. The combat scope and animation shots and both clips are from the packaged 20101 runtime.
 
 ## How a mission works
 
@@ -40,20 +67,14 @@ profile and optional story.
 
 | Sector | Route and threat |
 | --- | --- |
-| **Floodline** | Divided flood channels and tall viaduct lines; security units hold long lanes. |
-| **Falling Signal** | Radar-array crossings and fast-fired plasma; read lanes before committing. |
-| **Cinder Clinic** | Triage alleys and patient cordons; fast melee swarms punish tight turns. |
-| **Signal Fault** | Prism-cracked service passages and open vault approaches; use distance against its heavy faction. |
+| **Floodline** | Buses and crosswalks run beneath the sunset suspension bridge; four-legged security drones hold long lanes. |
+| **Falling Signal** | A rocket and paired radar dishes mark the twilight service lanes; raiders fire fast plasma. |
+| **Cinder Clinic** | Daylight triage tents, cream buses and patient cordons form tight turns; hulking ward creatures rush close. |
+| **Signal Fault** | A crimson crystal ring and faceted monoliths frame the vault; guardians punish close approaches. |
 
 Ten selectable survivors and four enemy factions use original low-poly models
 with compatible shared animation. The survivors have different appearances and
 backstories, not different stats.
-
-## Gameplay and UI screenshots
-
-[All four arenas in all three views](docs/screenshots/gameplay-review.jpg) · [Title, character selection, map selection and settings](docs/screenshots/ui-review.jpg)
-
-These are actual Godot captures in a phone-shaped desktop viewport, not native Android captures. This checkpoint integrates the revised four maps and four enemy models. No public release or merge.
 
 ## Development and testing
 
@@ -69,6 +90,9 @@ godot --headless --path . --script tests/dispatch_qa.gd -- --touch-ui
 godot --headless --path . --script tests/camera_qa.gd -- --touch-ui
 godot --headless --path . --script tests/viewbreak_touch_qa.gd -- --touch-ui
 godot --headless --path . --script tests/viewbreak_touch_qa.gd -- --touch-ui --wide
+godot --headless --path . --script tests/faction_hit_qa.gd -- --touch-ui
+godot --headless --path . --script tests/map_route_qa.gd
+godot --headless --fixed-fps 60 --path . --script tests/relay_drive_qa.gd -- --touch-ui
 ```
 
 The first-person safety and target previews use the game simulation. Touch UI
@@ -85,3 +109,6 @@ and captures on Linux do not substitute for an Android hardware test.
 
 See [development status](DEVELOPMENT_STATUS.md), [test evidence](TEST_REPORT.md),
 [3D integration](docs/ASSETS-3D.md), and [dispatch notes](docs/DISPATCH-STORY.md).
+
+
+See [AGENTS.md](AGENTS.md) and the [development playbook](SKILLS.md) for repeatable build, asset and QA workflows.

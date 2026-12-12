@@ -1,4 +1,9 @@
-# Viewbreak 2.0 development candidate
+# Viewbreak 2.1.0 development candidate
+
+## Focused 2.1.0 updates
+
+- Close-view fallback holds until the aim stays clear for 0.14 seconds. Physical walls still trigger immediate cover fallback. The HUD distinguishes both and labels the first-person view accurately.
+- Signal Fault guardian has a soft overhead-only rim, distinct from the amber warning cue. There are no new collisions, damage changes or input overrides.
 
 ## Integrated
 
@@ -11,8 +16,9 @@
 - Gameplay: one shared world with overhead and selectable first-/third-person combat, 12 clear relay positions across four
   three-relay deployable missions, four interceptors, map-local saved best
   scores, chains, ranks, attack warnings, and line-of-sight scope assist.
-- Original presentation: ten survivor GLBs, four faction GLBs, three transit
-  props, four authored sector layouts, original dispatch and loading artworks,
+- Third-person readability: shoulder offset and obstruction fallback are separate from the shared aim ray; close targets that would be hidden by the player use the first-person camera. The aiming kit points forward; the simplified shoulder HUD keeps the action hint clear of the avatar. The mobile-safe contact cue grounds actor silhouettes without adding colliders.
+- Original presentation: ten updated survivor GLBs with newly detailed helmets, collars and gear; four redesigned faction GLBs; three transit
+  props, four refreshed sector layouts with unique ground-level landmarks and brighter relay legibility, original dispatch and loading artworks,
   native glyphs, title mark, and launcher layers. Sector story can be disabled.
 
 ## Gates

@@ -65,6 +65,8 @@ static func animate(model: Node3D, style: String, time: float, weight: float, de
 	var head_turn := sin(time * 1.6) * 0.075
 	var aim := 0.0
 	var drop := 0.0
+	var brace := 0.0
+	var recoil := 0.0
 	var phase := float(model.get_meta("gait_phase", 0.0))
 	var pose: Vector3 = model.get_meta("idle_pose", Vector3.ZERO)
 	match style:
@@ -83,10 +85,18 @@ static func animate(model: Node3D, style: String, time: float, weight: float, de
 			tilt = sin(time * 9.0) * 0.065
 			head_turn = tilt * 2.8
 		"aim":
-			aim = -1.20
+			aim = 1.42
 			head_turn = 0.0
 		"fire":
-			aim = -1.38 + sin(amount * PI) * 0.25
+			recoil = amount
+			aim = 1.42 + 0.22 * recoil
+			lean = 0.06 * recoil
+			head_turn = 0.0
+		"shield":
+			brace = amount
+			aim = 1.42 - 0.30 * brace
+			lean = -0.13 * brace
+			drop = 0.055 * brace
 			head_turn = 0.0
 		"dash":
 			lean = -0.48
@@ -109,8 +119,14 @@ static func animate(model: Node3D, style: String, time: float, weight: float, de
 	body.position.y = lerpf(body.position.y, bob - drop, blend)
 	body.rotation = body.rotation.lerp(Vector3(lean, stride * 0.15, tilt), blend)
 	head.rotation = head.rotation.lerp(Vector3(-lean * 0.45, head_turn, -tilt * 0.22), blend)
-	left_arm.rotation = left_arm.rotation.lerp(Vector3(-stride * 0.72 + aim * 0.42 + pose.z * idle_weight, 0, -0.08 - pose.y * idle_weight), blend)
+	left_arm.rotation = left_arm.rotation.lerp(Vector3(-stride * 0.72 + aim * 0.42 + brace * 0.48 + pose.z * idle_weight, -0.13 * brace, -0.08 + 0.42 * brace - pose.y * idle_weight), blend)
 	right_arm.rotation = right_arm.rotation.lerp(Vector3(stride * 0.56 + aim - 0.12 - pose.z * idle_weight, 0, 0.08), blend)
+	# The survivor grip hangs on the rotating forearm. Keep the attached visual
+	# kit level when raising it, without moving the separate eye-origin ray.
+	var grip := right_arm.get_node_or_null("Grip") as Node3D
+	if grip != null:
+		var counter_pitch := -right_arm.rotation.x + 0.065 * recoil - 0.08 * brace if style in ["aim", "fire", "shield"] else 0.0
+		grip.rotation.x = lerpf(grip.rotation.x, counter_pitch, blend)
 	left_leg.rotation.x = lerpf(left_leg.rotation.x, stride, blend)
 	right_leg.rotation.x = lerpf(right_leg.rotation.x, -stride, blend)
 	var left_shin := left_leg.get_node("Shin") as Node3D
