@@ -2,6 +2,16 @@ extends CenterContainer
 
 # A self-contained reaction game. No dispatch state, score or save calls.
 const DURATION := 20.0
+# Every round lasts 20 seconds; only the port window and catch target change.
+const PACES := [
+	{"name":"Steady", "window":2.30, "floor":1.40, "ramp":0.08, "goal":8},
+	{"name":"Standard", "window":1.60, "floor":0.78, "ramp":0.09, "goal":12},
+	{"name":"Quick", "window":1.05, "floor":0.48, "ramp":0.06, "goal":18},
+]
+var pace := 1
+var goal := 12
+var pace_choices: Array[Button] = []
+var pace_readout: Label
 const ORDER := [0, 1, 2, 5, 4, 3]
 const AMBER := Color("#ffbc62")
 const MINT := Color("#62dad2")
@@ -47,8 +57,24 @@ func setup(interface: CanvasLayer) -> void:
 	meter = ui._progress(DURATION, MINT)
 	meter.step = 0.0
 	stack.add_child(meter)
-	coach = ui._label("Select the amber port marked LIVE before it moves. Try to catch 12.", 21)
+	coach = ui._label("Select the amber port marked LIVE before it moves.", 21)
 	stack.add_child(coach)
+	var selector := HBoxContainer.new()
+	selector.add_theme_constant_override("separation", 12)
+	stack.add_child(selector)
+	pace_readout = ui._label("", 18, MINT)
+	pace_readout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pace_readout.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	selector.add_child(pace_readout)
+	var group := ButtonGroup.new()
+	for index in PACES.size():
+		var choice: Button = ui._button(PACES[index].name, _choose_pace.bind(index))
+		choice.custom_minimum_size.x = 135
+		choice.toggle_mode = true
+		choice.button_group = group
+		choice.add_theme_color_override("font_hover_pressed_color", ui.INK)
+		selector.add_child(choice)
+		pace_choices.append(choice)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 14)
@@ -73,7 +99,23 @@ func setup(interface: CanvasLayer) -> void:
 	row.add_child(hint)
 	launch = ui._button("Start sweep", _start, true)
 	row.add_child(launch)
+	_choose_pace(1)
+
+func _choose_pace(index: int) -> void:
+	if running or suspended or unfocused or index < 0 or index >= PACES.size():
+		return
+	pace = index
+	pace_choices[pace].button_pressed = true
+	if remaining > 0.0:
+		goal = PACES[pace].goal
+	else:
+		# Preserve the completed run's denominator when choosing a new goal.
+		coach.text = "Last sweep: %d / %d caught. Select Replay sweep to try the next pace." % [caught, goal]
 	_paint()
+
+func _window() -> float:
+	var profile: Dictionary = PACES[pace]
+	return maxf(profile.floor, profile.window - profile.ramp * streak)
 
 func _leave() -> void:
 	ui.show_page("controls")
@@ -93,7 +135,7 @@ func _notification(what: int) -> void:
 	skip_delta = true
 
 func _start() -> void:
-	if running:
+	if running or suspended or unfocused:
 		return
 	running = true
 	remaining = DURATION
@@ -103,14 +145,15 @@ func _start() -> void:
 	escaped = 0
 	streak = 0
 	best = 0
-	beat = 1.6
+	goal = PACES[pace].goal
+	beat = _window()
 	launch.hide()
 	coach.text = "Follow the LIVE port clockwise. A catch moves the signal immediately."
 	_paint()
 
 func _advance() -> void:
 	position_index = (position_index + 1) % ORDER.size()
-	beat += maxf(0.78, 1.6 - 0.09 * streak)
+	beat += _window()
 
 func _select(index: int) -> void:
 	if not running or suspended or unfocused:
@@ -121,7 +164,7 @@ func _select(index: int) -> void:
 		best = maxi(best, streak)
 		beat = 0.0
 		_advance()
-		coach.text = "Goal reached. Keep your streak going!" if caught >= 12 else "Caught! Follow the signal clockwise."
+		coach.text = "Goal reached. Keep your streak going!" if caught >= goal else "Caught! Follow the signal clockwise."
 	else:
 		misses += 1
 		streak = 0
@@ -138,7 +181,7 @@ func _process(delta: float) -> void:
 	if remaining <= 0.000001:
 		remaining = 0
 		running = false
-		coach.text = "Goal reached! Try to beat your best streak." if caught >= 12 else "Try again for 12. Follow the top row right, then the bottom row left."
+		coach.text = "Goal reached! Try to beat your best streak." if caught >= goal else "Try again for %d. Follow the top row right, then the bottom row left." % goal
 		launch.text = "Replay sweep"
 		launch.show()
 		_paint()
@@ -160,8 +203,13 @@ func _clock() -> void:
 
 func _paint() -> void:
 	_clock()
+	for choice in pace_choices:
+		choice.disabled = running
+	var profile: Dictionary = PACES[pace]
+	var label: String = "Next" if remaining == 0.0 else profile.name
+	pace_readout.text = "%s: %d   /   %.2f s %s" % [label, profile.goal, _window() if running else profile.window, "next" if running else "to start"]
 	var rate := "%d%%" % roundi(100.0 * caught / (caught + misses)) if caught + misses > 0 else "—"
-	stats.text = "Caught %d / 12      •      Accuracy %s      •      Best streak %d      •      Slipped past %d" % [caught, rate, best, escaped]
+	stats.text = "Caught %d / %d      •      Accuracy %s      •      Best streak %d      •      Slipped past %d" % [caught, goal, rate, best, escaped]
 	for i in ports.size():
 		var pad := ports[i]
 		var active: bool = running and ORDER[position_index] == i

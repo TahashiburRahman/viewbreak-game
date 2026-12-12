@@ -180,6 +180,9 @@ var sprint_splits: Array[int] = []
 var sprint_records := preload("res://sprint_records.gd").new()
 var wave_index := 1
 var waves_cleared := 0
+# Only the most recent clear can be redeemed. Unused charges never stack.
+var charge_spent_at := 0
+const FIELD_RECOVERY := 2.0
 var run_shots := 0
 var run_hits := 0
 var run_kills := 0
@@ -229,6 +232,21 @@ func set_run_difficulty(index: int) -> void:
 func set_run_format(index: int) -> void:
 	if state == "menu":
 		run_format = clampi(index, MISSION, ENDLESS)
+
+func has_field_charge() -> bool:
+	return not sprint and run_format == ENDLESS and waves_cleared > charge_spent_at
+
+func can_claim_charge() -> bool:
+	return state == "pause" and ui.page == "pause" and has_field_charge() and (dash_timer > 0.0 or shield_timer > 0.0)
+
+func claim_field_charge() -> void:
+	if not can_claim_charge():
+		return
+	charge_spent_at = waves_cleared
+	dash_timer = maxf(0.0, dash_timer - FIELD_RECOVERY)
+	shield_timer = maxf(0.0, shield_timer - FIELD_RECOVERY)
+	_notice("FIELD CHARGE USED   /   Dash %.1fs   •   Shield %.1fs" % [ceilf(dash_timer * 10.0) / 10.0, ceilf(shield_timer * 10.0) / 10.0], 2.4)
+	ui.show_page("pause")
 
 func can_extract() -> bool:
 	return state == "pause" and run_format == ENDLESS and waves_cleared > 0
@@ -423,6 +441,7 @@ func start() -> void:
 	run_switches = 0
 	wave_index = 1
 	waves_cleared = 0
+	charge_spent_at = 0
 	chain = 0
 	chain_left = 0
 	rank_index = 0
@@ -1421,7 +1440,7 @@ func _advance_wave() -> void:
 	relay_beacon.position = relay_position() + Vector3.UP * 0.11
 	relay_beacon.visible = not scoped
 	relay_requires_clear = player.position.distance_to(relay_position()) <= 0.92
-	_notice("CIRCUIT %d CLEARED  •  EXTRACT VIA PAUSE OR CONTINUE" % waves_cleared, 3.7)
+	_notice("CIRCUIT %d CLEARED  •  PAUSE FOR CHARGE OR EXTRACTION" % waves_cleared, 3.7)
 
 func sprint_leg_ms(index: int) -> int:
 	if index < 0 or index >= sprint_splits.size():

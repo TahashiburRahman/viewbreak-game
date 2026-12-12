@@ -354,7 +354,19 @@ func _hoop(p: Vector3,r: float,w: float,col: Color,vertical := false,lit := fals
 		_line(p+(Vector3.RIGHT*cos(a)+axis*sin(a))*r,p+(Vector3.RIGHT*cos(b)+axis*sin(b))*r,w,col,lit)
 
 func _base(p: Vector3,s: Vector3,c: Color) -> void:
-	_tile(p.x,p.z,s.x+0.47,s.z+0.47,COAL,0.066)
+	# Preserve the original apron and physics extents. The low, non-emissive
+	# seam shows where solid cover meets the floor without marking an objective.
+	var trim := Color("ad826e") # Weathered bridge copper
+	match arena_id:
+		"orbit":
+			trim = Color("8692ae") # Brushed blue steel
+		"quarantine":
+			trim = Color("bbb18d") # Sandstone footings
+		"rift":
+			trim = Color("936ca2") # Cut amethyst
+	_tile(p.x, p.z, s.x + 0.47, s.z + 0.47, COAL, 0.066)
+	_part(p + Vector3.UP * 0.096, Vector3(s.x + 0.32, 0.047, s.z + 0.32), trim)
+	_part(p + Vector3.UP * 0.162, Vector3(s.x + 0.07, 0.09, s.z + 0.07), INK)
 	_solid(self,p+Vector3.UP*s.y*0.5,s,c)
 
 # The same district survives a same-map restart. Rebind each new item immediately;
@@ -618,7 +630,10 @@ func _clinic() -> void:
 					for slat in [-1, 0, 1]:
 						_part(p + Vector3(1.53*side, 2.99, slat * 0.41), Vector3(1.34, 0.055, 0.16), MOSS, "box", tilt)
 				var front := p + Vector3.BACK*side*2.53
-				_part(front+Vector3.UP*1.1,Vector3(1.9,2.2,0.052),INK)
+				# This face is solid: a fastened canvas flap, not a walk-through doorway.
+				_part(front+Vector3.UP*1.1,Vector3(1.9,2.2,0.052),Color("294843"))
+				for angle in [-0.76, 0.76]:
+					_part(front + Vector3(0, 1.16, 0.043 * side), Vector3(0.12, 2.43, 0.026), Color("bab595"), "box", Vector3(0, 0, angle))
 				_part(front+Vector3.UP*2.26,Vector3(3.5,0.36,0.06),GOLD)
 				_part(front+Vector3(2*side,1.36,0),Vector3(1.25,0.77,0.05),CREAM)
 				for angle in [0,PI/2]:

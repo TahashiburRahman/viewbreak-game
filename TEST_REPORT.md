@@ -1,3 +1,17 @@
+# Viewbreak 14.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Input events were synthesized. Native Android and Windows launches remain unverified.
+
+| Lane | v14 result |
+| --- | --- |
+| Source | 71/71 smoke, clean import and headline-menu launch. |
+| Field charge | 87 targeted headless checks and 29 rendered touch assertions. Once per circuit, no stacking or empty use, both timers reduce by at most 2s, no direct HP/point change. Mission and Sprint remain outside the feature. |
+| Rematch meter and Sweep | 1,569 integrated rematch HUD and 330 Sweep/pace checks in the independent suite, with additional render and safe-area fixtures. Progress avoids notices and objectives. Sweep's 20-second Standard pace is unchanged. |
+| Multitouch handoff | v12 and v13 each reproduced 12/96 state/ability failures when releasing a held Dash after a second-finger Scope change. All 96 original checks passed with the v14 cancellation fix. |
+| Combined review | 2,240 passing targeted and cross-feature checks. Verified fresh Shield after a cancelled touch, both hands, three sizes, charge only once and rematch progress surviving pause. |
+| Scene and footage | 300 cover/cue non-overlap checks and 220 route, 70 collision and 4,800 motion digests unchanged. Real Linux capture demonstrated both cooldowns dropping 2.000s, followed by extraction. |
+| Packages | Both exact embedded game packs passed 71 smoke plus 12173 supplemental assertions. Signed, aligned APK build 140000 retains app ID and signer. Native platform launch and actual Android update remain untested. |
+
 # Viewbreak 13.0.0 overnight QA
 
 Godot 4.7.2 on Linux. Controller and touch inputs were synthesized; no native Android or Windows execution is claimed.

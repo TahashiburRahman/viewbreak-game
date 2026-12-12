@@ -1,5 +1,12 @@
 # Changelog
 
+## 14.0.0 · endurance cycle 12 (Android build 140000)
+
+- After an Endless circuit, an optional Field charge can shave up to two seconds off each running Dash and Shield cooldown. It never consumes a charge when both are ready.
+- Optional rematch goals now show live progress without covering critical notices.
+- Signal Sweep offers Steady, Standard and Quick practice; Standard keeps its original pace.
+- Holding a touch action across a view change no longer unexpectedly triggers the new action when released. More cover edges and closed clinic entrances read correctly at a glance.
+
 ## 13.0.0 · endurance cycle 11 (Android build 130000)
 
 - Added Signal Sweep in Field controls: catch a roaming signal during a 20-second practice round, with streak and accuracy feedback and no saved scores.

@@ -1,4 +1,4 @@
-# Viewbreak 13.0.0
+# Viewbreak 14.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,12 +8,18 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 13.0.0 package |
+| Platform | Viewbreak 14.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-13.0.0-Android.apk` · signed test APK, build 130000 |
-| Windows (x64) | `Viewbreak-13.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-14.0.0-Android.apk` · signed test APK, build 140000 |
+| Windows (x64) | `Viewbreak-14.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
+
+## Endless Field charge and rematch progress (14.0.0)
+
+[Cover and clinic entrance readability](docs/screenshots/v14-cover-readability.jpg)
+
+After clearing a circuit, open **Pause → Use charge** to reduce existing Dash and Shield cooldowns by up to two seconds. It is optional, does not stack, and does not affect health or grant points. Rematch goals show progress during a run; Signal Sweep now offers **Steady**, **Standard** and **Quick**.
 
 ## Signal Sweep and touch opacity (13.0.0)
 
@@ -60,7 +66,13 @@ After a run, choose one optional rematch goal: **Link 2 relays**, **3 takedowns*
 
 Open **Relay Drill** from the survivor picker to practice planning overhead, changing views and clearing a target. It’s replayable and doesn’t affect mission records. **Settings → Reticle** offers Etched, Bold and Ring sights; **Reduced Motion** calms decorative animation while leaving input timing unchanged.
 
-## Current practice footage: Signal Sweep (13.0.0)
+## Current gameplay: an Endless Field charge (14.0.0)
+
+[![Endless pause menu with the Field charge choice](docs/screenshots/viewbreak-14.0.0-field-charge.jpg)](docs/video/viewbreak-14.0.0-field-charge.mp4)
+
+[Watch the 15-second Field charge excerpt](docs/video/viewbreak-14.0.0-field-charge.mp4). The staged Linux run clears a circuit, uses the real pause-menu charge to subtract two seconds from both cooldowns, then extracts. Not native-device footage.
+
+## Earlier practice footage: Signal Sweep (13.0.0)
 
 [![Signal Sweep in progress and its practice-only results](docs/screenshots/viewbreak-13.0.0-signal-sweep.jpg)](docs/video/viewbreak-13.0.0-signal-sweep.mp4)
 

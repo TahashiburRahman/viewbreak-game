@@ -19,8 +19,10 @@ var pause_button: Button
 var extract_hint: Label
 var mobile_scope: Button
 var mobile_ability: Button
+var mobile_action_scoped := false
 var mobile_charge: ProgressBar
 var chain_frame: Control
+var rematch_text: Label
 var chain_text: Label
 var chain_bar: ProgressBar
 var shield_active := false
@@ -315,6 +317,11 @@ func _build_hud() -> void:
 	chain_bar = _progress(5.5, LILAC)
 	chain_bar.step = 0.0
 	chain.add_child(chain_bar)
+	rematch_text = _label("", 15, LILAC)
+	rematch_text.add_theme_stylebox_override("normal", _style(INK, Color("#395767")))
+	rematch_text.hide()
+	hud.add_child(rematch_text)
+	_pin(rematch_text, Vector2.ZERO, Rect2(42, 112, 200, 60))
 	var mode := _panel(hud, Vector2(0.5, 0), Rect2(-162, 15, 324, 75))
 	location_text = _label("", 13, CYAN)
 	location_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -457,6 +464,11 @@ func _refresh_ability() -> void:
 		return
 	mobile_scope.text = "Overhead" if game.scoped else "Scope"
 	mobile_scope.icon = preload("res://assets/viewbreak/ui/ui_overhead.svg") if game.scoped else preload("res://assets/viewbreak/ui/ui_scope.svg")
+	if mobile_action_scoped != game.scoped:
+		# Cancel a held press before the same tile changes from Dash to Shield
+		# or back. The cooldown check below immediately enables a fresh tap.
+		mobile_ability.disabled = true
+		mobile_action_scoped = game.scoped
 	mobile_ability.icon = preload("res://assets/viewbreak/ui/ui_shield.svg") if game.scoped else preload("res://assets/viewbreak/ui/ui_dash.svg")
 	mobile_ability.text = state if cooldown > 0 else action
 	mobile_ability.disabled = cooldown > 0
@@ -468,6 +480,8 @@ func _position_relay(rel: Vector2) -> void:
 	# Reserve HUD and mirrored action-button lanes; arrows previously slipped
 	# behind the top status panel and touch controls for off-screen relays.
 	var top := 162.0 if chain_frame.visible and rel.x < 275.0 else 116.0
+	if rematch_text.visible and rel.x < rematch_text.get_rect().end.x + 24:
+		top = rematch_text.get_rect().end.y + 8
 	var bottom := hud.size.y - 82.0
 	var dims: Vector3 = ACTION_SIZES[action_size]
 	var reserved := dims.x + 70.0
@@ -513,6 +527,16 @@ func refresh() -> void:
 	if chain_frame.visible:
 		chain_text.text = "CHAIN %d   NEXT +%d" % [game.chain, mini(4, game.chain) * 25]
 		chain_bar.value = game.chain_left
+	rematch_text.visible = not game.sprint and game.challenge >= 0
+	if rematch_text.visible:
+		var total: int = game.challenge_progress()
+		var met: bool = total >= game.challenge_target
+		var objective: String = ["RELAYS", "TAKEDOWNS", "POINTS"][game.challenge]
+		rematch_text.position.y = 166 if chain_frame.visible else 112
+		rematch_text.text = "%s   /   %s\n%d / %d" % ["MET" if met else "GOAL", objective, total, game.challenge_target]
+		var color := CYAN if met else LILAC
+		if rematch_text.get_theme_color("font_color") != color:
+			rematch_text.add_theme_color_override("font_color", color)
 	if game.sprint:
 		location_text.text = "RELAY SPRINT"
 		var count: int = game.sprint_splits.size()
@@ -716,7 +740,7 @@ func show_page(name: String) -> void:
 	var width := 840.0 if name == "settings" else 574.0 if name == "controls" else 412.0
 	var height := 626.0 if name == "settings" else 560.0 if name == "controls" else 365.0
 	if name == "pause" and not game.sprint and game.run_format == game.ENDLESS:
-		height = 462.0 if game.touch_mode else 390.0
+		height = 536.0 if game.touch_mode else 446.0
 	var content := _panel(menu, Vector2(0.5, 0.5), Rect2(-width / 2, -height / 2, width, height))
 	content.add_theme_constant_override("separation", 9)
 	match name:
@@ -734,6 +758,19 @@ func show_page(name: String) -> void:
 					extract.add_theme_color_override("font_disabled_color", MUTED)
 					extract.add_theme_stylebox_override("disabled", _style(INK, Color("#395767")))
 				content.add_child(extract)
+				var charge := _button("Use charge  /  −2s Dash & Shield", game.claim_field_charge)
+				charge.name = "FieldCharge"
+				if not game.can_claim_charge():
+					charge.disabled = true
+					charge.add_theme_color_override("font_disabled_color", MUTED)
+					charge.add_theme_stylebox_override("disabled", _style(INK, Color("#395767")))
+					if game.waves_cleared == 0:
+						charge.text = "Field charge after circuit 1"
+					elif game.has_field_charge():
+						charge.text = "Charge held  /  Both ready"
+					else:
+						charge.text = "Charge used  /  Clear to refill"
+				content.add_child(charge)
 			content.add_child(_button("Restart", game.start))
 			content.add_child(_button("Settings", func(): _open_settings("pause")))
 			content.add_child(_button("Main menu", game.main_menu))

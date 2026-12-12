@@ -1,4 +1,8 @@
-# Viewbreak 13.0.0 overnight checkpoint
+# Viewbreak 14.0.0 overnight checkpoint
+
+## Cycle 12
+
+Endless offers a one-use Field charge after a circuit, rematch goals show a live meter, and Sweep offers three practice difficulties. Fixed an inherited hold-and-release edge when touch input crosses camera views. Cover trim and closed door cues preserve collision and routes.
 
 ## Cycle 11
 
