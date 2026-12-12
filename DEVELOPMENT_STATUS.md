@@ -1,4 +1,8 @@
-# Viewbreak 17.0.0 overnight checkpoint
+# Viewbreak 18.0.0 overnight checkpoint
+
+## Cycle 16
+
+Retry pace deltas are isolated by Sprint route, desktop G can mark a non-navigating personal target, and Large notices respects layout. Controller Recall focus now returns to an actual anchor instead of leaving the exercise.
 
 ## Cycle 15
 

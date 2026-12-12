@@ -1,4 +1,4 @@
-# Viewbreak 17.0.0
+# Viewbreak 18.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,18 +8,24 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 17.0.0 package |
+| Platform | Viewbreak 18.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-17.0.0-Android.apk` · signed test APK, build 170000 |
-| Windows (x64) | `Viewbreak-17.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-18.0.0-Android.apk` · signed test APK, build 180000 |
+| Windows (x64) | `Viewbreak-18.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
 
-## Current gameplay: Daily Sprint (17.0.0)
+## Current gameplay: a personal waypoint (18.0.0)
 
-[![Daily Sprint result shows the selected UTC date and local route](docs/screenshots/viewbreak-17.0.0-daily-sprint.jpg)](docs/video/viewbreak-17.0.0-daily-sprint.mp4)
+[![Desktop overhead waypoint shown on the active map](docs/screenshots/viewbreak-18.0.0-waypoint.jpg)](docs/video/viewbreak-18.0.0-waypoint.mp4)
 
-[Watch the 11-second Daily Sprint excerpt](docs/video/viewbreak-17.0.0-daily-sprint.mp4). The December 12 UTC route is a forward Sprint in the Rift; scripted touch movement clears it in 6.367 seconds. Recorded in Linux Godot, not a human or native-device result.
+[Watch the 7-second waypoint excerpt](docs/video/viewbreak-18.0.0-waypoint.mp4). A scripted desktop key press places the marker; it hides in combat and returns in overhead without resetting the same run, then clears on G. Recorded in Linux Godot, not native Windows footage.
+
+## Sprint retry pace, personal waypoint and larger notices (18.0.0)
+
+[Large notice layout](docs/screenshots/v18-large-notices.jpg) · [South landmark details](docs/screenshots/v18-south-detail.jpg)
+
+Retry a Sprint to compare each relay split with your last attempt on that exact route. On desktop, press **G** in overhead to pin a personal waypoint at the cursor. It is a marker, not an auto-walk command. **Large notices** is an optional saved display choice.
 
 ## Daily Sprint, relay compass and Pulse cue (17.0.0)
 
@@ -91,7 +97,13 @@ After a run, choose one optional rematch goal: **Link 2 relays**, **3 takedowns*
 Open **Relay Drill** from the survivor picker to practice planning overhead, changing views and clearing a target. It’s replayable and doesn’t affect mission records. **Settings → Reticle** offers Etched, Bold and Ring sights; **Reduced Motion** calms decorative animation while leaving input timing unchanged.
 
 <details>
-<summary>Earlier gameplay recordings (2.1.0–16.0.0)</summary>
+<summary>Earlier gameplay recordings (2.1.0–17.0.0)</summary>
+
+## Earlier gameplay: Daily Sprint (17.0.0)
+
+[![Daily Sprint result shows the selected UTC date and local route](docs/screenshots/viewbreak-17.0.0-daily-sprint.jpg)](docs/video/viewbreak-17.0.0-daily-sprint.mp4)
+
+[Watch the 11-second Daily Sprint excerpt](docs/video/viewbreak-17.0.0-daily-sprint.mp4). The December 12 UTC route is a forward Sprint in the Rift; scripted touch movement clears it in 6.367 seconds. Recorded in Linux Godot, not a human or native-device result.
 
 ## Earlier gameplay: a Pulse circuit (16.0.0)
 

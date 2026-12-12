@@ -192,6 +192,10 @@ func _south_landmark() -> void:
 				_part(axis, Vector3(11.2, 4.8, 0.52), CREAM, "box", Vector3(0.21, 0, 0))
 				for i in range(-2, 3):
 					_part(axis + Vector3(2.17 * i, 0.06, -0.28), Vector3(2.00, 4.39, 0.12), Color("37305e"), "box", Vector3(0.21, 0, 0))
+				# A pair of angled knee braces and a central collector rail.
+				for brace in [-1, 1]:
+					_line(axis + Vector3(0, -4.45, 0), axis + Vector3(3.6 * brace, -2.25, -0.46), 0.34, COAL)
+				_part(axis + Vector3(0, 0.08, -0.38), Vector3(11.2, 0.19, 0.08), STEEL_BLUE, "box", Vector3(0.21, 0, 0))
 		"quarantine":
 			# A striped water tower in the clearing before the southern tree line.
 			for side in [-1, 1]:
@@ -200,12 +204,22 @@ func _south_landmark() -> void:
 			_part(Vector3(-1, 5.4, 30.8), Vector3(3.6, 2.45, 3.6), Color("377063"), "tube")
 			_part(Vector3(-1, 5.4, 30.8), Vector3(3.68, 0.48, 3.68), CREAM, "tube")
 			_part(Vector3(-1, 6.7, 30.8), Vector3(3.92, 0.29, 3.92), BRICK, "tube")
+			# A service ladder rises past the rim of the reservoir.
+			for rail in [-1, 1]:
+				_part(Vector3(-1.57 + 0.36 * rail, 5.08, 28.77), Vector3(0.11, 4.5, 0.11), COAL)
+			for rung in 8:
+				_part(Vector3(-1.57, 3.17 + rung * 0.54, 28.74), Vector3(0.78, 0.09, 0.12), COAL)
 		"rift":
 			# Twin leaning spires around a suspended violet shard.
 			for side in [-1, 1]:
 				_part(Vector3(side * 6.5, 2, 44), Vector3(5.3, 14.0, 5.3), INK, "rock", Vector3(0, 0, -side * 0.23))
 				_part(Vector3(side * 8.55, 11.2, 44), Vector3(3.39, 5.6, 3.39), CRYSTAL, "point", Vector3(0, 0, -side * 0.23))
 				_part(Vector3(0, 7 + side * 1.6, 44), Vector3(4.2, 3.2, 4.2), CRYSTAL if side > 0 else Color("92539c"), "point", Vector3(0, 0, 0 if side > 0 else PI))
+				# Fragments follow a rising diagonal, framing rather than hiding the jewel.
+				for shard in 3:
+					var scale_factor := 0.93 - 0.20 * shard
+					var drift := Vector3(side * (2.69 + 0.83 * shard), 7.0 + side * (1.26 + 1.58 * shard), 43.5)
+					_part(drift, Vector3.ONE * scale_factor, CRYSTAL, "box", Vector3(0, 0, PI/4))
 		_:
 			# A waterfront loading crane with a single suspended cargo box.
 			_part(Vector3(-4, 5, 43), Vector3(1.25, 10, 1.25), BRICK)
@@ -216,6 +230,10 @@ func _south_landmark() -> void:
 			for side in [-1, 1]:
 				_part(Vector3(7.6 + side * 1.45, 7.1, 43), Vector3(0.13, 3.0, 0.13), INK)
 			_part(Vector3(7.6, 4.5, 43), Vector3(4.6, 2.3, 2.3), WET)
+			# Container corrugation and a cab window against the sunset.
+			for rib in range(-2, 3):
+				_part(Vector3(7.6 + 0.93 * rib, 4.5, 41.83), Vector3(0.21, 2.20, 0.13), CONCRETE)
+			_part(Vector3(-5.63, 10.2, 42.31), Vector3(2.55, 0.96, 0.09), Color("b88b75"))
 
 # Twin non-emissive pennants frame the last northbound approach. Fixed behind
 # the wall so the same channel stays open in reverse on an Endless circuit.

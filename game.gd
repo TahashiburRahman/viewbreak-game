@@ -132,6 +132,7 @@ var lock_origin := Vector2.ZERO
 var yaw := 0.0
 var pitch := 0.0
 var map_size := 19.0
+var manual_mark := Vector3.INF
 var scope_fov := 70.0
 var health := 100
 var score := 0
@@ -188,6 +189,9 @@ var reverse_sprint := false
 var daily_sprint_date := ""
 var reverse_records := preload("res://sprint_records.gd").new(true)
 var sprint_splits: Array[int] = []
+# Session only: one completed or timed-out attempt for each sector/direction.
+var last_sprint_attempts := {}
+var sprint_reference: Array[int] = []
 var sprint_records := preload("res://sprint_records.gd").new()
 var wave_index := 1
 var waves_cleared := 0
@@ -426,6 +430,7 @@ func deploy(as_sprint: bool = false, reverse_route: bool = false, daily_date: St
 			pause_game()
 
 func start() -> void:
+	manual_mark = Vector3.INF
 	challenge = -1
 	challenge_target = 0
 	challenge_announced = false
@@ -503,6 +508,9 @@ func start() -> void:
 	hit_feedback = 0
 	relay_stage = 0
 	sprint_splits.clear()
+	sprint_reference.clear()
+	if sprint:
+		sprint_reference.assign(last_sprint_attempts.get(_sprint_route_key(), []))
 	relay_requires_clear = sprint and reverse_sprint and player.position.distance_to(relay_position()) <= 0.92
 	first_scope_hint = true
 	interceptor_hp = 0
@@ -577,10 +585,12 @@ func resume_game() -> void:
 	ui.show_page("play")
 
 func main_menu(target_page: String = "menu") -> void:
+	manual_mark = Vector3.INF
 	sprint = false
 	reverse_sprint = false
 	daily_sprint_date = ""
 	sprint_splits.clear()
+	sprint_reference.clear()
 	_set_scope(false, false)
 	state = "menu"
 	sound.cancel_pulse()
@@ -810,7 +820,7 @@ func _scope_key(event: InputEventKey) -> bool:
 
 func _action_key(event: InputEventKey) -> bool:
 	var key := event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
-	if key not in [KEY_F, KEY_SPACE]:
+	if key not in [KEY_F, KEY_SPACE, KEY_G]:
 		return false
 	# Keep the edge latch through camera and input changes; release even in menus.
 	if not event.pressed:
@@ -821,6 +831,10 @@ func _action_key(event: InputEventKey) -> bool:
 	if state != "play" or event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
 		return false
 	action_keys[key] = true
+	if key == KEY_G:
+		if not scoped:
+			_toggle_waypoint()
+		return true
 	_clear_pad()
 	if key == KEY_SPACE:
 		_ability()
@@ -1086,6 +1100,7 @@ func _physics_process(delta: float) -> void:
 	damage_flash = maxf(0, damage_flash - delta)
 	shield.visible = shield_left > 0 and (not scoped or shoulder_clear)
 	_move_player(delta)
+	_update_waypoint()
 	_update_dispatch(delta)
 	if state != "play":
 		return
@@ -1133,6 +1148,20 @@ func _pose_viewmodel() -> void:
 	var tint := shield_paint.albedo_color
 	tint.a = (0.11 if ui.reduce_flash else 0.22)
 	shield_paint.albedo_color = tint
+
+func _toggle_waypoint() -> void:
+	if manual_mark.is_finite():
+		manual_mark = Vector3.INF
+	else:
+		var point := player.position + _cursor_offset()
+		var limit := District.EDGE - 0.25 - PLAYER_RADIUS
+		manual_mark = Vector3(clampf(point.x, -limit, limit), 0, clampf(point.z, -limit, limit))
+	_update_waypoint()
+	ui.refresh()
+
+func _update_waypoint() -> void:
+	if manual_mark.is_finite() and player.position.distance_squared_to(manual_mark) <= 0.9 * 0.9:
+		manual_mark = Vector3.INF
 
 func _cursor_offset() -> Vector3:
 	var mouse := get_viewport().get_mouse_position()
@@ -1317,7 +1346,11 @@ func _update_dispatch(delta: float) -> void:
 	else:
 		relay_beacon.position = relay_position() + Vector3.UP * 0.11
 		if sprint:
-			_notice("RELAY %d   /   %.3fs total" % [4 - relay_stage if reverse_sprint else relay_stage, sprint_splits.back() / 1000.0], 1.8)
+			var report := "RELAY %d   /   %.3fs total" % [4 - relay_stage if reverse_sprint else relay_stage, sprint_splits.back() / 1000.0]
+			var pace := sprint_pace(relay_stage - 1)
+			if not pace.is_empty():
+				report += "   •   " + pace + " vs last"
+			_notice(report, 1.8)
 			return
 		var lines: Array = story_beat().get("relays", [])
 		_notice(str(lines[relay_stage - 1]) if lines.size() >= relay_stage else "RELAY %d LINKED  •  KEEP MOVING" % relay_stage, 1.8)
@@ -1593,6 +1626,17 @@ func _advance_wave() -> void:
 	relay_requires_clear = player.position.distance_to(relay_position()) <= 0.92
 	_notice("CIRCUIT %d CLEARED  •  PAUSE FOR CHARGE OR EXTRACTION" % waves_cleared, 3.7)
 
+func _sprint_route_key() -> Vector2i:
+	return Vector2i(map_index, int(reverse_sprint))
+
+func sprint_pace(index: int) -> String:
+	if not sprint or index < 0 or index >= mini(sprint_splits.size(), sprint_reference.size()):
+		return ""
+	var difference := sprint_splits[index] - sprint_reference[index]
+	if difference == 0:
+		return "Level"
+	return "%.3fs %s" % [absi(difference) / 1000.0, "ahead" if difference < 0 else "behind"]
+
 func sprint_leg_ms(index: int) -> int:
 	if index < 0 or index >= sprint_splits.size():
 		return 0
@@ -1602,12 +1646,14 @@ func sprint_leg_ms(index: int) -> int:
 func _end_sprint(won: bool) -> void:
 	if not sprint or state != "play":
 		return
+	last_sprint_attempts[_sprint_route_key()] = sprint_splits.duplicate()
 	var times := reverse_records if reverse_sprint else sprint_records
 	times.finish(active_map.id, elapsed, won, simulate)
 	if won:
 		sound.cue(&"clear")
 	_set_scope(false, false)
 	defeat_time = 0.0
+	manual_mark = Vector3.INF
 	state = "victory" if won else "defeat"
 	ui.show_page(state)
 
@@ -1618,6 +1664,7 @@ func _finish_run() -> void:
 	history_error = RunHistory.record(self, true) != OK
 	_save_run_record()
 	_set_scope(false, false)
+	manual_mark = Vector3.INF
 	state = "victory"
 	ui.show_page("victory")
 
@@ -1640,6 +1687,7 @@ func _damage(amount: int = 12) -> void:
 		_save_run_record()
 		_set_scope(false, false)
 		defeat_time = 0.0
+		manual_mark = Vector3.INF
 		state = "defeat"
 		ui.show_page("defeat")
 

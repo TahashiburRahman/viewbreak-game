@@ -1,3 +1,18 @@
+# Viewbreak 18.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Input events were synthesized; no physical controller, phone or native Windows launch was verified.
+
+| Lane | v18 result |
+| --- | --- |
+| Source | 71/71 smoke, clean normal boot and staged editor import. |
+| Sprint retry pace | 69 headless and 23 rendered assertions for equivalent route, pause/retry, partial previous splits and result deltas. Local PB schema and ranked scores unchanged. |
+| Personal waypoint | 81 integrated keyboard/phone-shaped checks, plus actual Linux desktop UI capture. G marks or clears; the marker hides in combat, restores overhead, and cannot autowalk or affect the run clock. |
+| Large notices | 288 integrated layout/property checks and 100 rendered, including mirrored large buttons, critical health, rematch timer and persistence. |
+| Controller Recall | 183/183 on v18 vs 108 failed on v17 in the same targeted fixture. The first A after playback now answers anchor 01 rather than activating Back. |
+| Independent combined | 822/822. Actual scripted action sequence connects Daily Sprint, timed-out retry, waypoint state, notice layout and controller Recall. |
+| Artwork and clip | 220 route, 70 collider and 4,800 scenery samples matched v17; no new draw batches. Actual Linux clip verified G waypoint across Q scope, clock 1.3→4.9 seconds, and explicit clear. |
+| Packages | Each exact game pack passed 71 smoke and 16156 supplemental Linux-hosted checks. Build 180000, Android signing continuity and delivery/runtime SHA verified. No native launcher or actual Android update verified. |
+
 # Viewbreak 17.0.0 overnight QA
 
 Godot 4.7.2 on Linux. Touch and controller inputs were simulated; native runtime, speaker output and hardware were not tested.

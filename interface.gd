@@ -30,6 +30,7 @@ var touch_guide: Control
 var goal_text: Label
 var goal_bar: ProgressBar
 var relay_indicator: Label
+var waypoint_tag: Label
 var relay_compass := false
 const CARDINALS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 var ability_frame: Control
@@ -40,6 +41,7 @@ var action_size := 1
 const ACTION_ALPHA := [1.0, 0.85, 0.7]
 var action_opacity := 0
 var reduce_flash := false
+var big_notices := false
 var reduce_motion := false
 var reticle_style := 0
 var reticle_ink := 0
@@ -172,6 +174,7 @@ func setup(controller: Node) -> void:
 	left_handed = _setting_flag("touch", "left_handed", false)
 	action_opacity = _setting_index("touch", "action_opacity", 0, ACTION_ALPHA.size() - 1)
 	action_size = _setting_index("touch", "action_size", 1, ACTION_SIZES.size() - 1)
+	big_notices = _setting_flag("display", "big_notices", false)
 	reduce_flash = _setting_flag("display", "reduce_flash", false)
 	reduce_motion = _setting_flag("display", "reduce_motion", false)
 	reticle_style = _setting_index("display", "reticle", 0, 2)
@@ -354,13 +357,21 @@ func _build_hud() -> void:
 	notice_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notice_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hud.add_child(notice_text)
+	waypoint_tag = _label("", 16, CYAN)
+	waypoint_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	waypoint_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	waypoint_tag.add_theme_color_override("font_outline_color", INK)
+	waypoint_tag.add_theme_constant_override("outline_size", 5)
+	waypoint_tag.hide()
+	hud.add_child(waypoint_tag)
 	relay_indicator = _label("▼", 30, LILAC)
 	relay_indicator.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	relay_indicator.add_theme_color_override("font_outline_color", INK)
 	relay_indicator.add_theme_constant_override("outline_size", 4)
 	hud.add_child(relay_indicator)
 	relay_indicator.size = Vector2(40, 40)
-	_pin(notice_text, Vector2(0.5, 1), Rect2(-295, -61, 590, 48))
+	hud.resized.connect(_layout_notices)
+	_style_notices()
 	reticle = ScopeMarks.new()
 	reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(reticle)
@@ -415,6 +426,26 @@ func _build_hud() -> void:
 	mobile_charge.offset_bottom = -7
 	mobile_charge.hide()
 	_layout_touch()
+
+func _style_notices() -> void:
+	notice_text.add_theme_font_size_override("font_size", 23 if big_notices else 17)
+	notice_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if big_notices else VERTICAL_ALIGNMENT_TOP
+	if big_notices:
+		var plate := _style(Color("#0b1724f5"), Color("#508388"))
+		plate.content_margin_top = 3
+		plate.content_margin_bottom = 3
+		notice_text.add_theme_stylebox_override("normal", plate)
+	else:
+		notice_text.remove_theme_stylebox_override("normal")
+	_layout_notices()
+
+func _layout_notices() -> void:
+	if not big_notices:
+		_pin(notice_text, Vector2(0.5, 1), Rect2(-295, -61, 590, 48))
+		return
+	# Leave both mirrored XL control lanes and the bottom of the relay lane clear.
+	var width := clampf(hud.size.x - 544, 1, 720)
+	_pin(notice_text, Vector2(0.5, 1), Rect2(-width / 2, -78, width, 74))
 
 func _apply_action_alpha() -> void:
 	# Only idle backplates fade. Text, borders, press feedback and cooldown stay solid.
@@ -479,6 +510,24 @@ func _refresh_ability() -> void:
 	mobile_charge.visible = cooldown > 0
 	mobile_charge.value = amount
 	touch_guide.queue_redraw()
+
+func _refresh_waypoint() -> void:
+	waypoint_tag.visible = not game.scoped and game.manual_mark.is_finite()
+	if not waypoint_tag.visible:
+		return
+	var local := hud.get_global_transform().affine_inverse()
+	var target: Vector2 = local * game.overhead.unproject_position(game.manual_mark)
+	var high := 244.0 if rematch_text.visible else 176.0 if chain_frame.visible else 134.0
+	var point := target.clamp(Vector2(58, high if target.x < 300 else 134), hud.size - Vector2(58, 104))
+	if relay_indicator.visible and Rect2(point - Vector2(52,16), Vector2(104,32)).intersects(relay_indicator.get_rect()):
+		point.x += 150 if point.x < hud.size.x / 2 else -150
+	var drift := target - point
+	var glyph := "◆"
+	if drift.length() > 2:
+		glyph = ["→","↘","↓","↙","←","↖","↑","↗"][posmod(roundi(drift.angle() / (PI / 4.0)), 8)]
+	waypoint_tag.text = "%s G %dm" % [glyph, ceili(game.player.position.distance_to(game.manual_mark))]
+	waypoint_tag.size = Vector2(100,26)
+	waypoint_tag.position = point - Vector2(50,13)
 
 func _relay_range() -> String:
 	var offset: Vector3 = game.relay_position() - game.player.position
@@ -581,6 +630,7 @@ func refresh() -> void:
 	relay_indicator.visible = not game.scoped and game.relay_stage < 3
 	if relay_indicator.visible:
 		_position_relay(hud.get_global_transform().affine_inverse() * game.overhead.unproject_position(game.relay_position()))
+	_refresh_waypoint()
 	var zoom: float = 70.0 / game.scope.fov if game.scoped else 19.0 / game.overhead.size
 	if game.scoped:
 		status_text.text = game.combat_view_label()
@@ -610,6 +660,7 @@ func refresh() -> void:
 		pause_button.text = pause_caption
 	pause_button.disabled = game.scoped and not game.touch_mode
 	notice_text.text = game.feedback if game.feedback_time > 0 else ""
+	notice_text.visible = not big_notices or not notice_text.text.is_empty()
 	# No synchronous GPU readback on RMB transitions.
 	var flash: float = clampf(game.transition / 0.07, 0.0, 1.0)
 	var damage: float = game.damage_flash / 0.32
@@ -816,7 +867,7 @@ func show_page(name: String) -> void:
 			content.add_child(_button("Exit game", func(): get_tree().quit()))
 		"controls":
 			content.add_child(_label("Controls", 34))
-			var lines := ["Drag to move or use WASD on a keyboard.", "Tap Scope to enter your selected combat view.", "Swipe to aim; tap the field to fire.", "Tap Overhead to run again.", "Dash on the ground. Shield in the scope.", "Walk across a mint cross to recover health."] if game.touch_mode else ["Move with WASD or the cursor in overhead", "Tap Q to switch views, or hold right-click", "Release right-click to return overhead", "F or left-click to interact or fire", "Scroll to change zoom", "Space or middle-click to dash or shield", "Escape or Mouse Back pauses the run"]
+			var lines := ["Drag to move or use WASD on a keyboard.", "Tap Scope to enter your selected combat view.", "Swipe to aim; tap the field to fire.", "Tap Overhead to run again.", "Dash on the ground. Shield in the scope.", "Walk across a mint cross to recover health."] if game.touch_mode else ["Move with WASD or the cursor in overhead", "Tap Q to switch views, or hold right-click", "Release right-click to return overhead", "F or left-click to interact or fire", "Scroll to zoom; G marks or clears a waypoint", "Space or middle-click to dash or shield", "Escape or Mouse Back pauses the run"]
 			for line in lines:
 				content.add_child(_label(line, 18, MUTED))
 			content.add_child(_label("GAMEPAD   /   MENU & PLAY", 16, CYAN))
@@ -832,7 +883,7 @@ func show_page(name: String) -> void:
 		"settings":
 			_build_settings(content)
 
-func _results_tile(row: HBoxContainer, title: String, result: String, color: Color) -> void:
+func _results_tile(row: HBoxContainer, title: String, result: String, color: Color, pace := "") -> void:
 	var tile := PanelContainer.new()
 	tile.add_theme_stylebox_override("panel", _style(PANEL, Color("#395767")))
 	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -842,6 +893,8 @@ func _results_tile(row: HBoxContainer, title: String, result: String, color: Col
 	tile.add_child(labels)
 	labels.add_child(_label(title, 14, MUTED))
 	labels.add_child(_label(result, 25, color))
+	if not pace.is_empty():
+		labels.add_child(_label(pace, 15, CYAN))
 
 func _build_results(won: bool) -> void:
 	if game.sprint:
@@ -858,6 +911,8 @@ func _build_results(won: bool) -> void:
 		summary.add_child(split)
 		_results_tile(split, "PREVIOUS BEST", times.display(times.previous), WHITE)
 		_results_tile(split, "SECTOR BEST", times.display(times.best(sector)), CYAN)
+		if not game.sprint_reference.is_empty() and not game.sprint_splits.is_empty():
+			summary.add_child(_label("Cumulative times vs last attempt on this route", 15, MUTED))
 		var legs := HBoxContainer.new()
 		legs.name = "SprintSplits"
 		legs.add_theme_constant_override("separation", 10)
@@ -868,7 +923,7 @@ func _build_results(won: bool) -> void:
 			if reached:
 				heading += "   +%.3fs" % (game.sprint_leg_ms(i) / 1000.0)
 			var stamp: String = times.display(game.sprint_splits[i]) if reached else "Unlinked"
-			_results_tile(legs, heading, stamp, WHITE if reached else MUTED)
+			_results_tile(legs, heading, stamp, WHITE if reached else MUTED, game.sprint_pace(i))
 		summary.add_child(_label(times.goal(sector), 20, LILAC))
 		var practice := "Practice only. No ranked points or run history."
 		if not game.daily_sprint_date.is_empty():
@@ -1309,7 +1364,18 @@ func _build_settings(frame: VBoxContainer) -> void:
 	flash.button_pressed = reduce_flash
 	flash.toggled.connect(func(enabled): reduce_flash = enabled)
 	flash.custom_minimum_size.y = motion.custom_minimum_size.y
-	access.add_child(flash)
+	var notices := CheckButton.new()
+	notices.text = "Large notices"
+	notices.custom_minimum_size.y = motion.custom_minimum_size.y
+	notices.button_pressed = big_notices
+	notices.toggled.connect(func(enabled):
+		big_notices = enabled
+		_style_notices())
+	var feedback_row := HBoxContainer.new()
+	access.add_child(feedback_row)
+	flash.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	feedback_row.add_child(flash)
+	feedback_row.add_child(notices)
 	var dispatch := CheckButton.new()
 	dispatch.text = "Dispatch story"
 	dispatch.button_pressed = story_on
@@ -1374,6 +1440,7 @@ func _save_settings() -> void:
 	settings.set_value("display", "graphics", graphics)
 	settings.set_value("display", "resolution", resolution_index)
 	settings.set_value("display", "fullscreen", full)
+	settings.set_value("display", "big_notices", big_notices)
 	settings.set_value("display", "reduce_flash", reduce_flash)
 	settings.set_value("display", "reduce_motion", reduce_motion)
 	settings.set_value("display", "reticle", reticle_style)

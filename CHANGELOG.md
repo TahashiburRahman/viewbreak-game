@@ -1,5 +1,12 @@
 # Changelog
 
+## 18.0.0 · endurance cycle 16 (Android build 180000)
+
+- A Sprint retry compares relay splits against the previous attempt on the same route, including Daily Sprint. Comparison is session-only; personal-best files are unchanged.
+- In desktop overhead, G places or clears a cyan personal waypoint at the cursor. It does not steer the survivor, hides in combat and clears on arrival or the end of a run.
+- Saved Large notices option increases notice text and adds contrast without moving the other HUD controls.
+- Signal Memory controller focus starts on anchor 01 at Recall, not on Back. All four south landmarks have added original scene details.
+
 ## 17.0.0 · endurance cycle 15 (Android build 170000)
 
 - Daily Sprint picks a local sector and route direction from the UTC date. The eight-day rotation covers all four sectors in both directions; retry retains the displayed pair and uses the existing local route best.

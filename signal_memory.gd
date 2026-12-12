@@ -201,6 +201,10 @@ func _process(delta: float) -> void:
 	else:
 		remaining = BEATS[pace]
 	_paint()
+	# Back was the only controller target during playback. On recall,
+	# always begin at 01, independent of the answer. B still exits.
+	if phase == Phase.RECALL and is_instance_valid(ui.pad_focus) and is_ancestor_of(ui.pad_focus):
+		ui._pad_mark(pads[0])
 
 func _answer(index: int) -> void:
 	if phase != Phase.RECALL:
