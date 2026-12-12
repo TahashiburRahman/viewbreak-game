@@ -18,6 +18,11 @@ var overlay: ColorRect
 var pause_button: Button
 var mobile_scope: Button
 var mobile_ability: Button
+var mobile_charge: ProgressBar
+var chain_frame: Control
+var chain_text: Label
+var chain_bar: ProgressBar
+var shield_active := false
 var touch_guide: Control
 var goal_text: Label
 var goal_bar: ProgressBar
@@ -223,6 +228,16 @@ func _build_hud() -> void:
 	vital.add_child(hp_bar)
 	score_text = _label("", 22)
 	vital.add_child(score_text)
+	# Telegraph the next bonus while the chain can still be extended, including
+	# during a camera switch. The critical HP/score panel never changes its size.
+	var chain := _panel(hud, Vector2.ZERO, Rect2(42, 106, 200, 48))
+	chain_frame = chain.get_parent() as Control
+	chain_frame.hide()
+	chain_text = _label("", 15, LILAC)
+	chain.add_child(chain_text)
+	chain_bar = _progress(5.5, LILAC)
+	chain_bar.step = 0.0
+	chain.add_child(chain_bar)
 	var mode := _panel(hud, Vector2(0.5, 0), Rect2(-162, 15, 324, 75))
 	location_text = _label("", 13, CYAN)
 	location_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -253,6 +268,8 @@ func _build_hud() -> void:
 	hud.add_child(notice_text)
 	relay_indicator = _label("▼", 30, LILAC)
 	relay_indicator.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	relay_indicator.add_theme_color_override("font_outline_color", INK)
+	relay_indicator.add_theme_constant_override("outline_size", 4)
 	hud.add_child(relay_indicator)
 	relay_indicator.size = Vector2(40, 40)
 	_pin(notice_text, Vector2(0.5, 1), Rect2(-295, -61, 590, 48))
@@ -282,6 +299,21 @@ func _build_hud() -> void:
 		button.visible = game.touch_mode
 		button.add_theme_font_size_override("font_size", 25)
 		button.add_theme_constant_override("icon_max_width", 28)
+	# Godot's default disabled theme is translucent and lets bright road stripes
+	# bleed through the countdown. Keep this tile opaque even when unavailable.
+	mobile_ability.add_theme_stylebox_override("disabled", _style(INK, Color("#547088"), 2))
+	mobile_ability.add_theme_color_override("font_disabled_color", WHITE)
+	mobile_ability.add_theme_color_override("icon_disabled_color", LILAC)
+	mobile_scope.add_theme_color_override("icon_normal_color", INK)
+	mobile_charge = _progress(1, LILAC)
+	mobile_charge.step = 0.0
+	mobile_ability.add_child(mobile_charge)
+	mobile_charge.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	mobile_charge.offset_left = 14
+	mobile_charge.offset_right = -14
+	mobile_charge.offset_top = -12
+	mobile_charge.offset_bottom = -7
+	mobile_charge.hide()
 	_layout_touch()
 
 func _layout_touch() -> void:
@@ -299,12 +331,59 @@ func mobile_blocks(point: Vector2) -> bool:
 func blocks_movement() -> bool:
 	return pause_button.visible and pause_button.get_global_rect().grow(9).has_point(root.get_global_mouse_position())
 
+func _refresh_ability() -> void:
+	var cooldown: float = game.shield_timer if game.scoped else game.dash_timer
+	var recovery: float = game.SHIELD_RECOVERY if game.scoped else game.DASH_RECOVERY
+	var guarding: bool = game.scoped and game.shield_left > 0
+	var remaining: float = game.shield_left if guarding else cooldown
+	# Active shield drains; after expiry, recharge fills. Always round up:
+	# a disabled button that reads 0.0s looks broken on the last few frames.
+	var amount: float = remaining / game.SHIELD_DURATION if guarding else 1.0 - cooldown / recovery
+	var time_label := "%.1fs" % (ceilf(remaining * 10.0) * 0.1)
+	if shield_active != guarding:
+		shield_active = guarding
+		var color := CYAN if guarding else LILAC
+		mobile_ability.add_theme_color_override("icon_disabled_color", color)
+		ability_text.add_theme_color_override("font_color", color)
+		for bar: ProgressBar in [ability_bar, mobile_charge]:
+			(bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = color
+	ability_bar.value = amount
+	var action := "Shield" if game.scoped else "Dash"
+	var state := "UP " + time_label if guarding else time_label if cooldown > 0 else "READY"
+	ability_text.text = action.to_upper() + "   " + state
+	if not game.touch_mode:
+		return
+	mobile_scope.text = "Overhead" if game.scoped else "Scope"
+	mobile_scope.icon = preload("res://assets/viewbreak/ui/ui_overhead.svg") if game.scoped else preload("res://assets/viewbreak/ui/ui_scope.svg")
+	mobile_ability.icon = preload("res://assets/viewbreak/ui/ui_shield.svg") if game.scoped else preload("res://assets/viewbreak/ui/ui_dash.svg")
+	mobile_ability.text = state if cooldown > 0 else action
+	mobile_ability.disabled = cooldown > 0
+	mobile_charge.visible = cooldown > 0
+	mobile_charge.value = amount
+	touch_guide.queue_redraw()
+
+func _position_relay(rel: Vector2) -> void:
+	# Reserve HUD and mirrored action-button lanes; arrows previously slipped
+	# behind the top status panel and touch controls for off-screen relays.
+	var top := 162.0 if chain_frame.visible and rel.x < 275.0 else 116.0
+	var bottom := hud.size.y - 82.0
+	if game.touch_mode and (rel.x < 248.0 if left_handed else rel.x > hud.size.x - 248.0):
+		bottom = hud.size.y - 200.0
+	var point := Vector2(clampf(rel.x, 64, hud.size.x - 64), clampf(rel.y - 36, top + 20, bottom - 20))
+	var drift := rel - point
+	relay_indicator.text = ("▶" if drift.x > 0 else "◀") if absf(drift.x) > absf(drift.y) else ("▼" if drift.y > 0 else "▲")
+	relay_indicator.position = point - Vector2(20, 20)
+
 func refresh() -> void:
 	if page != "play":
 		return
 	health_text.text = "VITALS   %03d / 100" % game.health
 	hp_bar.value = game.health
 	score_text.text = "%06d  SCORE" % game.score
+	chain_frame.visible = game.chain_left > 0 and game.chain > 0
+	if chain_frame.visible:
+		chain_text.text = "CHAIN %d   NEXT +%d" % [game.chain, mini(4, game.chain) * 25]
+		chain_bar.value = game.chain_left
 	if game.relay_stage < 3:
 		goal_text.text = "RELAYS %d / 3  •  HAZARD %d" % [game.relay_stage, game.heat_level]
 		goal_bar.value = float(game.relay_stage) / 3.0
@@ -316,24 +395,13 @@ func refresh() -> void:
 		goal_bar.value = 0
 	relay_indicator.visible = not game.scoped and game.relay_stage < 3
 	if relay_indicator.visible:
-		var center: Vector2 = hud.size * 0.5
-		var rel: Vector2 = hud.get_global_transform().affine_inverse() * game.overhead.unproject_position(game.relay_position())
-		var point := Vector2(clampf(rel.x, 64, hud.size.x - 64), clampf(rel.y, 126, hud.size.y - 110))
-		if point.distance_to(rel) > 1:
-			var drift := rel - center
-			relay_indicator.text = ("▶" if drift.x > 0 else "◀") if absf(drift.x / hud.size.x) > absf(drift.y / hud.size.y) else ("▼" if drift.y > 0 else "▲")
-		else:
-			relay_indicator.text = "▼"
-		relay_indicator.position = point - Vector2(20, 56)
+		_position_relay(hud.get_global_transform().affine_inverse() * game.overhead.unproject_position(game.relay_position()))
 	var zoom: float = 70.0 / game.scope.fov if game.scoped else 19.0 / game.overhead.size
 	if game.scoped:
 		status_text.text = game.combat_view_label()
 	else:
 		status_text.text = "OVERHEAD  •  Drag to move" if game.touch_mode else "OVERHEAD   /   %.1f×" % zoom
-	var cooldown: float = game.shield_timer if game.scoped else game.dash_timer
-	var maximum := 7.0 if game.scoped else 2.8
-	ability_bar.value = 1.0 - cooldown / maximum
-	ability_text.text = "%s   %s" % ["SHIELD" if game.scoped else "DASH", "%.1fs" % cooldown if cooldown > 0 else "READY"]
+	_refresh_ability()
 	reticle.visible = game.scoped
 	reticle.shoulder_on = game.shoulder_clear
 	reticle.shield_on = game.shield_left > 0
@@ -349,14 +417,6 @@ func refresh() -> void:
 	if pause_button.text != pause_caption:
 		pause_button.text = pause_caption
 	pause_button.disabled = game.scoped and not game.touch_mode
-	if game.touch_mode:
-		mobile_scope.text = "Overhead" if game.scoped else "Scope"
-		mobile_scope.icon = preload("res://assets/viewbreak/ui/ui_overhead.svg") if game.scoped else preload("res://assets/viewbreak/ui/ui_scope.svg")
-		mobile_scope.add_theme_color_override("icon_normal_color", INK)
-		mobile_ability.icon = preload("res://assets/viewbreak/ui/ui_shield.svg") if game.scoped else preload("res://assets/viewbreak/ui/ui_dash.svg")
-		mobile_ability.text = ("Shield" if game.scoped else "Dash") if cooldown <= 0 else "%.1fs" % cooldown
-		mobile_ability.disabled = cooldown > 0
-		touch_guide.queue_redraw()
 	notice_text.text = game.feedback if game.feedback_time > 0 else ""
 	# No synchronous GPU readback on RMB transitions.
 	var flash: float = clampf(game.transition / 0.07, 0.0, 1.0)

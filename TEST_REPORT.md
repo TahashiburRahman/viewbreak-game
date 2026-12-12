@@ -1,3 +1,24 @@
+# Viewbreak 3.0.0 overnight QA
+
+Godot 4.7.2 on Linux. The same project opened normally and passed the actual `--smoke-test` entry point. An independent reviewer ran the integrated source separately.
+
+| Lane | v3 result |
+| --- | --- |
+| Boot and smoke | 66 assertions, including Daily dispatch and Practice weakest; clean and with a stored third-person preference. |
+| Terminal outcomes | Three regression checks for lethal-projectile ordering, clock freeze, and no damage after defeat. |
+| Navigation and controls | Six regression checks; four previously oscillating bot routes advance without reversals; touch movement peaks at 7 m/s while Dash stays at 17 m/s. |
+| Picker | 109 desktop and 109 wide synthetic-touch checks; 40 unique UTC pairings, records, rank thresholds, touch navigation. |
+| HUD | Ten desktop and 224 wide synthetic-touch checks on cooldown phase, chain bonus and relay placement. |
+| Live switching | 288 switches and 1,413 checks on wide synthetic touch in the independent run. |
+| Overload | 32 scene loads, 8,192 bots cumulatively, up to 256 live, 2,880 fixed steps, 736 switches, 15,681 checks, zero failures. Median 11.44 ms, p95 18.43 ms and max 238.63 ms per Linux headless step under artificial overload. Each teardown returned to one viewport node and 282 resources. Sampled static memory grew 81,276 bytes from first to last cleanup; this is not a leak guarantee or device frame pacing. |
+| Package verification | ARM64 APK Android min 24 / build 30000 with test signing; standalone Windows x64 EXE in ZIP. Exact packs pass smoke, both new outcome and movement suites, picker/HUD, and the prior camera, relay, faction, switching and navigation checks under Linux Godot. Native Android/Windows launch and performance remain untested. |
+
+See [package checksums](docs/BUILD-SHA256SUMS.txt) and [overnight log](OVERNIGHT_LOG.md).
+
+---
+
+## Historical 2.1.0 verification follows
+
 # Viewbreak 2.1.0 development QA
 
 Tested with Godot 4.7.2 against the integrated project and four replacement
@@ -39,3 +60,10 @@ must be reported separately from these source checks.
 - Independent collision sweep on the unchanged four-map geometry reached 534/534 paths and escaped 486/486 deliberate contacts, including dash approaches, over 139,005 real physics ticks. No arena exits or permanent traps in those samples. This was a geometry-focused 20004 sweep, not a proof against every enemy combination.
 - Independent 20101 audit: 1,200 threshold oscillations across four maps and 30/60/120 Hz timing; no camera flapping in those samples. The Shield cooldown label can still lose contrast against very bright scenery, a follow-up polish item.
 - Native Android and Windows starts, sustained frame pacing and phone heat are unverified. Review APK and EXE are not public releases. See [checksums](docs/BUILD-SHA256SUMS.txt).
+
+### Open rendered finding, separate from headless results
+
+Linux llvmpipe same-frame picker-spam fixture retained 9,786,672 bytes of
+texture memory across 14 preview rebuilds in the unchanged baseline; v3 emitted
+the same 28 shader-side texture messages on exit. Six spaced-input rounds were
+stable for both. No native GPU claim. Fix is queued for the next cycle.

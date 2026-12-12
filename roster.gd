@@ -39,6 +39,16 @@ const SHAPES = [Vector3(0.83, 1.10, 0.87), Vector3(0.91, 1.04, 0.91), Vector3(1.
 const IDLE_POSES = [Vector3(-0.06, 0.035, 0.12), Vector3(0.01, -0.035, -0.09), Vector3(-0.035, 0.02, 0.06), Vector3(-0.12, 0.06, -0.12), Vector3(0.025, -0.08, 0.16), Vector3(-0.015, 0.045, -0.05), Vector3(-0.07, -0.045, 0.09), Vector3(-0.045, 0.07, -0.15), Vector3(-0.085, -0.06, 0.18), Vector3(-0.02, 0.025, -0.07)]
 
 
+# One featured pair per UTC day. Cycle the map offset after each roster
+# pass so even non-coprime roster/map sizes visit every combination.
+static func daily_pair(day: int, map_count: int) -> Vector2i:
+	var turn := posmod(day, CHARACTERS.size() * map_count)
+	var courier := turn % CHARACTERS.size()
+	@warning_ignore("integer_division")
+	var lap := turn / CHARACTERS.size()
+	return Vector2i(courier, (courier + lap) % map_count)
+
+
 static func _figure(scene: PackedScene, body_name: String) -> Node3D:
 	var imported := scene.instantiate()
 	var model := imported.get_node(body_name) as Node3D

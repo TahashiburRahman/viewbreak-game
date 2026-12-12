@@ -1,6 +1,10 @@
-# Viewbreak 2.1.0 development candidate
+# Viewbreak 3.0.0 overnight checkpoint
 
-## Focused 2.1.0 updates
+## Cycle 1
+
+Daily dispatch, low-score practice and rank progress shipped together with live cooldown and chain timing. Four arenas gained collision-neutral detail. Fixed terminal outcomes, run clock freeze, touch speed caps and bot waypoint progress.
+
+## Inherited 2.1.0 updates
 
 - Close-view fallback holds until the aim stays clear for 0.14 seconds. Physical walls still trigger immediate cover fallback. The HUD distinguishes both and labels the first-person view accurately.
 - Signal Fault guardian has a soft overhead-only rim, distinct from the amber warning cue. There are no new collisions, damage changes or input overrides.
@@ -28,4 +32,4 @@
 - Packaging uses ARM64 Android and an embedded Windows x64 package. A device
   test remains important for launcher masks, touch reach, lifecycle and frame
   pacing; any unverified platform limitations must stay visible on handoff.
-- Keep this candidate on the development branch pending owner review.
+- Develop in `overnight-run`. Promote only a green checkpoint with both matching verified packages. Do not overwrite the open PR or existing tags.

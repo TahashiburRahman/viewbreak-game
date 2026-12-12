@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0 · endurance cycle 1 (Android build 30000)
+
+- Added offline Daily dispatch, Practice weakest, and sector best/next-rank display.
+- Added readable Shield uptime/recharge, Dash and chain timing, with better offscreen relay markers.
+- Layered new original material details into all four arenas without adding collision.
+- Fixed same-tick defeat being overwritten, defeat clock drift, touch move speed exceeding Dash, and bots revisiting passed waypoints.
+- Expanded smoke, picker, HUD, outcome, movement and high-density scene reload coverage.
+
 ## 2.1.0 · development review (Android build 20101)
 
 - Reworked all ten survivors and all four enemy models for clearer play-scale silhouettes and back views. Added contact shadows in all four arenas.
@@ -13,4 +21,4 @@
 - Rebuilt Floodline, Falling Signal, Cinder Clinic and Signal Fault with distinct routes and threats.
 - Added persistent first- or third-person combat selection, dispatch objectives, and touch controls.
 
-No public release or merge was made from this branch.
+The earlier 2.0 and 2.1 review packages were not published as GitHub releases.

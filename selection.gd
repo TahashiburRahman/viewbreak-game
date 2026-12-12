@@ -26,6 +26,8 @@ var threat_figure: Node3D
 var threat_name: Label
 var threat_description: Label
 var clock := 0.0
+var dispatch_hint: Label
+var featured: Vector2i
 
 func setup(interface: CanvasLayer, characters: bool) -> void:
 	ui = interface
@@ -133,14 +135,48 @@ func setup(interface: CanvasLayer, characters: bool) -> void:
 	var back: Button = ui._button("Back", _back)
 	back.custom_minimum_size.x = 96
 	actions.add_child(back)
-	var space := Control.new()
-	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	actions.add_child(space)
+	# Capture once so the displayed dispatch cannot change under a tap at midnight.
+	featured = Roster.daily_pair(floori(Time.get_unix_time_from_system() / 86400.0), ui.game.MAPS.size())
+	var shortcut: Button = ui._button("Daily dispatch" if characters else "Practice weakest", _shortcut)
+	actions.add_child(shortcut)
+	dispatch_hint = ui._label("", 16, CYAN)
+	dispatch_hint.clip_text = true
+	dispatch_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions.add_child(dispatch_hint)
+	if characters:
+		dispatch_hint.text = "%s  /  %s" % [Roster.CHARACTERS[featured.x].name, ui.game.MAPS[featured.y].name]
 	var next: Button = ui._button("Choose map" if characters else "Deploy", _next, true)
 	next.custom_minimum_size.x = 166
 	actions.add_child(next)
 
 	_choose(ui.game.character_index if characters else ui.game.map_index)
+
+func _sector_best(index: int) -> int:
+	return maxi(0, int(ui.game.record.get_value("scores", str(entries[index].id), 0)))
+
+func _shortcut() -> void:
+	if choose_character:
+		ui.game.character_index = featured.x
+		ui.game.map_index = featured.y
+		ui.show_page("maps")
+		return
+	# Rotate through ties, preferring unscored sectors before recorded ones.
+	var first: int = (ui.game.map_index + 1) % entries.size()
+	var weakest := first
+	for offset in range(1, entries.size()):
+		var index := (first + offset) % entries.size()
+		if _sector_best(index) < _sector_best(weakest):
+			weakest = index
+	_choose(weakest)
+
+func _record_hint(index: int) -> String:
+	var best := _sector_best(index)
+	var ranks := ["Bronze", "Silver", "Gold"]
+	for i in ui.game.ROUTE_TARGETS.size():
+		var target: int = ui.game.ROUTE_TARGETS[i]
+		if best < target:
+			return "Best %06d   /   %d to %s" % [best, target - best, ranks[i]]
+	return "Best %06d   /   Gold" % best
 
 func _viewer(parent: Container, minimum: Vector2, expand := false) -> SubViewport:
 	var viewer := SubViewportContainer.new()
@@ -211,6 +247,7 @@ func _choose(index: int) -> void:
 	story_label.text = entry.story if choose_character else str(beat.get("briefing", entry.description))
 	overview.text = "Pick a survivor. All share the same combat toolkit." if choose_character else "Deploying as %s" % Roster.CHARACTERS[ui.game.character_index].name
 	if not choose_character:
+		dispatch_hint.text = _record_hint(index)
 		arena_badge.texture = load("res://assets/viewbreak/ui/arena_%s.svg" % entry.id)
 		threat_name.text = entry.faction
 		threat_name.add_theme_color_override("font_color", accent)

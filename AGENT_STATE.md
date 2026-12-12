@@ -1,11 +1,11 @@
 # Viewbreak overnight state
 
 - Run: `overnight-run`; cutoff 2026-12-13 09:00 Asia/Dhaka (03:00 UTC).
-- Current verified version: 2.1.0 (experiment v2). Cycle 1 target: v3 / 3.0.0.
-- Current phase: baseline passed; implementing and auditing cycle 1.
+- Current verified candidate: v3 / 3.0.0 (Android 30000).
+- Current phase: cycle 1 smoke, review, overload and package gates green; stage v3 then begin v4.
 - Done: read branch guide, development status, QA report and brief; inspected PR #2, created isolated branch from development 9f18c6d. Baseline Godot 4.7.2 smoke passed 64 checks and normal headless launch passed. Remote game/runtime file hashes match tested baseline; old documentation and screenshots were not build inputs.
-- Next: integrate outcome fixes, selection features, HUD, arena polish and soak; review, smoke, freeze source, export and verify APK and EXE, log and push. Promote verified versions only, via non-forced fast-forward, and keep PR #2 untouched.
-- Known bugs: same-tick lethal damage can be overwritten by interceptor victory; defeat timer advances the recorded game duration; Shield cooldown contrast in bright locations. Native Android and Windows execution not yet verified.
+- Next: verify Git refs and package availability, then begin v4. Address inherited burst-input preview texture growth first. Keep PR #2 untouched; promote green packaged checkpoints only.
+- Known limits: inherited same-frame picker preview retention on Linux llvmpipe; 238.63 ms worst sampled step with 256 forced concurrent bots. Native Android and Windows execution not yet verified.
 - Current parallel lanes: visuals, HUD, stress, packaging, audit and content (six GPT‑6.3 Astra subagents).
 - Live work lock: see local evidence directory for expiry; resume only once no writer is active. No ongoing continuous-run guarantee; scheduled checkpoints can resume from verified state.
 

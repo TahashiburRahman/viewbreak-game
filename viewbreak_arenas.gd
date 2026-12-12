@@ -95,7 +95,11 @@ func _shell(base: String, top: String, horizon: String, light: String) -> void:
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_color = Color(light)
 	env.ambient_light_energy = 0.68
-	env.fog_density = 0.006
+	# Keep the 32 m overhead board out of the haze; blend only distant skyline.
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 33.0
+	env.fog_depth_end = 92.0
+	env.fog_density = 0.42
 	env.fog_light_color = Color(horizon)
 	env.fog_sky_affect = 0
 	var sun := get_child(1) as DirectionalLight3D
@@ -166,6 +170,18 @@ func _bus(p: Vector3, paint: Color, ambulance := false) -> void:
 			_part(face+Vector3(k*0.93,0.77,0),Vector3(0.46,0.17,0.08),CREAM,"box",Vector3.ZERO,true)
 		for i in range(-3,4):
 			_part(p+Vector3(edge*1.36,1.84,i*length/7.0),Vector3(0.065,1.16,0.11),paint)
+	# The player reads cover from above: a grille, recessed roof hatches and
+	# rails give each parked vehicle depth without adding any physics bodies.
+	for flank: int in [-1, 1]:
+		_part(p + Vector3(1.12 * flank, 2.83, 0), Vector3(0.08, 0.07, length - 0.5), COAL)
+		if not ambulance:
+			var hatch := p + Vector3(0, 2.82, 2.38 * flank)
+			_part(hatch, Vector3(1.86, 0.06, 1.55), BRICK)
+			_part(hatch + Vector3.UP * 0.04, Vector3(1.63, 0.06, 1.31), STEEL_BLUE)
+			_part(hatch + Vector3.UP * 0.08, Vector3(1.71, 0.04, 0.09), COAL)
+	if not ambulance:
+		for louver in range(-2, 3):
+			_part(p + Vector3(0, 3.025, louver * 0.26), Vector3(1.10, 0.05, 0.10), CONCRETE)
 	if ambulance:
 		_part(p+Vector3.UP*3.03,Vector3(1.3,0.06,0.37),SCARLET)
 		_part(p+Vector3.UP*3.04,Vector3(0.37,0.06,1.33),SCARLET)
@@ -177,6 +193,14 @@ func _floodline() -> void:
 	for s: float in [-1.0,1.0]:
 		_tile(s*4.6,0,0.13,51,GOLD,0.035)
 		_tile(s*14.5,0,6.4,51,Color("3e676c"))
+		# Tidal canal coping and storm drains at the edge of the bridge.
+		for edge: int in [-1, 1]:
+			_tile(s * (14.5 + edge * 3.18), 0, 0.18, 51, COAL, 0.031)
+			_tile(s * (14.5 + edge * 2.96), 0, 0.10, 51, CONCRETE, 0.032)
+		for drain in range(-21, 24, 6):
+			_tile(s * 4.0, drain, 0.58, 1.45, INK, 0.04)
+			for rib in range(-2, 3):
+				_tile(s * 4.0, drain + rib * 0.236, 0.52, 0.08, CONCRETE, 0.054)
 		for k in range(-24,25,2):
 			_tile(s*(12+posmod(k*7,9)*0.57),k,1.3,0.08,SEA,0.034)
 			_tile(s*0.16,k,0.08,1.2,CREAM,0.034)
@@ -232,7 +256,21 @@ func _orbit() -> void:
 	for p: Vector3 in [Vector3(-3,0.04,2.5),Vector3(0,0.04,-14),Vector3(1.5,0.04,12)]:
 		_part(p,Vector3(7.5,0.016,7.5),INK,"tube")
 		_hoop(p+Vector3.UP*0.018,3.37,0.075,SEA)
+		# A compass rose embedded in each landing pad. The relay stays clear.
+		for notch in 24:
+			var theta := TAU * notch / 24.0
+			var radial := Vector3(sin(theta), 0, cos(theta))
+			var cardinal := notch % 6 == 0
+			_part(p + Vector3.UP * 0.017 + radial * 2.92,
+				Vector3(0.14 if cardinal else 0.07, 0.012, 0.62 if cardinal else 0.27),
+				CREAM if cardinal else STEEL_BLUE, "box", Vector3(0, theta, 0))
 	for s: int in [-1,1]:
+		# Panel seams on the maintenance apron, with recessed conduit rails.
+		for seam in range(-24, 25, 6):
+			_tile(s * 15.75, seam, 19.5, 0.082, STEEL_BLUE, 0.014)
+			_tile(s * 6.68, seam + 0.17, 1.15, 0.11, INK, 0.029)
+		for x in [6.25, 12.0, 18.0, 24.0]:
+			_tile(s * x, 0, 0.085, 51, STEEL_BLUE, 0.015)
 		for i in range(-23,25,3):
 			_tile(s*5.6,i,0.4,1.55,GOLD,0.037)
 		for j in 3:
@@ -280,6 +318,12 @@ func _clinic() -> void:
 			_base(p,Vector3(6,2.3,5),mint)
 			for side: int in [-1,1]:
 				_part(p+Vector3(1.53*side,2.83,0),Vector3(3.32,0.14,5.3),CREAM,"box",Vector3(0,0,-0.34*side))
+				# Bands wrap the sloped canvas, so the tents read from both views.
+				var tilt := Vector3(0, 0, -0.34 * side)
+				for strap in [-1.94, 1.94]:
+					_part(p + Vector3(1.53*side, 2.92, strap), Vector3(3.35, 0.06, 0.19), mint, "box", tilt)
+				_part(p + Vector3(1.53*side, 2.93, 0), Vector3(1.45, 0.055, 0.48), mint, "box", tilt)
+				_part(p + Vector3(1.53*side, 2.94, 0), Vector3(0.48, 0.055, 1.45), mint, "box", tilt)
 				var front := p + Vector3.BACK*side*2.53
 				_part(front+Vector3.UP*1.1,Vector3(1.9,2.2,0.052),INK)
 				_part(front+Vector3.UP*2.26,Vector3(3.5,0.36,0.06),GOLD)
@@ -321,7 +365,20 @@ func _fault() -> void:
 			_part(p+Vector3.UP*(1.49+h/2),Vector3(2,h,2),Color("92539c"),"rock",Vector3(0,0,s*0.18))
 			_part(p+Vector3(s*-h*0.12,1.38+h,0),Vector3(1.46,1.49,1.46),CRYSTAL,"point",Vector3(0,0,s*0.32))
 		for i in 3:
-			_base(Vector3(s*17,0,-5+i*9),Vector3(6.3,1.48,2.06),Color("724578"))
+			var slab := Vector3(s*17, 0, -5+i*9)
+			_base(slab, Vector3(6.3,1.48,2.06), Color("724578"))
+			# Broken inlays echo the shape of the distant aperture.
+			for cut in range(-2, 3):
+				var notch := slab + Vector3(cut * 1.12, 1.50, 0)
+				_part(notch, Vector3(0.63, 0.055, 0.63), INK, "box", Vector3(0, PI/4, 0))
+				_part(notch + Vector3.UP * 0.033, Vector3(0.34, 0.035, 0.34), CRYSTAL, "box", Vector3(0, PI/4, 0))
+		for branch in 7:
+			var root := Vector3(s * 22.5, 0.018, -21 + branch * 7)
+			var elbow := root + Vector3(-s * 4.4, 0, 1.7)
+			var end := elbow + Vector3(-s * 3.2, 0, -0.7)
+			_line(root, elbow, 0.03, INK)
+			_line(elbow, end, 0.03, INK)
+			_line(end, end + Vector3(-s * 1.4, 0, 0.9), 0.03, INK)
 		for i in 12:
 			var h := 5+posmod(i*17,13)
 			_part(Vector3(s*33,h*0.46,-31+i*6),Vector3(8,h,8),INK,"rock",Vector3(0,0,s*0.13))

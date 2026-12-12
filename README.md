@@ -1,4 +1,4 @@
-# Viewbreak 2.1.0
+# Viewbreak 3.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,14 +8,14 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 2.1.0 package |
+| Platform | Viewbreak 3.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-2.1.0-Android.apk` · signed test APK, build 20101 |
-| Windows (x64) | `Viewbreak-2.1.0-Windows-x64.zip` · extract the single standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-3.0.0-Android.apk` · signed test APK, build 30000 |
+| Windows (x64) | `Viewbreak-3.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
-These are development builds. Downloads were sent privately for review; there is no public release download for this checkpoint. See [SHA-256 checksums](docs/BUILD-SHA256SUMS.txt), [the changelog](CHANGELOG.md) and [what was tested](TEST_REPORT.md).
+Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
 
-## Gameplay videos
+## Gameplay videos (2.1.0)
 
 [![Preview of switching from overhead to combat on Floodline](docs/video/viewbreak-2.1-camera-switch.webp)](docs/video/viewbreak-2.1-camera-switch.mp4)
 
@@ -24,7 +24,11 @@ These are development builds. Downloads were sent privately for review; there is
 
 Recorded in Godot on Linux using the touch layout and scripted gameplay input. Not a phone or Windows device recording.
 
-## Screenshots
+## 3.0.0 sector selection
+
+![Actual v3 sector selection running in Linux Godot at a wide touch layout](docs/screenshots/v3-sector-picker.jpg)
+
+## Screenshots (2.1.0)
 
 | Overhead navigation | First-person scope | Third-person combat |
 | --- | --- | --- |
@@ -32,11 +36,11 @@ Recorded in Godot on Linux using the touch layout and scripted gameplay input. N
 
 [Character picker](docs/screenshots/character-picker.png) · [Map picker](docs/screenshots/map-picker.png) · [Camera settings](docs/screenshots/combat-camera-settings.png) · [Fire and Shield comparison](docs/screenshots/combat-2.1.jpg) · [Third-person survivor lineup](docs/screenshots/third-person-roster-2.1.jpg)
 
-The Linux captures include the actual Godot UI; the unchanged picker screens and overhead shot are from the early 2.1 checkpoint. The combat scope and animation shots and both clips are from the packaged 20101 runtime.
+These are historical Linux Godot captures from 2.1.0. They do not show the current picker, HUD or arena details.
 
 ## How a mission works
 
-Choose a survivor and a sector, then **Deploy**. Link three amber relays in
+Choose a survivor and a sector, then **Deploy**. **Daily dispatch** previews a rotating offline pairing; **Practice weakest** finds the sector with your lowest recorded score without replacing your survivor. Each sector shows the current best and next rank. Link three amber relays in
 overhead view. When the last relay connects, defeat the interceptor to complete
 the mission. Regular defeats are worth 100 points with a quick-chain bonus;
 the interceptor is worth 1,600. Try for Bronze (500), Silver (1,200) or Gold
@@ -61,7 +65,7 @@ Settings include a **Combat camera** choice: **First person** (default) or
 from Pause. Cover may briefly bring the third-person view to eye level to
 avoid clipping, without changing aim or firing position. Settings also include
 left-handed buttons, aim and movement sensitivity, reduced flashes, graphics
-profile and optional story.
+profile and optional story. In play, meters show Shield uptime/recharge, Dash cooldown and the remaining time to extend a scoring chain.
 
 ## Four sectors, ten survivors
 
@@ -78,7 +82,7 @@ backstories, not different stats.
 
 ## Development and testing
 
-This is a **development-branch candidate**, not a public release. Android export
+This is an **overnight experiment checkpoint**, not a claim of a public binary release. Android export
 uses a separate application ID, `com.tahashiburrahman.viewbreak`. The game is
 offline and has no audio or internet permission. Open `project.godot` in
 Godot 4.7.2 with the Compatibility renderer and matching export templates.
@@ -86,6 +90,7 @@ Godot 4.7.2 with the Compatibility renderer and matching export templates.
 ```sh
 godot --headless --path . --editor --import --quit
 godot --headless --path . -- --smoke-test
+godot --headless --fixed-fps 60 --path . --script tests/overnight_stress.gd -- --soak
 godot --headless --path . --script tests/dispatch_qa.gd -- --touch-ui
 godot --headless --path . --script tests/camera_qa.gd -- --touch-ui
 godot --headless --path . --script tests/viewbreak_touch_qa.gd -- --touch-ui

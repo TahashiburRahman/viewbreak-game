@@ -603,8 +603,7 @@ func _physics_process(delta: float) -> void:
 	if state != "play":
 		if state == "defeat":
 			defeat_time += delta
-			Models.animate(avatar, "defeat", elapsed, minf(defeat_time / 0.46, 1.0), delta)
-			elapsed += delta
+			Models.animate(avatar, "defeat", elapsed + defeat_time, minf(defeat_time / 0.46, 1.0), delta)
 		ui.refresh()
 		return
 	elapsed += delta
@@ -689,7 +688,7 @@ func _move_player(delta: float) -> void:
 			desired = dash_direction * 17.0
 			animation = "dash"
 		elif touch_mode:
-			desired = Vector3(touch_axis.x, 0, touch_axis.y) * (7.0 * move_sensitivity)
+			desired = (Vector3(touch_axis.x, 0, touch_axis.y) * move_sensitivity).limit_length() * 7.0
 			animation = "run" if desired.length() > 4.8 else "walk" if desired.length() > 0.45 else "idle"
 		elif not motion_lock and not ui.blocks_movement():
 			var offset := _cursor_offset()
@@ -949,13 +948,18 @@ func _update_bots(delta: float) -> void:
 			bot.route_time -= delta
 			if bot.route_time <= 0:
 				bot.route = district.walk_path(body.position, player.position)
+				bot.route_index = 0
 				bot.route_time = rng.randf_range(0.27, 0.48)
 			var route: PackedVector3Array = bot.route
-			for point in route:
-				step = point - body.position
-				step.y = 0
-				if step.length() > 0.6:
+			var waypoint := int(bot.get("route_index", 0))
+			while waypoint < route.size():
+				var to_waypoint := route[waypoint] - body.position
+				to_waypoint.y = 0
+				if to_waypoint.length_squared() > 0.36:
+					step = to_waypoint
 					break
+				waypoint += 1
+			bot.route_index = waypoint
 		var moving := (not sees or dist > float(active_map.reach)) and step.length_squared() > 0.03
 		body.velocity = step.normalized() * minf(4.1, float(active_map.speed) + elapsed * 0.009) if moving else Vector3.ZERO
 		body.move_and_slide()
@@ -1005,6 +1009,8 @@ func _update_bolts(delta: float) -> void:
 			node.position = next
 
 func _hit_bot(body: Object) -> void:
+	if state != "play":
+		return
 	for i in range(bots.size()):
 		var bot := bots[i]
 		if bot.body != body:
@@ -1115,6 +1121,8 @@ func _notice(message: String, seconds: float) -> void:
 	feedback_time = seconds
 
 func _smoke_test() -> void:
+	# The default-camera lane must not inherit a saved third-person preference.
+	set_combat_view(0)
 	_expect(state == "menu", "boot to menu")
 	var splash_path := str(ProjectSettings.get_setting("application/boot_splash/image"))
 	_expect(splash_path == "res://assets/viewbreak/ui/boot_splash.png" and FileAccess.file_exists(splash_path)
@@ -1128,6 +1136,15 @@ func _smoke_test() -> void:
 	await get_tree().process_frame
 	_click_button("Play")
 	_expect(ui.page == "characters" and Roster.CHARACTERS.size() == 10, "Play opens the ten-character roster")
+	await get_tree().process_frame
+	_click_button("Daily dispatch")
+	_expect(ui.page == "maps" and state == "menu", "daily dispatch previews a pairing before launch")
+	await get_tree().process_frame
+	var daily_courier := character_index
+	_click_button("Practice weakest")
+	_expect(ui.page == "maps" and map_index >= 0 and map_index < MAPS.size() and character_index == daily_courier,
+		"practice picks a valid sector without replacing the courier")
+	_click_button("Back")
 	await get_tree().process_frame
 	for index in Roster.CHARACTERS.size():
 		var entry: Dictionary = Roster.CHARACTERS[index]
