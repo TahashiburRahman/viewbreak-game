@@ -1,9 +1,9 @@
 extends Control
 
-const ART := "res://loading_apocalypse.png"
-const TEXT := Color("#f2efe6")
+const ART := "res://assets/viewbreak/ui/dispatch.webp"
+const TEXT := Color("#f2ebd8")
 const MUTED := Color("#c7bfad")
-const AMBER := Color("#e6bd81")
+const AMBER := Color("#ffbc62")
 
 
 class Activity extends Control:
@@ -21,10 +21,10 @@ class Activity extends Control:
 		var length := size.x * 0.24
 		var x := phase * (size.x + length) - length
 		draw_line(Vector2(maxf(x, 0), y), Vector2(minf(x + length, size.x), y),
-			Color("#e6bd81"), 2.0)
+			Color("#ffbc62"), 2.0)
 
 
-func setup(map_name: String) -> void:
+func setup(map_name: String, sector: String = "digital") -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var background := ColorRect.new()
@@ -32,9 +32,12 @@ func setup(map_name: String) -> void:
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if ResourceLoader.exists(ART):
+	var sector_art := "res://assets/viewbreak/ui/sector_%s.webp" % sector
+	if not ResourceLoader.exists(sector_art):
+		sector_art = ART
+	if ResourceLoader.exists(sector_art):
 		var image := TextureRect.new()
-		image.texture = load(ART)
+		image.texture = load(sector_art)
 		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -42,7 +45,7 @@ func setup(map_name: String) -> void:
 		image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	else:
 		var logo := TextureRect.new()
-		logo.texture = load("res://logo.svg")
+		logo.texture = load("res://viewbreak_logo.svg")
 		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -59,9 +62,9 @@ func setup(map_name: String) -> void:
 	status.offset_top = -147.0
 	status.offset_right = 424.0
 	status.offset_bottom = -46.0
-	status.add_child(_label("DEPLOYING", 13, AMBER))
+	status.add_child(_label("VIEWBREAK   /   DEPLOYING", 16, AMBER))
 	status.add_child(_label(map_name, 31, TEXT))
-	status.add_child(_label("Preparing the arena…", 14, MUTED))
+	status.add_child(_label("Preparing the sector.", 14, MUTED))
 	var activity := Activity.new()
 	activity.custom_minimum_size = Vector2(168, 10)
 	activity.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

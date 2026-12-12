@@ -2,11 +2,11 @@ extends Control
 
 const Roster = preload("res://roster.gd")
 const Models = preload("res://models.gd")
-const INK = Color("#090e16")
-const CARD = Color("#121d2c")
-const BORDER = Color("#2b3e53")
-const SOFT = Color("#a7b9cc")
-const CYAN = Color("#74edff")
+const INK = Color("#151f2b")
+const CARD = Color("#192737")
+const BORDER = Color("#3d6267")
+const SOFT = Color("#b6c7cb")
+const CYAN = Color("#62dad2")
 
 var ui: CanvasLayer
 var choose_character := false
@@ -16,6 +16,7 @@ var overview: Label
 var name_label: Label
 var region_label: Label
 var story_label: Label
+var arena_badge: TextureRect
 var preview: SubViewport
 var exhibit: Node3D
 var figure: Node3D
@@ -34,7 +35,7 @@ func setup(interface: CanvasLayer, characters: bool) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var background := ColorRect.new()
-	background.color = Color("#080e18")
+	background.color = Color("#101722")
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
@@ -54,7 +55,7 @@ func setup(interface: CanvasLayer, characters: bool) -> void:
 	header.alignment = BoxContainer.ALIGNMENT_END
 	layout.add_child(header)
 	var brand := TextureRect.new()
-	brand.texture = preload("res://logo.svg")
+	brand.texture = preload("res://viewbreak_logo.svg")
 	brand.custom_minimum_size = Vector2(194, 37)
 	brand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	brand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -109,6 +110,13 @@ func setup(interface: CanvasLayer, characters: bool) -> void:
 	details.add_child(briefing)
 	preview = _viewer(briefing, Vector2(0, 235), true)
 
+	if not characters:
+		arena_badge = TextureRect.new()
+		arena_badge.custom_minimum_size = Vector2(110, 70)
+		arena_badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		arena_badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		arena_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		briefing.add_child(arena_badge)
 	name_label = ui._label("", 27)
 	briefing.add_child(name_label)
 	if characters:
@@ -200,8 +208,9 @@ func _choose(index: int) -> void:
 	if choose_character:
 		region_label.text = entry.region
 	story_label.text = entry.story if choose_character else entry.description
-	overview.text = "Select a fighter to view their story." if choose_character else "Deploying as %s" % Roster.CHARACTERS[ui.game.character_index].name
+	overview.text = "Pick a survivor. All share the same combat toolkit." if choose_character else "Deploying as %s" % Roster.CHARACTERS[ui.game.character_index].name
 	if not choose_character:
+		arena_badge.texture = load("res://assets/viewbreak/ui/arena_%s.svg" % entry.id)
 		threat_name.text = entry.faction
 		threat_name.add_theme_color_override("font_color", accent)
 		threat_description.text = entry.threat

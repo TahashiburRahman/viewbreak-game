@@ -1,2 +1,7 @@
-# MR.CURSOR
-Use Godot 4 and GDScript. Keep the game offline, mouse-only, and silent. Both perspectives share one simulation. Keep models and assets original. Verify interactive behavior and Windows exports before reporting a pass. Update DEVELOPMENT_STATUS.md at checkpoints. README.md describes the current game and its source structure.
+# Viewbreak 2.0
+Use Godot 4.7.2 and GDScript. Keep the game offline and silent. Android touch and
+desktop mouse both control one shared overhead/first-person simulation. Keep
+models and assets original. Verify interactive behavior and label evidence as
+headless, rendered desktop, Android emulator, or physical Android as appropriate.
+Keep play, controls, restart, and pause reachable without a keyboard on Android.
+Update DEVELOPMENT_STATUS.md and README.md for material changes.

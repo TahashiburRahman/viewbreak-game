@@ -1,6 +1,10 @@
 extends Node3D
 class_name District
 
+const Roster = preload("res://roster.gd")
+const Relay = preload("res://assets/viewbreak/models/signal_relay.glb")
+const Crate = preload("res://assets/viewbreak/models/power_crate.glb")
+const Barrier = preload("res://assets/viewbreak/models/transit_barrier.glb")
 const EDGE := 26.0
 const CLEARANCE := 0.62
 const CYAN := Color("#00e5ff")
@@ -34,8 +38,47 @@ func _ready() -> void:
 	_build_facility(Vector3(13, 0, -9), "POWER RELAY", "02  /  SERVICE HALL", VIOLET)
 	_build_loading_bay(-1.0, CYAN)
 	_build_loading_bay(1.0, VIOLET)
+	_build_dispatch_landmarks()
 	_build_navigation()
 
+
+func _build_dispatch_landmarks() -> void:
+	# Faceted city skyline sits outside the collision perimeter; use repeatable profiles.
+	for side in [-1.0, 1.0]:
+		for i in range(9):
+			var h := 4.8 + float((i * 13 + int(side) * 17) & 7) * 1.39
+			var x: float = -29.0 + i * 7.2
+			var face := Vector3(x, h * 0.5, side * (36.7 + (i % 3) * 3.0))
+			_box(self, face, Vector3(4.3 + float(i % 3), h, 6.2), Color("#26344b"))
+			for floor_index in range(2, int(h), 3):
+				_box(self, Vector3(x, float(floor_index), face.z - side * 3.11), Vector3(2.5, 0.1, 0.03), Color("#889297"), 0.25)
+	_prop(Relay, Vector3(-2.0, 0, 12.7), Vector3(0.94, 1.82, 0.77))
+	_prop(Crate, Vector3(2.9, 0, 2.2), Vector3(1.17, 0.80, 0.92))
+	_prop(Barrier, Vector3(6.5, 0, 7.0), Vector3(2.48, 0.96, 0.72))
+	_box(self, Vector3(-2.0, 0.027, 12.7), Vector3(2.3, 0.024, 2.1), AMBER, 0.32)
+	_box(self, Vector3(-2.0, 0.039, 12.7), Vector3(2.05, 0.024, 1.85), DARK)
+	_label(self, "DISPATCH RELAY", Vector3(-2.0, 0.059, 13.9), WHITE, 76, 0.0032, true)
+	# Amber inlays identify the main street from both camera heights.
+	for z in range(-20, 20, 3):
+		_box(self, Vector3(-2.95, 0.038, z), Vector3(0.065, 0.022, 1.44), AMBER, 0.56)
+		_box(self, Vector3(2.95, 0.038, z), Vector3(0.065, 0.022, 1.44), AMBER, 0.56)
+
+func _prop(scene: PackedScene, at: Vector3, bounds: Vector3) -> void:
+	var model := scene.instantiate() as Node3D
+	add_child(model)
+	model.position = at
+	Roster.apply_vertex_paint(model)
+	var block := StaticBody3D.new()
+	block.collision_layer = 1
+	block.collision_mask = 0
+	add_child(block)
+	block.position = at + Vector3.UP * bounds.y * 0.5
+	var box := BoxShape3D.new()
+	box.size = bounds
+	var collision := CollisionShape3D.new()
+	collision.shape = box
+	block.add_child(collision)
+	_obstacles.append(Rect2(Vector2(at.x, at.z) - Vector2(bounds.x, bounds.z) * 0.5, Vector2(bounds.x, bounds.z)))
 
 func update_roofs(player_position: Vector3) -> void:
 	var location := Vector2(player_position.x, player_position.z)
@@ -96,15 +139,15 @@ func _build_lighting() -> void:
 	environment.background_color = Color("#17243a")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#bdcdff")
-	environment.ambient_light_energy = 0.68
+	environment.ambient_light_energy = 0.82
 	environment.fog_enabled = true
-	environment.fog_light_color = Color("#293a59")
-	environment.fog_density = 0.011
+	environment.fog_light_color = Color("#39465d")
+	environment.fog_density = 0.008
 	atmosphere.environment = environment
 	add_child(atmosphere)
 	var moon := DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-58, -27, 0)
-	moon.light_color = Color("#e1eaff")
+	moon.light_color = Color("#fff0d9")
 	moon.light_energy = 0.82
 	moon.shadow_enabled = true
 	moon.add_to_group("district_shadows")

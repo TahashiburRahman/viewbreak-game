@@ -2,12 +2,12 @@ extends CanvasLayer
 
 const Selection = preload("res://selection.gd")
 const LoadingScreen = preload("res://loading_screen.gd")
-const INK = Color("#08090d")
-const PANEL = Color("#11151f")
-const CYAN = Color("#00e5ff")
-const LILAC = Color("#a78bfa")
-const WHITE = Color("#f5f7fa")
-const MUTED = Color("#a4aec0")
+const INK = Color("#101722")
+const PANEL = Color("#192433")
+const CYAN = Color("#62dad2")
+const LILAC = Color("#ffbc62")
+const WHITE = Color("#f2ebd8")
+const MUTED = Color("#b6c7cb")
 const SAVE_PATH = "user://settings.cfg"
 
 var game: Node
@@ -16,6 +16,15 @@ var menu: Control
 var hud: Control
 var overlay: ColorRect
 var pause_button: Button
+var mobile_scope: Button
+var mobile_ability: Button
+var touch_guide: Control
+var goal_text: Label
+var goal_bar: ProgressBar
+var relay_indicator: Label
+var ability_frame: Control
+var left_handed := false
+var reduce_flash := false
 var reticle: Control
 var health_text: Label
 var hp_bar: ProgressBar
@@ -33,15 +42,46 @@ var graphics := 1
 var full := false
 var dimensions := [Vector2i(1024, 576), Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080)]
 
+class PrintLayer extends Control:
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#101722"))
+		for i in range(15):
+			var base := size.x * 0.60 + i * 36.0
+			draw_line(Vector2(base, 0), Vector2(base - size.y * 0.68, size.y), Color(0.32, 0.64, 0.54, 0.12), 1.0, true)
+		for y in range(0, int(size.y), 22):
+			draw_line(Vector2(0, y), Vector2(size.x, y), Color(0.14, 0.38, 0.26, 0.13), 1.0)
+		draw_line(Vector2(0, 9), Vector2(size.x, 9), Color("#ffbc62"), 6.0)
+
+class TouchGuide extends Control:
+	var game: Node
+	func _draw() -> void:
+		if game.touch_index < 0 or game.scoped:
+			return
+		var start: Vector2 = get_global_transform().affine_inverse() * Vector2(game.touch_start)
+		var drag := Vector2(game.touch_axis) * 66.0
+		draw_circle(start, 66.0, Color(0.03, 0.1, 0.07, 0.37))
+		draw_arc(start, 66.0, 0, TAU, 48, Color(0.62, 1.0, 0.81, 0.55), 2.0, true)
+		draw_circle(start + drag, 24.0, Color(0.62, 1.0, 0.81, 0.69))
+
 class ScopeMarks extends Control:
 	var shield_on := false
+	var has_lock := false
+	var hit_on := false
 	func _draw() -> void:
-		var middle := size * 0.5
-		var tint := Color("#00e5ff")
+		var middle := get_global_transform().affine_inverse() * get_viewport_rect().get_center()
+		var tint := Color("#ffbc62") if has_lock else Color("#62dad2")
+		var radius := minf(size.x, size.y) * 0.34
+		for corner in [Vector2(-1,-1), Vector2(-1,1), Vector2(1,-1), Vector2(1,1)]:
+			var point: Vector2 = middle + Vector2(corner) * radius
+			draw_line(point, point - Vector2(corner.x * 32, 0), tint, 2, true)
+			draw_line(point, point - Vector2(0, corner.y * 32), tint, 2, true)
 		for axis in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 			draw_line(middle + axis * 7, middle + axis * 19, tint, 1.5, true)
 		draw_circle(middle, 1.25, Color.WHITE)
 		draw_arc(middle, 30, 0, TAU, 48, Color(0.0, 0.9, 1.0, 0.23), 1.0, true)
+		if hit_on:
+			for direction in [Vector2(-1,-1), Vector2(-1,1), Vector2(1,-1), Vector2(1,1)]:
+				draw_line(middle + Vector2(direction) * 10, middle + Vector2(direction) * 17, Color("#ffbc62"), 3.0, true)
 		if shield_on:
 			draw_rect(Rect2(Vector2(5, 5), size - Vector2(10, 10)), Color(0.0, 0.9, 1.0, 0.64), false, 4)
 
@@ -52,24 +92,43 @@ func setup(controller: Node) -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_viewport().size_changed.connect(_fit_safe_area)
+	_fit_safe_area()
 	settings.load(SAVE_PATH)
+	left_handed = bool(settings.get_value("touch", "left_handed", false))
+	reduce_flash = bool(settings.get_value("display", "reduce_flash", false))
 	game.look_sensitivity = clampf(float(settings.get_value("mouse", "look", 1.0)), 0.2, 2.5)
 	game.move_sensitivity = clampf(float(settings.get_value("mouse", "move", 1.0)), 0.4, 2.5)
 	game.dead_zone = clampf(float(settings.get_value("mouse", "dead_zone", 0.7)), 0.2, 2.0)
 	resolution_index = clampi(int(settings.get_value("display", "resolution", 1)), 0, dimensions.size() - 1)
-	graphics = clampi(int(settings.get_value("display", "graphics", 1)), 0, 1)
+	graphics = clampi(int(settings.get_value("display", "graphics", 0 if game.touch_mode else 1)), 0, 1)
 	full = bool(settings.get_value("display", "fullscreen", false))
 	_apply_graphics()
-	if DisplayServer.get_name() != "headless" and settings.has_section("display"):
+	if not game.touch_mode and DisplayServer.get_name() != "headless" and settings.has_section("display"):
 		_apply_window()
 	_build_hud()
 	show_page("menu")
+
+func _fit_safe_area() -> void:
+	if not OS.has_feature("android"):
+		return
+	var window_size := Vector2(get_window().size)
+	var safe := DisplayServer.get_display_safe_area()
+	var designed := get_viewport().get_visible_rect().size
+	if window_size.x < 1 or window_size.y < 1 or safe.size.x < 1 or safe.size.y < 1:
+		return
+	var scale_factor := designed / window_size
+	root.offset_left = clampf(safe.position.x * scale_factor.x, 0, 100)
+	root.offset_top = clampf(safe.position.y * scale_factor.y, 0, 100)
+	root.offset_right = -clampf((window_size.x - safe.end.x) * scale_factor.x, 0, 100)
+	root.offset_bottom = -clampf((window_size.y - safe.end.y) * scale_factor.y, 0, 100)
 
 func _style(color: Color, line: Color, width: int = 1) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = color
 	box.border_color = line
 	box.set_border_width_all(width)
+	box.set_corner_radius_all(6)
 	box.content_margin_left = 16
 	box.content_margin_right = 16
 	box.content_margin_top = 8
@@ -87,14 +146,14 @@ func _label(value: String, px: int, color: Color = WHITE) -> Label:
 func _button(title: String, action: Callable, primary: bool = false) -> Button:
 	var button := Button.new()
 	button.text = title
-	button.custom_minimum_size.y = 42
+	button.custom_minimum_size.y = 54 if game.touch_mode else 42
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_font_size_override("font_size", 17)
 	button.add_theme_color_override("font_color", INK if primary else WHITE)
 	button.add_theme_color_override("font_hover_color", INK)
 	button.add_theme_color_override("font_pressed_color", INK)
-	button.add_theme_stylebox_override("normal", _style(CYAN if primary else PANEL, CYAN if primary else Color("#344255")))
+	button.add_theme_stylebox_override("normal", _style(CYAN if primary else PANEL, CYAN if primary else Color("#395767")))
 	button.add_theme_stylebox_override("hover", _style(Color("#91f4ff"), CYAN))
 	button.add_theme_stylebox_override("pressed", _style(LILAC, LILAC))
 	button.pressed.connect(action)
@@ -113,7 +172,7 @@ func _pin(control: Control, anchor: Vector2, rect: Rect2) -> void:
 func _panel(parent: Control, anchor: Vector2, rect: Rect2) -> VBoxContainer:
 	var frame := PanelContainer.new()
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_theme_stylebox_override("panel", _style(Color(0.031, 0.042, 0.065, 0.9), Color("#344255")))
+	frame.add_theme_stylebox_override("panel", _style(Color(0.027, 0.081, 0.060, 0.92), Color("#395767")))
 	parent.add_child(frame)
 	_pin(frame, anchor, rect)
 	var content := VBoxContainer.new()
@@ -128,7 +187,7 @@ func _progress(maximum: float, color: Color) -> ProgressBar:
 	bar.show_percentage = false
 	bar.max_value = maximum
 	var base := StyleBoxFlat.new()
-	base.bg_color = Color("#273248")
+	base.bg_color = Color("#293d4b")
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = color
 	bar.add_theme_stylebox_override("background", base)
@@ -141,24 +200,31 @@ func _build_hud() -> void:
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var vital := _panel(hud, Vector2.ZERO, Rect2(23, 23, 220, 95))
+	var vital := _panel(hud, Vector2.ZERO, Rect2(42, 15, 200, 85))
 	health_text = _label("", 16, CYAN)
 	vital.add_child(health_text)
 	hp_bar = _progress(100, CYAN)
 	vital.add_child(hp_bar)
 	score_text = _label("", 22)
 	vital.add_child(score_text)
-	var mode := _panel(hud, Vector2(0.5, 0), Rect2(-171, 23, 342, 62))
+	var mode := _panel(hud, Vector2(0.5, 0), Rect2(-162, 15, 324, 75))
 	location_text = _label("", 13, CYAN)
 	location_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mode.add_child(location_text)
 	status_text = _label("", 16)
 	status_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mode.add_child(status_text)
+	goal_text = _label("", 14, LILAC)
+	goal_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mode.add_child(goal_text)
+	goal_bar = _progress(1, LILAC)
+	mode.add_child(goal_bar)
 	pause_button = _button("Pause", game.pause_game)
 	hud.add_child(pause_button)
-	_pin(pause_button, Vector2(1, 0), Rect2(-122, 23, 99, 42))
-	var abilities := _panel(hud, Vector2(0, 1), Rect2(23, -86, 245, 63))
+	_pin(pause_button, Vector2(1, 0), Rect2(-166, 15, 124, 58))
+	var abilities := _panel(hud, Vector2(0, 1), Rect2(42, -80, 220, 63))
+	ability_frame = abilities.get_parent() as Control
+	ability_frame.visible = not game.touch_mode
 	ability_text = _label("", 15, LILAC)
 	abilities.add_child(ability_text)
 	ability_bar = _progress(1, LILAC)
@@ -166,6 +232,10 @@ func _build_hud() -> void:
 	notice_text = _label("", 17, CYAN)
 	notice_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud.add_child(notice_text)
+	relay_indicator = _label("▼", 30, LILAC)
+	relay_indicator.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hud.add_child(relay_indicator)
+	relay_indicator.size = Vector2(40, 40)
 	_pin(notice_text, Vector2(0.5, 1), Rect2(-220, -60, 440, 36))
 	reticle = ScopeMarks.new()
 	reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -175,6 +245,31 @@ func _build_hud() -> void:
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var guide := TouchGuide.new()
+	guide.game = game
+	touch_guide = guide
+	touch_guide.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(touch_guide)
+	touch_guide.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mobile_scope = _button("Scope", game.toggle_mobile_scope, true)
+	mobile_ability = _button("Dash", game._ability)
+	for button in [mobile_scope, mobile_ability]:
+		hud.add_child(button)
+		button.visible = game.touch_mode
+		button.add_theme_font_size_override("font_size", 25)
+	_layout_touch()
+
+func _layout_touch() -> void:
+	var side := Vector2(0, 1) if left_handed else Vector2(1, 1)
+	var start := 42.0 if left_handed else -220.0
+	_pin(mobile_scope, side, Rect2(start, -106, 178, 84))
+	_pin(mobile_ability, side, Rect2(start, -191, 178, 72))
+
+func mobile_blocks(point: Vector2) -> bool:
+	for button in [pause_button, mobile_scope, mobile_ability]:
+		if button.is_visible_in_tree() and button.get_global_rect().grow(4).has_point(point):
+			return true
+	return false
 
 func blocks_movement() -> bool:
 	return pause_button.visible and pause_button.get_global_rect().grow(9).has_point(root.get_global_mouse_position())
@@ -185,22 +280,51 @@ func refresh() -> void:
 	health_text.text = "VITALS   %03d / 100" % game.health
 	hp_bar.value = game.health
 	score_text.text = "%06d  SCORE" % game.score
+	if game.relay_stage < 3:
+		goal_text.text = "RELAYS %d / 3  •  HAZARD %d" % [game.relay_stage, game.heat_level]
+		goal_bar.value = float(game.relay_stage) / 3.0
+	elif game.interceptor_hp > 0:
+		goal_text.text = game.interceptor_name.to_upper()
+		goal_bar.value = float(game.interceptor_hp) / float(game.interceptor_max_hp)
+	else:
+		goal_text.text = "INTERCEPTOR INBOUND"
+		goal_bar.value = 0
+	relay_indicator.visible = not game.scoped and game.relay_stage < 3
+	if relay_indicator.visible:
+		var center: Vector2 = hud.size * 0.5
+		var rel: Vector2 = hud.get_global_transform().affine_inverse() * game.overhead.unproject_position(game.relay_position())
+		var point := Vector2(clampf(rel.x, 64, hud.size.x - 64), clampf(rel.y, 126, hud.size.y - 110))
+		if point.distance_to(rel) > 1:
+			var drift := rel - center
+			relay_indicator.text = ("▶" if drift.x > 0 else "◀") if absf(drift.x / hud.size.x) > absf(drift.y / hud.size.y) else ("▼" if drift.y > 0 else "▲")
+		else:
+			relay_indicator.text = "▼"
+		relay_indicator.position = point - Vector2(20, 56)
 	var zoom: float = 70.0 / game.scope.fov if game.scoped else 19.0 / game.overhead.size
-	status_text.text = "%s   /   %.1f×" % ["3D SCOPE" if game.scoped else "2D EXPLORATION", zoom]
+	status_text.text = "SCOPE  •  Swipe aim / tap fire" if game.touch_mode and game.scoped else "OVERHEAD  •  Drag to move" if game.touch_mode else "%s   /   %.1f×" % ["3D SCOPE" if game.scoped else "OVERHEAD", zoom]
 	var cooldown: float = game.shield_timer if game.scoped else game.dash_timer
 	var maximum := 7.0 if game.scoped else 2.8
 	ability_bar.value = 1.0 - cooldown / maximum
 	ability_text.text = "%s   %s" % ["SHIELD" if game.scoped else "DASH", "%.1fs" % cooldown if cooldown > 0 else "READY"]
 	reticle.visible = game.scoped
 	reticle.shield_on = game.shield_left > 0
+	reticle.has_lock = game.aim_lock
+	reticle.hit_on = game.hit_feedback > 0
 	reticle.queue_redraw()
-	pause_button.text = "Release RMB" if game.scoped else "Pause"
-	pause_button.disabled = game.scoped
+	pause_button.text = "Release RMB" if game.scoped and not game.touch_mode else "Pause"
+	pause_button.disabled = game.scoped and not game.touch_mode
+	if game.touch_mode:
+		mobile_scope.text = "Overhead" if game.scoped else "Scope"
+		mobile_ability.text = ("Shield" if game.scoped else "Dash") if cooldown <= 0 else "%.1fs" % cooldown
+		mobile_ability.disabled = cooldown > 0
+		touch_guide.queue_redraw()
 	notice_text.text = game.feedback if game.feedback_time > 0 else ""
 	# No synchronous GPU readback on RMB transitions.
 	var flash: float = clampf(game.transition / 0.07, 0.0, 1.0)
 	var damage: float = game.damage_flash / 0.32
-	overlay.color = Color(0.82, 0.1, 0.35, damage * 0.24) if damage > flash else Color(0.11, 0.65, 0.88, flash * 0.25)
+	overlay.color = Color(0.82, 0.1, 0.35, damage * 0.24) if damage > flash else Color(0.10, 0.64, 0.44, flash * 0.14)
+	if reduce_flash:
+		overlay.color.a = 0
 
 func show_page(name: String) -> void:
 	page = name
@@ -220,7 +344,10 @@ func show_page(name: String) -> void:
 	if name == "loading":
 		var loading := LoadingScreen.new()
 		menu.add_child(loading)
-		loading.setup(game.MAPS[game.map_index].name)
+		loading.setup(game.MAPS[game.map_index].name, game.MAPS[game.map_index].id)
+		return
+	if name == "menu":
+		_build_title()
 		return
 	if name == "characters" or name == "maps":
 		var selection := Selection.new()
@@ -236,21 +363,6 @@ func show_page(name: String) -> void:
 	var content := _panel(menu, Vector2(0.5, 0.5), Rect2(-width / 2, -height / 2, width, height))
 	content.add_theme_constant_override("separation", 9)
 	match name:
-		"menu":
-			var logo := TextureRect.new()
-			logo.texture = load("res://logo.svg")
-			logo.custom_minimum_size.y = 71
-			logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			content.add_child(logo)
-			var tagline := _label("One Mouse. Two Dimensions.", 17, MUTED)
-			tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			content.add_child(tagline)
-			content.add_child(_button("Play", func(): show_page("characters"), true))
-			content.add_child(_button("Controls", func(): show_page("controls")))
-			content.add_child(_button("Settings", func(): _open_settings("menu")))
-			content.add_child(_button("Exit", func(): get_tree().quit()))
 		"pause":
 			content.add_child(_label("Paused", 35))
 			content.add_child(_button("Resume", game.resume_game, true))
@@ -258,19 +370,61 @@ func show_page(name: String) -> void:
 			content.add_child(_button("Settings", func(): _open_settings("pause")))
 			content.add_child(_button("Main menu", game.main_menu))
 			content.add_child(_button("Exit game", func(): get_tree().quit()))
-		"defeat":
-			content.add_child(_label("Signal lost", 38))
-			content.add_child(_label("%06d score" % game.score, 22, CYAN))
+		"defeat", "victory":
+			content.add_child(_label("Dispatch complete" if name == "victory" else "Signal lost", 38))
+			content.add_child(_label("%06d  /  RUN SCORE" % game.score, 22, CYAN))
+			content.add_child(_label("SECTOR BEST  %06d" % game.best_score, 17, MUTED))
+			content.add_child(_label("SIGNAL  /  %s" % ["UNRANKED", "BRONZE", "SILVER", "GOLD"][game.rank_index], 17, LILAC))
+			content.add_child(_label("TIME  %02d:%02d   /   HAZARD  %d" % [int(game.elapsed) / 60, int(game.elapsed) % 60, game.heat_level], 16, MUTED))
 			content.add_child(_button("Restart", game.start, true))
 			content.add_child(_button("Main menu", game.main_menu))
 			content.add_child(_button("Exit game", func(): get_tree().quit()))
 		"controls":
 			content.add_child(_label("Controls", 34))
-			for line in ["Move the cursor to walk or run", "Hold right-click to aim in 3D", "Release right-click to return to 2D", "Left-click to interact or fire", "Scroll to change zoom", "Middle-click to dash or shield", "Click Pause in 2D, or use Mouse Back"]:
+			var lines := ["Drag on the field to move; lift to stop.", "Tap Scope to enter first person.", "Swipe to aim; tap the field to fire.", "Tap Overhead to run again.", "Dash on the ground. Shield in the scope.", "Walk across a mint cross to recover health."] if game.touch_mode else ["Move the cursor to walk or run", "Hold right-click to aim in 3D", "Release right-click to return overhead", "Left-click to interact or fire", "Scroll to change zoom", "Middle-click to dash or shield", "Escape or Mouse Back pauses the run"]
+			for line in lines:
 				content.add_child(_label(line, 18, MUTED))
 			content.add_child(_button("Back", func(): show_page("menu"), true))
 		"settings":
 			_build_settings(content)
+
+func _build_title() -> void:
+	var print_layer := PrintLayer.new()
+	print_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu.add_child(print_layer)
+	print_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	print_layer.resized.connect(print_layer.queue_redraw)
+	var title := _panel(menu, Vector2(0.5, 0.5), Rect2(-520, -242, 510, 485))
+	title.add_theme_constant_override("separation", 10)
+	var mark := TextureRect.new()
+	mark.texture = load("res://viewbreak_logo.svg")
+	mark.custom_minimum_size = Vector2(0, 145)
+	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.add_child(_label("COURIER DISPATCH    /    OFFLINE ARCADE", 16, LILAC))
+	title.add_child(mark)
+	title.add_child(_label("Find the route from above.", 29, WHITE))
+	var device_hint := _label("Drag to run. Tap Scope to fight." if game.touch_mode else "Move to run. Hold right-click to fight.", 19, MUTED)
+	title.add_child(device_hint)
+	title.add_child(_button("Play", func(): show_page("characters"), true))
+	title.add_child(_button("Field controls", func(): show_page("controls")))
+	title.add_child(_button("Settings", func(): _open_settings("menu")))
+	if not game.touch_mode:
+		title.add_child(_button("Exit", func(): get_tree().quit()))
+	var briefing := _panel(menu, Vector2(0.5, 0.5), Rect2(16, -242, 504, 485))
+	briefing.add_theme_constant_override("separation", 14)
+	briefing.add_child(_label("01  /  SURVIVAL PROTOCOL", 17, LILAC))
+	briefing.add_child(_label("Fight it at street level.", 31))
+	var poster := TextureRect.new()
+	poster.texture = load("res://assets/viewbreak/ui/dispatch.webp")
+	poster.custom_minimum_size = Vector2(0, 257)
+	poster.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	poster.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	poster.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	briefing.add_child(poster)
+	briefing.add_child(_label("4 SECTORS   /   10 SURVIVORS", 18, CYAN))
+	briefing.add_child(_label("Link three relays. Defeat the interceptor.", 18, MUTED))
 
 func _open_settings(back: String) -> void:
 	settings_back = back
@@ -302,22 +456,37 @@ func _select(parent: VBoxContainer, title: String, options: Array, selected: int
 
 func _build_settings(content: VBoxContainer) -> void:
 	content.add_child(_label("Settings", 34))
-	_slider(content, "Mouse sensitivity", 0.2, 2.5, game.look_sensitivity, func(value): game.look_sensitivity = value)
+	_slider(content, "Aim sensitivity", 0.2, 2.5, game.look_sensitivity, func(value): game.look_sensitivity = value)
 	_slider(content, "Movement sensitivity", 0.4, 2.5, game.move_sensitivity, func(value): game.move_sensitivity = value)
-	_slider(content, "Movement dead zone", 0.2, 2.0, game.dead_zone, func(value): game.dead_zone = value)
+	if not game.touch_mode:
+		_slider(content, "Movement dead zone", 0.2, 2.0, game.dead_zone, func(value): game.dead_zone = value)
 	_select(content, "Graphics quality", ["Performance", "Quality"], graphics, func(index):
 		graphics = index
 		_apply_graphics())
-	_select(content, "Window resolution", ["1024 × 576", "1280 × 720", "1600 × 900", "1920 × 1080"], resolution_index, func(index):
-		resolution_index = index
-		_apply_window())
-	var fullscreen := CheckButton.new()
-	fullscreen.text = "Fullscreen"
-	fullscreen.button_pressed = full
-	fullscreen.toggled.connect(func(enabled):
-		full = enabled
-		_apply_window())
-	content.add_child(fullscreen)
+	if game.touch_mode:
+		var left := CheckButton.new()
+		left.text = "Action buttons on left"
+		left.button_pressed = left_handed
+		left.toggled.connect(func(enabled):
+			left_handed = enabled
+			_layout_touch())
+		content.add_child(left)
+	else:
+		_select(content, "Window resolution", ["1024 × 576", "1280 × 720", "1600 × 900", "1920 × 1080"], resolution_index, func(index):
+			resolution_index = index
+			_apply_window())
+		var fullscreen := CheckButton.new()
+		fullscreen.text = "Fullscreen"
+		fullscreen.button_pressed = full
+		fullscreen.toggled.connect(func(enabled):
+			full = enabled
+			_apply_window())
+		content.add_child(fullscreen)
+	var flash := CheckButton.new()
+	flash.text = "Reduce screen flashes"
+	flash.button_pressed = reduce_flash
+	flash.toggled.connect(func(enabled): reduce_flash = enabled)
+	content.add_child(flash)
 	content.add_child(_button("Done", func():
 		_save_settings()
 		show_page(settings_back), true))
@@ -334,6 +503,7 @@ func _apply_window() -> void:
 
 func _apply_graphics() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_2X if graphics == 1 else Viewport.MSAA_DISABLED
+	get_viewport().scaling_3d_scale = 0.78 if game.touch_mode and graphics == 0 else 1.0
 	for light in get_tree().get_nodes_in_group("district_shadows"):
 		light.shadow_enabled = graphics == 1
 
@@ -344,4 +514,6 @@ func _save_settings() -> void:
 	settings.set_value("display", "graphics", graphics)
 	settings.set_value("display", "resolution", resolution_index)
 	settings.set_value("display", "fullscreen", full)
+	settings.set_value("display", "reduce_flash", reduce_flash)
+	settings.set_value("touch", "left_handed", left_handed)
 	settings.save(SAVE_PATH)

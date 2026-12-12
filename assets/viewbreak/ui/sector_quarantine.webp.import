@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dhs561ygr7guf"
-path="res://.godot/imported/loading_apocalypse.png-b41c46ff8a8bf056b5fe0de2350cd86f.ctex"
+uid="uid://chxdqxhhsg7j7"
+path="res://.godot/imported/sector_quarantine.webp-cc1c848cb0a8aa1adf7939356ac4ee89.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://loading_apocalypse.png"
-dest_files=["res://.godot/imported/loading_apocalypse.png-b41c46ff8a8bf056b5fe0de2350cd86f.ctex"]
+source_file="res://assets/viewbreak/ui/sector_quarantine.webp"
+dest_files=["res://.godot/imported/sector_quarantine.webp-cc1c848cb0a8aa1adf7939356ac4ee89.ctex"]
 
 [params]
 

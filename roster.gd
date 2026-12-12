@@ -1,6 +1,18 @@
 extends RefCounted
 
 const Models = preload("res://models.gd")
+const Courier = preload("res://assets/viewbreak/models/courier.glb")
+
+static var _paint: StandardMaterial3D
+
+static func apply_vertex_paint(scene: Node3D) -> void:
+	if _paint == null:
+		_paint = StandardMaterial3D.new()
+		_paint.vertex_color_use_as_albedo = true
+		_paint.roughness = 0.82
+	for node in scene.find_children("*", "MeshInstance3D", true, false):
+		node.material_override = _paint
+
 
 const Survivor = preload("res://survivor_base.gd")
 const Gear = preload("res://survivor_gear.gd")
@@ -13,6 +25,19 @@ const IDLE_POSES = [Vector3(-0.06, 0.035, 0.12), Vector3(0.01, -0.035, -0.09), V
 static func character(index: int) -> Node3D:
 	var variant := clampi(index, 0, CHARACTERS.size() - 1)
 	var outfit: Dictionary = CHARACTERS[variant]
+	if variant == 0:
+		var imported: Node3D = Courier.instantiate()
+		var courier := imported.get_node("Courier") as Node3D
+		imported.remove_child(courier)
+		imported.free()
+		courier.get_node("Body/LegR/Shin2").name = "Shin"
+		apply_vertex_paint(courier)
+		var grip := courier.get_node("Body/ArmR/Grip") as Node3D
+		var tool := Models.blaster()
+		grip.add_child(tool)
+		tool.scale = Vector3.ONE * 0.64
+		courier.set_meta("idle_pose", IDLE_POSES[variant])
+		return courier
 	var model := Survivor.build(variant, outfit)
 	Gear.dress(model, variant, outfit)
 	model.scale = SHAPES[variant]

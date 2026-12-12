@@ -16,6 +16,19 @@ const SCOPE_GRACE_COOLDOWN = 3.0
 const SCOPE_ASSIST_RANGE = 16.0
 const BOT_REACTION = 0.7
 const ENEMY_VOLLEY_GAP = 0.55
+const ROUTE_TARGETS := [500, 1200, 2400]
+const RELAY_ROUTES := [
+	[Vector3(0, 0, 12.0), Vector3(1.5, 0, -5.0), Vector3(-2, 0, -19.0)],
+	[Vector3(1.5, 0, 12.0), Vector3(-3, 0, 2.5), Vector3(0, 0, -14.0)],
+	[Vector3(0, 0, 13.0), Vector3(-1, 0, -8.0), Vector3(1, 0, -21.5)],
+	[Vector3(0, 0, 13.0), Vector3(3.3, 0, -5.0), Vector3(0, 0, -17.0)],
+]
+const INTERCEPTORS := [
+	{"name":"Signal Warden","hp":7}, {"name":"Kepler Interceptor","hp":8},
+	{"name":"Cordon Breaker","hp":6}, {"name":"Vault Colossus","hp":9},
+]
+const RECORD_PATH := "user://cursor-records.cfg"
+const TOUCH_RADIUS := 114.0
 
 const MAPS := [
 	{"id": "digital", "name": "The Digital District", "faction": "Security robots", "kind": "robot", "accent": Color("#54e6ff"),
@@ -86,8 +99,35 @@ var move_sensitivity := 1.0
 var dead_zone := 0.7
 var simulate := false
 var smoke_failed := false
+var touch_mode := false
+var touch_index := -1
+var touch_start := Vector2.ZERO
+var touch_at := Vector2.ZERO
+var touch_travel := 0.0
+var touch_axis := Vector2.ZERO
+var record := ConfigFile.new()
+var chain := 0
+var chain_left := 0.0
+var rank_index := 0
+var best_score := 0
+var previous_run_best := 0
+var aim_lock := false
+var heat_level := 1
+var hit_feedback := 0.0
+var relay_stage := 0
+var relay_beacon: Node3D
+var operator_ring: Node3D
+var interceptor_hp := 0
+var interceptor_max_hp := 0
+var interceptor_name := ""
+var interceptor_wait := 0.0
+
+func relay_position() -> Vector3:
+	return RELAY_ROUTES[map_index][mini(relay_stage, 2)]
 
 func _ready() -> void:
+	touch_mode = OS.has_feature("android") or "--touch-ui" in OS.get_cmdline_user_args()
+	record.load(RECORD_PATH)
 	district = District.new()
 	add_child(district)
 	overhead = Camera3D.new()
@@ -154,6 +194,15 @@ func start() -> void:
 	player.position = Vector3(0, 0, 8)
 	avatar = Roster.character(character_index)
 	player.add_child(avatar)
+	operator_ring = _ring(Color("#62dad2"), 0.6)
+	player.add_child(operator_ring)
+	operator_ring.position.y = 0.06
+	relay_beacon = _ring(Color("#ffbc62"), 1.07)
+	arena.add_child(relay_beacon)
+	var relay_light := _mesh(CylinderMesh.new(), Color("#ffbc62"))
+	relay_light.scale = Vector3(0.10, 1.05, 0.10)
+	relay_light.position.y = 0.65
+	relay_beacon.add_child(relay_light)
 	if is_instance_valid(weapon):
 		scope.remove_child(weapon)
 		weapon.queue_free()
@@ -173,6 +222,20 @@ func start() -> void:
 	player.add_child(shield)
 	health = 100
 	score = 0
+	chain = 0
+	chain_left = 0
+	rank_index = 0
+	heat_level = 1
+	hit_feedback = 0
+	relay_stage = 0
+	interceptor_hp = 0
+	interceptor_max_hp = 0
+	interceptor_name = str(INTERCEPTORS[map_index].name)
+	interceptor_wait = 0.0
+	relay_beacon.position = relay_position() + Vector3.UP * 0.11
+	best_score = int(record.get_value("scores", str(active_map.id), 0))
+	previous_run_best = best_score
+	_clear_touch()
 	elapsed = 0
 	spawn_timer = 2.8
 	fire_timer = 0
@@ -207,7 +270,7 @@ func start() -> void:
 		item.position = point + Vector3.UP * 0.65
 		pickups.append({"node": item, "point": point, "delay": 0.0})
 	ui.show_page("play")
-	_notice(str(active_map.name).to_upper(), 2.5)
+	_notice("Touch: drag to the amber relay" if touch_mode else "Follow the amber relay in overhead", 4.0)
 
 func pause_game() -> void:
 	if state != "play":
@@ -228,11 +291,64 @@ func main_menu() -> void:
 	ui.show_page("menu")
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == "play" and not simulate:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(ui):
+		match ui.page:
+			"play": pause_game()
+			"pause": resume_game()
+			"settings": ui.show_page(ui.settings_back)
+			"maps": ui.show_page("characters")
+			"controls", "characters", "defeat", "victory": main_menu()
+		return
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and state == "play" and not simulate:
 		pause_game()
 
+func _clear_touch() -> void:
+	touch_index = -1
+	touch_axis = Vector2.ZERO
+	touch_travel = 0.0
+
+func toggle_mobile_scope() -> void:
+	if state == "play":
+		_set_scope(not scoped)
+
+func _mobile_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			if touch_index >= 0 or ui.mobile_blocks(event.position):
+				return
+			touch_index = event.index
+			touch_start = event.position
+			touch_at = event.position
+			touch_travel = 0.0
+		elif event.index == touch_index:
+			var tap: bool = not event.canceled and maxf(touch_travel, touch_start.distance_to(event.position)) <= 20
+			_clear_touch()
+			if tap and scoped and transition <= 0:
+				_fire()
+		else:
+			return
+		get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag and event.index == touch_index:
+		touch_travel = maxf(touch_travel, event.position.distance_to(touch_start))
+		if scoped:
+			var movement: Vector2 = event.position - touch_at
+			yaw -= movement.x * 0.004 * look_sensitivity
+			pitch = clampf(pitch - movement.y * 0.004 * look_sensitivity, -1.22, 1.22)
+		else:
+			var offset: Vector2 = event.position - touch_start
+			touch_axis = offset.normalized() * clampf((offset.length() - 12.0) / (TOUCH_RADIUS - 12.0), 0.0, 1.0)
+		touch_at = event.position
+		get_viewport().set_input_as_handled()
+
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and state == "play" and not simulate:
+		pause_game()
+		get_viewport().set_input_as_handled()
+		return
 	if state != "play":
+		return
+	if touch_mode:
+		_mobile_input(event)
 		return
 	if event is InputEventMouseMotion and scoped:
 		yaw -= event.screen_relative.x * 0.0024 * look_sensitivity
@@ -251,7 +367,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if state != "play" or not event is InputEventMouseButton or not event.pressed:
+	if touch_mode or state != "play" or not event is InputEventMouseButton or not event.pressed:
 		return
 	match event.button_index:
 		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
@@ -268,6 +384,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _set_scope(enabled: bool) -> void:
 	if not is_instance_valid(player):
 		return
+	_clear_touch()
 	if enabled:
 		yaw = player.rotation.y
 		pitch = 0
@@ -276,11 +393,12 @@ func _set_scope(enabled: bool) -> void:
 		scope.position = player.position + Vector3.UP * 1.54
 		scope.rotation = Vector3(pitch, yaw, 0)
 		scope.make_current()
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if not touch_mode:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	else:
 		overhead.make_current()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		if scoped and DisplayServer.get_name() != "headless":
+		if scoped and not touch_mode and DisplayServer.get_name() != "headless":
 			lock_origin = get_viewport().get_visible_rect().size * 0.5
 			get_viewport().warp_mouse(lock_origin)
 		else:
@@ -294,6 +412,7 @@ func _set_scope(enabled: bool) -> void:
 	scoped = enabled
 	ui.refresh()
 	avatar.visible = not enabled
+	operator_ring.visible = not enabled
 	player.velocity = Vector3.ZERO
 	dash_left = 0
 
@@ -303,7 +422,7 @@ func _face_nearest_bot() -> void:
 	for bot in bots:
 		var aim: Vector3 = bot.body.position + Vector3.UP * 1.0 - eye
 		var d := aim.length()
-		if d > 0.1 and d < best:
+		if d > 0.1 and d < best and _ray(eye, eye + aim, 1).is_empty():
 			best = d
 			yaw = atan2(-aim.x, -aim.z)
 			pitch = clampf(asin(aim.y / d), -1.22, 1.22)
@@ -318,6 +437,14 @@ func _physics_process(delta: float) -> void:
 		ui.refresh()
 		return
 	elapsed += delta
+	var heat := mini(5, 1 + int(elapsed / 28.0))
+	if heat != heat_level:
+		heat_level = heat
+		_notice("THREAT LEVEL  %d" % heat_level, 2.0)
+	hit_feedback = maxf(0, hit_feedback - delta)
+	chain_left = maxf(0, chain_left - delta)
+	if chain_left == 0:
+		chain = 0
 	fire_timer = maxf(0, fire_timer - delta)
 	dash_timer = maxf(0, dash_timer - delta)
 	shield_timer = maxf(0, shield_timer - delta)
@@ -329,21 +456,30 @@ func _physics_process(delta: float) -> void:
 	damage_flash = maxf(0, damage_flash - delta)
 	shield.visible = shield_left > 0 and not scoped
 	_move_player(delta)
+	_update_dispatch(delta)
 	district.update_roofs(player.position)
 	overhead.position = overhead.position.lerp(player.position + Vector3.UP * 32.0, 1.0 - exp(-10 * delta))
 	overhead.size = lerpf(overhead.size, map_size, 1.0 - exp(-11 * delta))
 	scope.position = player.position + Vector3.UP * 1.54
 	scope.rotation = Vector3(pitch, yaw, 0)
+	aim_lock = false
+	if scoped:
+		var aim := _ray(scope.position, scope.position - scope.basis.z * 26.0, 1 | 4)
+		aim_lock = not aim.is_empty() and aim.collider is CharacterBody3D
 	scope.fov = lerpf(scope.fov, scope_fov, 1.0 - exp(-13 * delta))
 	weapon.position.z = -0.64 + fire_timer * 0.34
 	spawn_timer -= delta
-	if spawn_timer <= 0 and bots.size() < 12:
+	if spawn_timer <= 0 and relay_stage < 3 and bots.size() < (6 + heat_level):
 		_spawn_bot()
-		spawn_timer = maxf(1.25, 5.1 - elapsed * 0.038) * active_map.spawn_scale
+		spawn_timer = maxf(1.8, 5.5 - float(heat_level - 1) * 0.78) * active_map.spawn_scale
 	_update_bots(delta)
 	_update_bolts(delta)
+	if state != "play":
+		return
 	_update_sparks(delta)
 	_update_pickups(delta)
+	if touch_mode and not scoped and health < 100:
+		_interact(true)
 	ui.refresh()
 
 func _cursor_offset() -> Vector3:
@@ -364,6 +500,9 @@ func _move_player(delta: float) -> void:
 			dash_left -= delta
 			desired = dash_direction * 17.0
 			animation = "dash"
+		elif touch_mode:
+			desired = Vector3(touch_axis.x, 0, touch_axis.y) * (7.0 * move_sensitivity)
+			animation = "run" if desired.length() > 4.8 else "walk" if desired.length() > 0.45 else "idle"
 		elif not motion_lock and not ui.blocks_movement():
 			var offset := _cursor_offset()
 			var speed := clampf((offset.length() - dead_zone) * 1.8 * move_sensitivity, 0, 7.0)
@@ -414,7 +553,7 @@ func _ability() -> void:
 		shield_left = 2.1
 		_notice("SHIELD ACTIVE", 1.4)
 	elif not scoped and dash_timer <= 0:
-		var offset := _cursor_offset()
+		var offset := Vector3(touch_axis.x, 0, touch_axis.y) * 7.0 if touch_mode else _cursor_offset()
 		dash_direction = offset.normalized() if offset.length() > dead_zone else -player.basis.z
 		dash_timer = DASH_RECOVERY
 		dash_left = 0.19
@@ -443,16 +582,50 @@ func _bolt(origin: Vector3, direction: Vector3, friendly: bool) -> void:
 func _ray(from: Vector3, to: Vector3, mask: int) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, mask))
 
-func _spawn_bot() -> void:
+func _ring(tint: Color, size: float) -> MeshInstance3D:
+	var torus := TorusMesh.new()
+	torus.inner_radius = size * 0.86
+	torus.outer_radius = size
+	torus.rings = 24
+	torus.ring_segments = 6
+	var ring := _mesh(torus, tint)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(ring.material_override as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return ring
+
+func _update_dispatch(delta: float) -> void:
+	if relay_stage >= 3:
+		if interceptor_wait > 0.0:
+			interceptor_wait -= delta
+			if interceptor_wait <= 0:
+				_spawn_bot(true)
+		return
+	relay_beacon.visible = not scoped
+	relay_beacon.scale = Vector3.ONE * (1.0 + sin(elapsed * 5.4) * 0.075)
+	if scoped or player.position.distance_to(relay_position()) > 0.92:
+		return
+	relay_stage += 1
+	if relay_stage == 3:
+		relay_beacon.hide()
+		interceptor_wait = 2.0
+		_notice("ALL SIGNALS LINKED  •  INTERCEPTOR INBOUND", 2.8)
+	else:
+		relay_beacon.position = relay_position() + Vector3.UP * 0.11
+		_notice("RELAY %d LINKED  •  KEEP MOVING" % relay_stage, 1.8)
+
+func _spawn_bot(boss: bool = false) -> void:
 	var points: Array = district.spawn_points.duplicate()
 	points.shuffle()
 	var chosen: Vector3 = points[0]
 	var farthest := -1.0
 	for point in points:
 		var distance := player.position.distance_to(point)
-		if distance > 11.0:
+		if distance > 11.0 and not boss:
 			chosen = point
 			break
+		if boss:
+			for bot in bots:
+				distance -= maxf(0.0, 4.0 - Vector3(point).distance_to(bot.body.position)) * 5.0
 		if distance > farthest:
 			chosen = point
 			farthest = distance
@@ -460,7 +633,34 @@ func _spawn_bot() -> void:
 	body.position = chosen
 	var model := Roster.enemy(active_map.kind)
 	body.add_child(model)
-	bots.append({"body": body, "model": model, "hp": active_map.hp, "attack": rng.randf_range(0.6, 1.4), "route_time": 0.0, "route": PackedVector3Array(), "seen": false})
+	var enemy_hp: int = active_map.hp
+	if boss:
+		model.scale = Vector3(1.47, 1.18, 1.47)
+		interceptor_max_hp = int(INTERCEPTORS[map_index].hp)
+		interceptor_hp = interceptor_max_hp
+		enemy_hp = interceptor_max_hp
+		var nameplate := Label3D.new()
+		nameplate.text = interceptor_name.to_upper()
+		nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		nameplate.font_size = 40
+		nameplate.pixel_size = 0.008
+		nameplate.outline_size = 8
+		nameplate.modulate = Color("#ffbc62")
+		nameplate.position.y = 2.5
+		body.add_child(nameplate)
+	var danger_mesh := TorusMesh.new()
+	danger_mesh.inner_radius = 0.54
+	danger_mesh.outer_radius = 0.60
+	danger_mesh.rings = 24
+	danger_mesh.ring_segments = 6
+	var marker := _mesh(danger_mesh, Color("#ffc56b"))
+	var gloss := marker.material_override as StandardMaterial3D
+	gloss.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	marker.position.y = 0.055
+	marker.hide()
+	body.add_child(marker)
+	bots.append({"body": body, "model": model, "marker": marker, "hp": enemy_hp, "boss": boss, "attack": rng.randf_range(0.6, 1.4), "route_time": 0.0, "route": PackedVector3Array(), "seen": false})
 
 func _update_bots(delta: float) -> void:
 	var ranged: bool = active_map.projectile > 0.0
@@ -490,8 +690,16 @@ func _update_bots(delta: float) -> void:
 		body.move_and_slide()
 		if step.length_squared() > 0.01:
 			body.rotation.y = lerp_angle(body.rotation.y, atan2(-step.x, -step.z), 1.0 - exp(-10 * delta))
+		var in_range: bool = sees and dist <= (15.0 if ranged else float(active_map.reach))
+		if in_range and not bot.get("in_range", false):
+			bot.attack = maxf(float(bot.attack), BOT_REACTION)
+		bot.in_range = in_range
 		bot.attack -= delta
-		if sees and dist <= (15.0 if ranged else float(active_map.reach)) and bot.attack <= 0:
+		var marker: MeshInstance3D = bot.marker
+		marker.visible = in_range and bot.attack <= 0.58
+		if marker.visible:
+			marker.scale = Vector3.ONE * lerpf(1.05, 1.54, clampf(1.0 - maxf(0.0, bot.attack) / 0.58, 0, 1))
+		if in_range and bot.attack <= 0:
 			if volley_timer > 0:
 				bot.attack = rng.randf_range(0.1, 0.4)
 			else:
@@ -531,35 +739,58 @@ func _hit_bot(body: Object) -> void:
 		if bot.body != body:
 			continue
 		bot.hp -= 1
+		if bot.boss:
+			interceptor_hp = maxi(0, bot.hp)
+		hit_feedback = 0.14
 		if bot.hp <= 0:
-			score += 100
+			chain += 1
+			chain_left = 5.5
+			score += (1600 if bot.boss else 100) + mini(chain - 1, 4) * 25
+			best_score = maxi(best_score, score)
+			if rank_index < ROUTE_TARGETS.size() and score >= ROUTE_TARGETS[rank_index]:
+				while rank_index < ROUTE_TARGETS.size() and score >= ROUTE_TARGETS[rank_index]:
+					rank_index += 1
+				_notice(["BRONZE SIGNAL", "SILVER SIGNAL", "GOLD SIGNAL"][rank_index - 1], 2.4)
+			elif chain > 1:
+				_notice("%d HIT CHAIN" % chain, 1.1)
 			_burst(bot.body.position + Vector3.UP * 0.8, _enemy_tint(), 23)
 			bot.body.queue_free()
 			bots.remove_at(i)
+			if bot.boss:
+				_save_run_record()
+				_set_scope(false)
+				state = "victory"
+				ui.show_page("victory")
 		return
 
 func _enemy_tint() -> Color:
 	return PURPLE if active_map.kind == "robot" else active_map.accent
 
+func _save_run_record() -> void:
+	if best_score > previous_run_best and not simulate:
+		record.set_value("scores", str(active_map.id), best_score)
+		record.save(RECORD_PATH)
+
 func _damage(amount: int = 12) -> void:
-	if shield_left > 0 or dash_left > 0 or grace_left > 0:
+	if state != "play" or shield_left > 0 or dash_left > 0 or grace_left > 0:
 		return
 	health = maxi(0, health - amount)
 	damage_flash = 0.32
 	if health == 0:
+		_save_run_record()
 		_set_scope(false)
 		defeat_time = 0.0
 		state = "defeat"
 		ui.show_page("defeat")
 
-func _interact() -> void:
-	var point := _cursor_offset() + player.position
+func _interact(automatic: bool = false) -> void:
+	var point := player.position if automatic else _cursor_offset() + player.position
 	var nearest := INF
 	var candidate: Dictionary = {}
 	for item in pickups:
 		var location: Vector3 = item.point
 		var distance := location.distance_to(point)
-		if item.delay <= 0 and distance < 1.5 and distance < nearest:
+		if item.delay <= 0 and distance < (0.88 if automatic else 1.5) and distance < nearest:
 			nearest = distance
 			candidate = item
 	if candidate.is_empty():
@@ -615,7 +846,7 @@ func _notice(message: String, seconds: float) -> void:
 func _smoke_test() -> void:
 	_expect(state == "menu", "boot to menu")
 	var splash_path := str(ProjectSettings.get_setting("application/boot_splash/image"))
-	_expect(splash_path == "res://loading_apocalypse.png" and FileAccess.file_exists(splash_path)
+	_expect(splash_path == "res://assets/viewbreak/ui/boot_splash.png" and FileAccess.file_exists(splash_path)
 		and ResourceLoader.exists(splash_path), "custom splash is available to boot and deployment")
 	ui.show_page("controls")
 	_expect(ui.page == "controls", "controls page")
@@ -733,7 +964,7 @@ func _smoke_test() -> void:
 		_expect(loaded_map_index == index and active_map.kind == MAPS[index].kind
 			and district.spawn_points.size() > 0 and not pickups.is_empty()
 			and bots[0].hp == active_map.hp and is_instance_valid(avatar), "deploy and spawn " + str(active_map.faction))
-	print("MR.CURSOR smoke: ", "FAIL" if smoke_failed else "PASS")
+	print("Viewbreak smoke: ", "FAIL" if smoke_failed else "PASS")
 	get_tree().quit(1 if smoke_failed else 0)
 
 func _click_button(caption: String) -> void:

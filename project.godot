@@ -1,11 +1,12 @@
 config_version=5
 
 [application]
-config/name="MR.CURSOR"
-config/version="0.1.5"
+config/name="Viewbreak"
+config/quit_on_go_back=false
+config/version="2.0.0"
 run/main_scene="res://main.tscn"
-config/icon="res://icon.svg"
-boot_splash/image="res://loading_apocalypse.png"
+config/icon="res://viewbreak_icon.svg"
+boot_splash/image="res://assets/viewbreak/ui/boot_splash.png"
 boot_splash/bg_color=Color(0.032, 0.044, 0.055, 1)
 boot_splash/stretch_mode=4
 boot_splash/minimum_display_time=800
@@ -14,7 +15,13 @@ boot_splash/minimum_display_time=800
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[input_devices]
+pointing/emulate_mouse_from_touch=true
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false
+textures/vram_compression/import_etc2_astc=true

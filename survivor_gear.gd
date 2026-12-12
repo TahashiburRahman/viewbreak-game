@@ -1,7 +1,7 @@
 extends RefCounted
 
 const CHARACTERS = [
-	{"name": "Mr. Cursor", "role": "Courier", "region": "Dhaka, Bangladesh", "story": "When the power failed, he kept delivering messages between shelters. The hand-painted arrow on his jacket marks the old courier route.", "accent": Color("#36B7C3"), "jacket": Color("#244D61"), "pants": Color("#343A45")},
+	{"name": "Rafiq Hasan", "role": "Courier", "region": "Dhaka, Bangladesh", "story": "When the power failed, he kept delivering messages between shelters. The hand-painted arrow on his jacket marks the old courier route.", "accent": Color("#36B7C3"), "jacket": Color("#244D61"), "pants": Color("#343A45")},
 	{"name": "Aiko Nakamura", "role": "Samurai", "region": "Kyoto, Japan", "story": "Aiko practiced traditional sword forms for years before the collapse. She still starts her mornings with those forms before guiding people through the old lanes.", "accent": Color("#E8C47B"), "jacket": Color("#633A79"), "pants": Color("#292E4A")},
 	{"name": "Mateo Reyes", "role": "Army Veteran", "region": "San Antonio, USA", "story": "Mateo uses his old logistics training to keep three shelters supplied. He sleeps wherever the deliveries end and keeps a bedroll on his pack.", "accent": Color("#E6AD79"), "jacket": Color("#9C4934"), "pants": Color("#433B37")},
 	{"name": "Nabil Haddad", "role": "Archaeologist", "region": "Amman, Jordan", "story": "Nabil once kept field records for excavation teams. His notebook now tracks safe paths and water caches with the same care.", "accent": Color("#C3A36B"), "jacket": Color("#B99B65"), "pants": Color("#554334")},

@@ -1,22 +1,7 @@
-# MR.CURSOR V0.1.5 test report
+# Viewbreak 2.0 development checkpoint
 
-Tested on Windows with Godot 4.7.2 and the Compatibility renderer. The rendered runs used ANGLE on Intel HD Graphics 530.
-
-| Check | Result |
-| --- | --- |
-| Editable project, headless | 44 smoke assertions passed |
-| Standalone Windows x64 executable, headless | 44 smoke assertions passed |
-| Standalone Windows x64 executable, windowed | 44 smoke assertions passed |
-| Regional roster, rendered | All ten characters selected with distinct home regions and visible previews |
-| Character deployment | Each character deployed with the matching body and first-person viewmodel. All seven shared animation poses exercised on every survivor. |
-| Release archive | Contains the exact tested executable, verified by comparing SHA-256 hashes |
-
-The smoke test covers boot, controls and settings pages, character and map selection, deployment loading, both play modes and abilities, damage, scoring, defeat, restart, and faction spawning. The roster fixture inspected the visible outfits in the character picker and exercised entry into and exit from first person for every survivor.
-
-Long manual survival runs and performance benchmarking were outside this release's test coverage.
-
-Executable SHA-256
-
-```
-b2a324bd9bf6734dd85d08b574d0fc447dc79727126ba097b8aecb26dc82396b
-```
+- Both packaged builds: 64 gameplay regression checks and 56 dispatch checks (all four arenas, relay progression, interceptor and victory) in Linux Godot using their real packaged resources.
+- 46 synthetic touch checks at 1280×720 and separately 46 at 1600×720 on source; 46 more on APK-packaged resources. These checks are not native Android touch delivery.
+- Android: signed APK, Android 7+ ARM64, target SDK 36, package com.tahashiburrahman.viewbreak, version 2.0.0 / 20000. APK signature and 16 KiB alignment verified. Physical Android install and play are unverified.
+- Windows: x64 EXE with the Viewbreak native icon and embedded game pack. Windows runtime is unverified; Wine failed before launching the game.
+- Full asset pass and short optional stories still in progress. No merge or public release until approved.
