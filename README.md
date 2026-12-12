@@ -1,4 +1,4 @@
-# Viewbreak 21.0.0
+# Viewbreak 22.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,10 +8,10 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 21.0.0 package |
+| Platform | Viewbreak 22.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-21.0.0-Android.apk` · signed test APK, build 210000 |
-| Windows (x64) | `Viewbreak-21.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-22.0.0-Android.apk` · signed test APK, build 220000 |
+| Windows (x64) | `Viewbreak-22.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
 
@@ -20,6 +20,12 @@ Review packages are delivered separately. This page does not claim a public rele
 [![Desktop overhead waypoint shown on the active map](docs/screenshots/viewbreak-18.0.0-waypoint.jpg)](docs/video/viewbreak-18.0.0-waypoint.mp4)
 
 [Watch the 7-second waypoint excerpt](docs/video/viewbreak-18.0.0-waypoint.mp4). A scripted desktop key press places the marker; it hides in combat and returns in overhead without resetting the same run, then clears on G. Recorded in Linux Godot, not native Windows footage.
+
+## No Guide practice, paused controls and Relay chime (22.0.0)
+
+After a regular Sprint, choose **No Guide** to practice the same route without HUD direction prompts. The in-world relay stays visible and your usual times stay untouched. **Pause → Controls** opens a reference without resuming. **Relay chime** in Settings can mute just the successful-link sound.
+
+[No Guide, synthetic touch route](docs/screenshots/v22-no-guide.jpg) · [Signal Fault guardian edge lighting](docs/screenshots/v22-rift-guardian.jpg)
 
 ## Sector drill boards, Bold relay and brief cues (21.0.0)
 

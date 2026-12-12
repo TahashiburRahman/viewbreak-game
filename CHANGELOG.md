@@ -1,5 +1,13 @@
 # Changelog
 
+## 22.0.0 · endurance cycle 20 (Android build 220000)
+
+- Add an unranked No Guide retry for Original and Reverse Relay Sprint. The HUD direction aid is removed; in-world relays and run timing remain. Daily, best times and ghost traces are untouched.
+- Add a controls reference inside Pause, with explicit return and desktop H access.
+- Add a Relay chime toggle, on by default and limited to successful circuit links.
+- Improve Signal Fault guardian silhouette with an opaque lavender edge pass on the existing material; no new meshes or draw calls in the matched Linux render.
+- Expand built-in smoke from 71 to 75 checks for rapid, live, per-sector camera transitions.
+
 ## 21.0.0 · endurance cycle 19 (Android build 210000)
 
 - Relay Drill can cycle through four distinct sector boards as well as the original starter. Replay keeps the chosen board; live match selection is untouched.

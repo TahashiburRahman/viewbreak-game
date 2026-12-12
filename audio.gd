@@ -14,6 +14,7 @@ const PATTERNS := {
 const LEVEL_DB := [-20.0, -10.0, -4.0]
 var bank := {}
 var readiness := false
+var relay_chime := true
 const READY_KEYS := [&"dash_ready", &"shield_ready"]
 var brief_ready := false:
 	set(value):

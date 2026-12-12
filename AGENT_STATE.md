@@ -1,10 +1,10 @@
 # Viewbreak overnight state
 
 - Run: `overnight-run`; cutoff 2026-12-13 09:00 Asia/Dhaka (03:00 UTC).
-- Current verified candidate: v21 / 21.0.0 (Android 210000).
-- Current phase: v21 exact export, runtime and supplemental checks passed on both artifacts.
+- Current verified candidate: v22 / 22.0.0 (Android 220000).
+- Current phase: v22 exact export, runtime and supplemental checks passed on both artifacts.
 - Done: read branch guide, development status, QA report and brief; inspected PR #2, created isolated branch from development 9f18c6d. Baseline Godot 4.7.2 smoke passed 64 checks and normal headless launch passed. Remote game/runtime file hashes match tested baseline; old documentation and screenshots were not build inputs.
-- Next: Verify both refs, then build v22 No Guide practice, paused controls, Relay chime and view-reload soak. Keep existing tags and draft PR unchanged.
+- Next: Confirm expected refs and start exact v23 Precision Sweep, larger HUD text and reduced FX gates.
 - Known limits: No source blocker from v5 review; some isolated llvmpipe startup fixtures emit driver diagnostics; 238.63 ms worst sampled step with 256 forced concurrent bots. Native Android and Windows execution not yet verified.
 - Current parallel lanes: graphics, accessibility, training, performance, independent QA and packaging (six GPT‑6.3 Astra subagents).
 - Live work lock: see local evidence directory for expiry; resume only once no writer is active. No ongoing continuous-run guarantee; scheduled checkpoints can resume from verified state.

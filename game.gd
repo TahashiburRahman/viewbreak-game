@@ -188,6 +188,7 @@ var previous_run_best := 0
 var run_difficulty := 0
 var run_format := MISSION
 var sprint := false
+var no_guide := false
 var reverse_sprint := false
 var daily_sprint_date := ""
 var reverse_records := preload("res://sprint_records.gd").new(true)
@@ -413,6 +414,7 @@ func daily_sprint_pair(unix_seconds: float) -> Dictionary:
 func deploy(as_sprint: bool = false, reverse_route: bool = false, daily_date: String = "") -> void:
 	if ui.page != "maps" or state == "loading":
 		return
+	no_guide = false
 	sprint = as_sprint
 	reverse_sprint = as_sprint and reverse_route
 	daily_sprint_date = daily_date if as_sprint else ""
@@ -433,8 +435,14 @@ func deploy(as_sprint: bool = false, reverse_route: bool = false, daily_date: St
 			pause_on_deploy = false
 			pause_game()
 
+func practice_without_guide() -> void:
+	if not sprint or state not in ["victory", "defeat"] or not daily_sprint_date.is_empty():
+		return
+	no_guide = true
+	start()
+
 func can_retry_ghost() -> bool:
-	return sprint and state in ["victory", "defeat"] and sprint_ghost.available(_sprint_route_key())
+	return sprint and not no_guide and state in ["victory", "defeat"] and sprint_ghost.available(_sprint_route_key())
 
 func start(with_ghost := false) -> void:
 	var replay := with_ghost and can_retry_ghost()
@@ -518,7 +526,7 @@ func start(with_ghost := false) -> void:
 	relay_stage = 0
 	sprint_splits.clear()
 	sprint_reference.clear()
-	if sprint:
+	if sprint and not no_guide:
 		sprint_ghost.begin(arena, player.position, _sprint_route_key(), replay)
 		sprint_reference.assign(last_sprint_attempts.get(_sprint_route_key(), []))
 	relay_requires_clear = sprint and reverse_sprint and player.position.distance_to(relay_position()) <= 0.92
@@ -568,7 +576,10 @@ func start(with_ghost := false) -> void:
 		pickups.append({"node": item, "point": point, "delay": 0.0})
 		district.bind_station(point, item)
 	ui.show_page("play")
-	if sprint:
+	if no_guide:
+		_notice("NO GUIDE   /   30s practice  •  No time saved", 3.2)
+		ui.refresh()
+	elif sprint:
 		_notice("REVERSE SPRINT   /   Link 3, 2, 1 in 30 seconds." if reverse_sprint else "RELAY SPRINT   /   Link 3 in 30 seconds. Dash to save time.", 3.2)
 		if replay:
 			_notice("Pink diamond  /  Your last sprint  •  Link three in 30s", 3.2)
@@ -600,6 +611,7 @@ func resume_game() -> void:
 func main_menu(target_page: String = "menu") -> void:
 	sprint_ghost.reset()
 	manual_mark = Vector3.INF
+	no_guide = false
 	sprint = false
 	reverse_sprint = false
 	daily_sprint_date = ""
@@ -625,6 +637,7 @@ func _notification(what: int) -> void:
 		match ui.page:
 			"play": pause_game()
 			"pause": resume_game()
+			"pause_controls": ui.show_page("pause")
 			"settings":
 				ui._save_settings()
 				ui.show_page(ui.settings_back)
@@ -1055,7 +1068,9 @@ func _set_scope(enabled: bool, deliberate := true) -> void:
 		if bot.get("overhead_rim") != null:
 			bot.overhead_rim.visible = not enabled
 	weapon.visible = enabled and not shoulder_clear
-	if enabled and first_scope_hint and pad_id >= 0:
+	if no_guide:
+		first_scope_hint = false
+	elif enabled and first_scope_hint and pad_id >= 0:
 		first_scope_hint = false
 		_notice("Right stick to look  •  RB to fire  •  LB to return", 2.9)
 	elif enabled and first_scope_hint:
@@ -1120,7 +1135,7 @@ func _physics_process(delta: float) -> void:
 	damage_flash = maxf(0, damage_flash - delta)
 	shield.visible = shield_left > 0 and (not scoped or shoulder_clear)
 	_move_player(delta)
-	if sprint:
+	if sprint and not no_guide:
 		sprint_ghost.tick(elapsed, player.position, scoped)
 	_update_waypoint()
 	_update_dispatch(delta)
@@ -1172,6 +1187,8 @@ func _pose_viewmodel() -> void:
 	shield_paint.albedo_color = tint
 
 func _toggle_waypoint() -> void:
+	if no_guide:
+		return
 	if manual_mark.is_finite():
 		manual_mark = Vector3.INF
 	else:
@@ -1357,7 +1374,8 @@ func _update_dispatch(delta: float) -> void:
 	if sprint:
 		# Round cumulative timestamps first. Displayed legs sum to the saved PB.
 		sprint_splits.append(clampi(roundi(elapsed * 1000.0), 1, 29999))
-	sound.cue(&"relay")
+	if sound.relay_chime:
+		sound.cue(&"relay")
 	if relay_stage == 3:
 		relay_beacon.hide()
 		if sprint:
@@ -1696,10 +1714,11 @@ func sprint_leg_ms(index: int) -> int:
 func _end_sprint(won: bool) -> void:
 	if not sprint or state != "play":
 		return
-	sprint_ghost.finish(_sprint_route_key(), elapsed, player.position)
-	last_sprint_attempts[_sprint_route_key()] = sprint_splits.duplicate()
-	var times := reverse_records if reverse_sprint else sprint_records
-	times.finish(active_map.id, elapsed, won, simulate)
+	if not no_guide:
+		sprint_ghost.finish(_sprint_route_key(), elapsed, player.position)
+		last_sprint_attempts[_sprint_route_key()] = sprint_splits.duplicate()
+		var times := reverse_records if reverse_sprint else sprint_records
+		times.finish(active_map.id, elapsed, won, simulate)
 	if won:
 		sound.cue(&"clear")
 	_set_scope(false, false)
@@ -1946,6 +1965,28 @@ func _smoke_test() -> void:
 		_expect(loaded_map_index == index and active_map.kind == MAPS[index].kind
 			and district.spawn_points.size() > 0 and not pickups.is_empty()
 			and bots[0].hp == active_map.hp and is_instance_valid(avatar), "deploy and spawn " + str(active_map.faction))
+	# Rapid view round trips must keep a single active run on every sector.
+	for index in MAPS.size():
+		map_index = index
+		start()
+		await get_tree().physics_frame
+		_spawn_bot()
+		var before_player := player
+		var before_bot: CharacterBody3D = bots[0].body
+		var before_position := player.position
+		var before_clock := elapsed
+		var before_health := health
+		var before_score := score
+		var intact := true
+		for attempt in 8:
+			_set_scope(true)
+			intact = intact and scoped and scope.current and not overhead.current
+			_set_scope(false)
+			intact = intact and not scoped and overhead.current and not scope.current
+			intact = intact and player == before_player and player.position == before_position
+			intact = intact and health == before_health and elapsed == before_clock and score == before_score
+			intact = intact and not bots.is_empty() and bots[0].body == before_bot
+		_expect(intact and loaded_map_index == index, "live-run continuity through 16 view swaps: " + str(MAPS[index].id))
 	print("Viewbreak smoke: ", "FAIL" if smoke_failed else "PASS")
 	get_tree().quit(1 if smoke_failed else 0)
 

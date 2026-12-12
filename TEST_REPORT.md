@@ -1,3 +1,18 @@
+# Viewbreak 22.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Inputs were synthetic, not a physical device or controller test. Android install/upgrade and Windows runtime unverified.
+
+| Lane | v22 result |
+| --- | --- |
+| Source | 75/75 smoke, clean editor import and normal boot. Added 64 quick view transitions across four active sectors without losing the player, live bot, clock, HP or score. |
+| Integrated | 7,283/7,283 in 16 isolated Linux profiles, including 342 cross-feature checks and all eight routes in each of three layouts. |
+| No Guide | Eight scripted no-warp practice wins per tested layout, all sectors and both directions. Existing PB files, Daily, split history and ghost ownership preserved. |
+| Paused controls | 418 focused synthetic UI checks including safe margins, pause timer, input owner and multiple ways to return. |
+| Relay chime | 138 targeted headless plus 47 rendered property checks using Dummy audio. On preserves original PCM duration; Off only gates successful relay-link cue. |
+| Soak | Exact integrated reload lanes: 6,224 checks, 40 deployments and 1,984 view transitions. Heavy wide setup used 64 forced bots and 16 deployments: median/p95/max CPU input+step 3.672/6.001/86.681 ms. Identical same-sector counts, no orphan or active physics objects at menu teardown. Excludes rendering and setup. |
+| Artwork | Actual matched 960×540 Linux touch-shaped guardian renders. 125 draw calls in both, identical source geometry, proxy and camera properties. Not verified on mobile hardware shaders. |
+| Packages | Both exact embedded game packs passed 75 smoke and 23829 supplemental assertions each in Linux Godot. Aligned signed ARM64 Android build 220000, same signer and app identity, Windows standalone x64 and paired delivery/runtime SHA verified. Actual Android install/upgrade and Windows runtime not verified. |
+
 # Viewbreak 21.0.0 overnight QA
 
 Godot 4.7.2 on Linux. Input events were synthetic; no physical device/controller, Android installation or OS-level Windows launch verified.

@@ -185,6 +185,7 @@ func setup(controller: Node) -> void:
 	game.sound.muted = _setting_flag("audio", "muted", false)
 	game.sound.level = _setting_index("audio", "level", 1, 2)
 	game.sound.brief_ready = _setting_flag("audio", "brief_ready", false)
+	game.sound.relay_chime = _setting_flag("audio", "relay_chime", true)
 	game.sound.readiness = _setting_flag("audio", "readiness", false)
 	game.sound.long_cues = _setting_flag("audio", "long_cues", false)
 	story_on = _setting_flag("story", "enabled", true)
@@ -516,7 +517,7 @@ func _refresh_ability() -> void:
 	touch_guide.queue_redraw()
 
 func _refresh_waypoint() -> void:
-	waypoint_tag.visible = not game.scoped and game.manual_mark.is_finite()
+	waypoint_tag.visible = not game.no_guide and not game.scoped and game.manual_mark.is_finite()
 	if not waypoint_tag.visible:
 		return
 	var local := hud.get_global_transform().affine_inverse()
@@ -656,7 +657,10 @@ func refresh() -> void:
 			location_text.text += "   /   LEG %d  +%.3fs" % [count, game.sprint_leg_ms(count - 1) / 1000.0]
 	elif game.run_format == game.ENDLESS:
 		location_text.text = "%s   /   CIRCUIT %02d" % [game.active_map.name, game.wave_index]
-	if game.relay_stage < 3:
+	if game.no_guide:
+		goal_text.text = "RELAYS %d / 3  •  NO GUIDE PRACTICE" % game.relay_stage
+		goal_bar.value = float(game.relay_stage) / 3.0
+	elif game.relay_stage < 3:
 		var metres := _relay_range()
 		goal_text.text = "RELAYS %d / 3  •  %s  •  HAZARD %d" % [game.relay_stage, metres, game.heat_level]
 		if game.sprint:
@@ -669,7 +673,7 @@ func refresh() -> void:
 		goal_text.text = "PULSE INBOUND" if game.pulse_circuit() else "INTERCEPTOR INBOUND"
 		goal_bar.value = 0
 	_style_bearing()
-	relay_indicator.visible = not game.scoped and game.relay_stage < 3
+	relay_indicator.visible = not game.no_guide and not game.scoped and game.relay_stage < 3
 	if relay_indicator.visible:
 		_position_relay(hud.get_global_transform().affine_inverse() * game.overhead.unproject_position(game.relay_position()))
 	_refresh_waypoint()
@@ -798,6 +802,17 @@ func pad_menu(key: int) -> void:
 	else:
 		_pad_mark(choices[posmod(index + step, choices.size())])
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	if game.state != "pause" or page not in ["pause", "pause_controls"]:
+		return
+	if game.pad_focus_lost or game.pad_suspended or not event is InputEventKey:
+		return
+	if not event.pressed or event.echo or event.ctrl_pressed or event.meta_pressed or event.alt_pressed:
+		return
+	if event.keycode == KEY_H or (page == "pause_controls" and event.keycode == KEY_ESCAPE):
+		get_viewport().set_input_as_handled()
+		show_page("pause_controls" if page == "pause" else "pause")
+
 func show_page(name: String) -> void:
 	hide_pad_focus()
 	page = name
@@ -852,8 +867,8 @@ func show_page(name: String) -> void:
 	if name == "defeat" or name == "victory":
 		_build_results(name == "victory")
 		return
-	var width := 840.0 if name == "settings" else 574.0 if name == "controls" else 412.0
-	var height := 626.0 if name == "settings" else 560.0 if name == "controls" else 365.0
+	var width := 840.0 if name == "settings" else 574.0 if name in ["controls", "pause_controls"] else 412.0
+	var height := 626.0 if name == "settings" else 560.0 if name in ["controls", "pause_controls"] else 365.0
 	if name == "pause" and not game.sprint and game.run_format == game.ENDLESS:
 		width = 600.0
 		height = 568.0 if game.touch_mode else 478.0
@@ -904,11 +919,19 @@ func show_page(name: String) -> void:
 					patch.text = "Patch  /  Full HP" if game.health >= 100 else "Patch unavailable"
 				choices.add_child(patch)
 			content.add_child(_button("Restart", game.start))
-			content.add_child(_button("Settings", func(): _open_settings("pause")))
+			var tools := HBoxContainer.new()
+			tools.add_theme_constant_override("separation", 12)
+			content.add_child(tools)
+			var settings_link := _button("Settings", func(): _open_settings("pause"))
+			var help_link := _button("Controls" if game.touch_mode else "Controls  [H]", func(): show_page("pause_controls"))
+			for link in [settings_link, help_link]:
+				link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				tools.add_child(link)
 			content.add_child(_button("Main menu", game.main_menu))
 			content.add_child(_button("Exit game", func(): get_tree().quit()))
-		"controls":
-			content.add_child(_label("Controls", 34))
+		"controls", "pause_controls":
+			var paused := name == "pause_controls"
+			content.add_child(_label("Paused   /   Controls" if paused else "Controls", 34))
 			var lines := ["Drag to move or use WASD on a keyboard.", "Tap Scope to enter your selected combat view.", "Swipe to aim; tap the field to fire.", "Tap Overhead to run again.", "Dash on the ground. Shield in the scope.", "Walk across a mint cross to recover health."] if game.touch_mode else ["Move with WASD or the cursor in overhead", "Tap Q to switch views, or hold right-click", "Release right-click to return overhead", "F or left-click to interact or fire", "Scroll to zoom; G marks or clears a waypoint", "Space or middle-click to dash or shield", "Escape or Mouse Back pauses the run"]
 			for line in lines:
 				content.add_child(_label(line, 18, MUTED))
@@ -916,6 +939,10 @@ func show_page(name: String) -> void:
 			content.add_child(_label("Left stick: move     Right stick: look     LB: switch view", 17))
 			content.add_child(_label("RB: use nearby station or fire     A / South: dash or shield", 17))
 			content.add_child(_label("Start: pause or resume    D-pad: move    A: select    B: back", 17))
+			if paused:
+				content.add_child(_label("B to go back" if game.touch_mode else "Esc, H or B to go back", 16, MUTED))
+				content.add_child(_button("Back to pause", func(): show_page("pause"), true))
+				return
 			var exercises := HBoxContainer.new()
 			exercises.add_theme_constant_override("separation", 12)
 			content.add_child(exercises)
@@ -940,11 +967,18 @@ func _results_tile(row: HBoxContainer, title: String, result: String, color: Col
 
 func _build_results(won: bool) -> void:
 	if game.sprint:
-		var times: RefCounted = game.reverse_records if game.reverse_sprint else game.sprint_records
 		var sector: String = game.active_map.id
 		var summary := _panel(menu, Vector2(0.5, 0.5), Rect2(-316, -272, 632, 544))
 		summary.name = "SprintSummary"
 		summary.add_theme_constant_override("separation", 12)
+		if game.no_guide:
+			summary.add_child(_label("NO GUIDE PRACTICE   /   " + game.active_map.name.to_upper(), 17, CYAN))
+			summary.add_child(_label("Finished in %.3fs" % game.elapsed if won else "Time up   /   30.000s", 34))
+			summary.add_child(_label("%d / 3 linked   •   No records saved" % game.relay_stage, 19, MUTED))
+			summary.add_child(_button("Retry no guide", game.practice_without_guide, true))
+			summary.add_child(_button("Sector select", _results_to_maps))
+			return
+		var times: RefCounted = game.reverse_records if game.reverse_sprint else game.sprint_records
 		summary.add_child(_label(("REVERSE SPRINT   /   " if game.reverse_sprint else "RELAY SPRINT   /   ") + game.active_map.name.to_upper(), 17, CYAN))
 		summary.add_child(_label(times.medal(times.result) + "   /   " + times.display(times.result) if won else "Time up   /   30.000s", 34))
 		summary.add_child(_label("%d / 3 linked    •    %s" % [game.relay_stage, times.feedback], 19, CYAN if won else LILAC))
@@ -982,6 +1016,10 @@ func _build_results(won: bool) -> void:
 			ghost.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			ghost.add_theme_color_override("font_color", Color("#ff94c3"))
 			retries.add_child(ghost)
+		if game.daily_sprint_date.is_empty():
+			var practice_button := _button("No guide • practice", game.practice_without_guide)
+			practice_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			retries.add_child(practice_button)
 		summary.add_child(_button("Sector select", _results_to_maps))
 		return
 	# Read the finished run once, not the user's choices for the next deployment.
@@ -1322,7 +1360,7 @@ func _build_settings(frame: VBoxContainer) -> void:
 	columns.add_child(content)
 	var access := VBoxContainer.new()
 	access.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	access.add_theme_constant_override("separation", 8)
+	access.add_theme_constant_override("separation", 4)
 	columns.add_child(access)
 	_select(content, "Combat camera", ["First person", "Third person"], game.combat_view, func(index):
 		game.set_combat_view(index))
@@ -1500,10 +1538,17 @@ func _build_settings(frame: VBoxContainer) -> void:
 	dispatch.button_pressed = story_on
 	dispatch.toggled.connect(func(enabled): story_on = enabled)
 	dispatch.custom_minimum_size.y = motion.custom_minimum_size.y
+	access.add_child(dispatch)
 	var toggles := HBoxContainer.new()
 	access.add_child(toggles)
-	dispatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	toggles.add_child(dispatch)
+	var chime := CheckButton.new()
+	chime.text = "Relay chime"
+	chime.tooltip_text = "Play a sound when you link a relay"
+	chime.button_pressed = game.sound.relay_chime
+	chime.toggled.connect(func(enabled): game.sound.relay_chime = enabled)
+	chime.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chime.custom_minimum_size.y = motion.custom_minimum_size.y
+	toggles.add_child(chime)
 	var mute := CheckButton.new()
 	mute.text = "Mute sound cues"
 	mute.custom_minimum_size.y = motion.custom_minimum_size.y
@@ -1589,6 +1634,7 @@ func _save_settings() -> void:
 	settings.set_value("audio", "muted", game.sound.muted)
 	settings.set_value("audio", "level", game.sound.level)
 	settings.set_value("audio", "brief_ready", game.sound.brief_ready)
+	settings.set_value("audio", "relay_chime", game.sound.relay_chime)
 	settings.set_value("audio", "readiness", game.sound.readiness)
 	settings.set_value("audio", "long_cues", game.sound.long_cues)
 	settings.set_value("story", "enabled", story_on)

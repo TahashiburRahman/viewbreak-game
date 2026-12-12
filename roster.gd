@@ -21,14 +21,30 @@ const FACTION_MODELS := {
 }
 
 static var _paint: StandardMaterial3D
+static var _rift_paint: ShaderMaterial
 
-static func apply_vertex_paint(scene: Node3D) -> void:
+static func apply_vertex_paint(scene: Node3D, rift := false) -> void:
 	if _paint == null:
 		_paint = StandardMaterial3D.new()
 		_paint.vertex_color_use_as_albedo = true
 		_paint.roughness = 0.82
+	# A narrow lavender rim separates the guardian from the purple floor.
+	# Use the existing vertex paint and normals in one shared opaque pass.
+	if rift and _rift_paint == null:
+		var shader := Shader.new()
+		shader.code = """
+shader_type spatial;
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.82;
+	float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	EMISSION = vec3(0.57, 0.23, 0.84) * smoothstep(0.33, 0.79, edge);
+}
+"""
+		_rift_paint = ShaderMaterial.new()
+		_rift_paint.shader = shader
 	for node in scene.find_children("*", "MeshInstance3D", true, false):
-		node.material_override = _paint
+		node.material_override = _rift_paint if rift else _paint
 
 
 const Survivor = preload("res://survivor_base.gd")
@@ -49,7 +65,7 @@ static func daily_pair(day: int, map_count: int) -> Vector2i:
 	return Vector2i(courier, (courier + lap) % map_count)
 
 
-static func _figure(scene: PackedScene, body_name: String) -> Node3D:
+static func _figure(scene: PackedScene, body_name: String, rift := false) -> Node3D:
 	var imported := scene.instantiate()
 	var model := imported.get_node(body_name) as Node3D
 	imported.remove_child(model)
@@ -59,7 +75,7 @@ static func _figure(scene: PackedScene, body_name: String) -> Node3D:
 		leg.get_node("Shin2").name = "Shin"
 	elif leg.has_node("ShinR"):
 		leg.get_node("ShinR").name = "Shin"
-	apply_vertex_paint(model)
+	apply_vertex_paint(model, rift)
 	return model
 
 static func character(index: int) -> Node3D:
@@ -103,7 +119,7 @@ static func _forearm(parent: Node3D, wrist: Vector3, elbow: Vector3, material: M
 
 
 static func enemy(kind: String) -> Node3D:
-	return _figure(FACTION_MODELS.get(kind, FACTION_MODELS.robot), "Faction")
+	return _figure(FACTION_MODELS.get(kind, FACTION_MODELS.robot), "Faction", kind == "monster")
 
 static func _color(color: Color, emission: float = 0.0) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()

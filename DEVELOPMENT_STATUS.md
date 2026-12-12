@@ -1,4 +1,8 @@
-# Viewbreak 21.0.0 overnight checkpoint
+# Viewbreak 22.0.0 overnight checkpoint
+
+## Cycle 20
+
+Three new playable controls landed: No Guide practice, controls reference while paused, and an independent relay-link chime toggle. The current four sectors have explicit live world continuity smoke checks. Optional reload soak checks high bot counts, camera switching, and cleanup separately from graphics performance.
 
 ## Cycle 19
 
