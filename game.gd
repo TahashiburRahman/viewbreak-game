@@ -16,6 +16,26 @@ const SCOPE_GRACE_COOLDOWN = 3.0
 const SCOPE_ASSIST_RANGE = 16.0
 const BOT_REACTION = 0.7
 const ENEMY_VOLLEY_GAP = 0.55
+const HURTBOX_LAYER := 8
+# Body volumes track visible cores without making thin decorative extremities hittable.
+# Ground movement retains its own narrow capsule so the new silhouettes can navigate.
+const ENEMY_HITS := {
+	"robot": {"aim": 0.95, "emitter": 0.99, "zones": [
+		[Vector3(0, 0.86, 0.04), Vector3(0.67, 0.60, 0.68)],
+		[Vector3(0, 1.00, -0.32), Vector3(0.47, 0.31, 0.43)] ]},
+	"alien": {"aim": 1.12, "emitter": 1.26, "zones": [
+		[Vector3(0, 1.01, 0.03), Vector3(0.43, 0.63, 0.31)],
+		[Vector3(0, 1.51, -0.08), Vector3(0.38, 0.43, 0.38)],
+		[Vector3(0, 0.40, 0.05), Vector3(0.36, 0.74, 0.30)] ]},
+	"zombie": {"aim": 0.97, "emitter": 1.24, "zones": [
+		[Vector3(0, 0.99, 0.04), Vector3(0.61, 0.80, 0.49)],
+		[Vector3(0, 1.23, -0.23), Vector3(0.36, 0.39, 0.36)],
+		[Vector3(0, 0.34, 0), Vector3(0.43, 0.67, 0.31)] ]},
+	"monster": {"aim": 1.07, "emitter": 1.27, "zones": [
+		[Vector3(0, 1.03, 0.02), Vector3(0.74, 0.68, 0.49)],
+		[Vector3(0, 1.37, -0.14), Vector3(0.44, 0.37, 0.36)],
+		[Vector3(0, 0.37, -0.02), Vector3(0.47, 0.72, 0.38)] ]},
+}
 const STORY_FILE := "res://assets/viewbreak/dispatch_story.json"
 const ROUTE_TARGETS := [500, 1200, 2400]
 const RELAY_ROUTES := [
@@ -229,6 +249,17 @@ func start() -> void:
 	operator_ring.position.y = 0.06
 	relay_beacon = _ring(Color("#ffbc62"), 1.07)
 	arena.add_child(relay_beacon)
+	# Night-dark backing preserves the amber relay cue on pale concrete and sunlit lanes.
+	var relay_backing_mesh := CylinderMesh.new()
+	relay_backing_mesh.top_radius = 0.87
+	relay_backing_mesh.bottom_radius = 0.87
+	relay_backing_mesh.height = 0.035
+	relay_backing_mesh.radial_segments = 24
+	var relay_backing := _mesh(relay_backing_mesh, Color("#242225"))
+	relay_backing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(relay_backing.material_override as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	relay_backing.position.y = -0.025
+	relay_beacon.add_child(relay_backing)
 	var relay_light := _mesh(CylinderMesh.new(), Color("#ffbc62"))
 	relay_light.scale = Vector3(0.10, 1.05, 0.10)
 	relay_light.position.y = 0.65
@@ -432,8 +463,8 @@ func _update_aim_camera() -> void:
 	var eye := player.position + Vector3.UP * 1.54
 	scope.position = eye
 	scope.basis = aim_basis
-	var hit := _ray(eye, eye - aim_basis.z * 26.0, 1 | 4)
-	aim_lock = not hit.is_empty() and hit.collider is CharacterBody3D
+	var hit := _ray(eye, eye - aim_basis.z * 26.0, 1 | HURTBOX_LAYER)
+	aim_lock = not hit.is_empty() and hit.collider is Area3D
 	aim_point = Vector3(hit.position) if not hit.is_empty() else eye - aim_basis.z * 26.0
 	shoulder_clear = false
 	if combat_view == 1:
@@ -502,7 +533,7 @@ func _face_nearest_bot() -> void:
 	var eye := player.position + Vector3.UP * 1.54
 	var best := SCOPE_ASSIST_RANGE
 	for bot in bots:
-		var aim: Vector3 = bot.body.position + Vector3.UP * 1.0 - eye
+		var aim: Vector3 = bot.body.position + Vector3.UP * float(bot.aim_height) - eye
 		var d := aim.length()
 		if d > 0.1 and d < best and _ray(eye, eye + aim, 1).is_empty():
 			best = d
@@ -660,7 +691,9 @@ func _bolt(origin: Vector3, direction: Vector3, friendly: bool) -> void:
 	bolts.append({"node": node, "velocity": direction * (55.0 if friendly else active_map.projectile), "friendly": friendly, "life": 2.1})
 
 func _ray(from: Vector3, to: Vector3, mask: int) -> Dictionary:
-	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, mask))
+	var query := PhysicsRayQueryParameters3D.create(from, to, mask)
+	query.collide_with_areas = (mask & HURTBOX_LAYER) != 0
+	return get_world_3d().direct_space_state.intersect_ray(query)
 
 func _ring(tint: Color, size: float) -> MeshInstance3D:
 	var torus := TorusMesh.new()
@@ -695,6 +728,22 @@ func _update_dispatch(delta: float) -> void:
 		var lines: Array = story_beat().get("relays", [])
 		_notice(str(lines[relay_stage - 1]) if lines.size() >= relay_stage else "RELAY %d LINKED  •  KEEP MOVING" % relay_stage, 1.8)
 
+func _attach_hit_zones(body: CharacterBody3D, profile: Dictionary, scale_factor: Vector3) -> void:
+	var hurtbox := Area3D.new()
+	hurtbox.name = "CombatHitZones"
+	hurtbox.monitoring = false
+	hurtbox.monitorable = false
+	hurtbox.collision_layer = HURTBOX_LAYER
+	hurtbox.collision_mask = 0
+	body.add_child(hurtbox)
+	for zone in profile.zones:
+		var box := BoxShape3D.new()
+		box.size = Vector3(zone[1]) * scale_factor
+		var shape := CollisionShape3D.new()
+		shape.shape = box
+		shape.position = Vector3(zone[0]) * scale_factor
+		hurtbox.add_child(shape)
+
 func _spawn_bot(boss: bool = false) -> void:
 	var points: Array = district.spawn_points.duplicate()
 	points.shuffle()
@@ -716,8 +765,11 @@ func _spawn_bot(boss: bool = false) -> void:
 	var model := Roster.enemy(active_map.kind)
 	body.add_child(model)
 	var enemy_hp: int = active_map.hp
+	var dimensions := Vector3(1.47, 1.18, 1.47) if boss else Vector3.ONE
+	var profile: Dictionary = ENEMY_HITS[active_map.kind]
+	_attach_hit_zones(body, profile, dimensions)
 	if boss:
-		model.scale = Vector3(1.47, 1.18, 1.47)
+		model.scale = dimensions
 		interceptor_max_hp = int(INTERCEPTORS[map_index].hp)
 		interceptor_hp = interceptor_max_hp
 		enemy_hp = interceptor_max_hp
@@ -742,7 +794,7 @@ func _spawn_bot(boss: bool = false) -> void:
 	marker.position.y = 0.055
 	marker.hide()
 	body.add_child(marker)
-	bots.append({"body": body, "model": model, "marker": marker, "hp": enemy_hp, "boss": boss, "attack": rng.randf_range(0.6, 1.4), "route_time": 0.0, "route": PackedVector3Array(), "seen": false})
+	bots.append({"body": body, "model": model, "marker": marker, "hp": enemy_hp, "boss": boss, "aim_height": float(profile.aim) * dimensions.y, "emitter_height": float(profile.emitter) * dimensions.y, "attack": rng.randf_range(0.6, 1.4), "route_time": 0.0, "route": PackedVector3Array(), "seen": false})
 
 func _update_bots(delta: float) -> void:
 	var ranged: bool = active_map.projectile > 0.0
@@ -750,7 +802,7 @@ func _update_bots(delta: float) -> void:
 		var body: CharacterBody3D = bot.body
 		var offset := player.position - body.position
 		var dist := offset.length()
-		var eye := body.position + Vector3.UP * 1.27
+		var eye := body.position + Vector3.UP * float(bot.emitter_height)
 		var sees := dist < 19 and _ray(eye, player.position + Vector3.UP * 1.08, 1).is_empty()
 		if sees and not bot.seen:
 			bot.attack = maxf(bot.attack, BOT_REACTION)
@@ -801,12 +853,12 @@ func _update_bolts(delta: float) -> void:
 		var bolt := bolts[i]
 		var node: Node3D = bolt.node
 		var next: Vector3 = node.position + bolt.velocity * delta
-		var hit := _ray(node.position, next, 1 | (4 if bolt.friendly else 2))
+		var hit := _ray(node.position, next, 1 | (HURTBOX_LAYER if bolt.friendly else 2))
 		bolt.life -= delta
 		if not hit.is_empty():
 			_burst(hit.position, CYAN if bolt.friendly else _enemy_tint(), 7)
-			if bolt.friendly:
-				_hit_bot(hit.collider)
+			if bolt.friendly and hit.collider is Area3D:
+				_hit_bot(hit.collider.get_parent())
 			elif hit.collider == player and state == "play":
 				_damage(active_map.damage)
 		if bolt.life <= 0 or not hit.is_empty():

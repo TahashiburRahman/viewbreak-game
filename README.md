@@ -1,6 +1,6 @@
-# Viewbreak 2.0 · Development
+# Viewbreak 2.0 · Godot development
 
-![Viewbreak title screen rendered in Godot](docs/screenshots/title.png)
+![Viewbreak title screen](docs/screenshots/title.png)
 
 **Find the route from above. Fight it at street level.** An offline Godot
 arcade game for Android and Windows. Scout each sector from overhead, then
@@ -49,13 +49,11 @@ Ten selectable survivors and four enemy factions use original low-poly models
 with compatible shared animation. The survivors have different appearances and
 backstories, not different stats.
 
-## Screenshots
+## Gameplay and UI screenshots
 
-| Overhead navigation | First person | Third person |
-| --- | --- | --- |
-| ![Floodline, overhead](docs/screenshots/overhead.png) | ![Floodline, first person](docs/screenshots/scope.png) | ![Floodline, over the shoulder](docs/screenshots/third-person.png) |
+[All four arenas in all three views](docs/screenshots/gameplay-review.jpg) · [Title, character selection, map selection and settings](docs/screenshots/ui-review.jpg)
 
-Actual Godot gameplay from a desktop touch-sized viewport. A new Astra enemy and environment art pass is underway. No public release or merge yet.
+These are actual Godot captures in a phone-shaped desktop viewport, not native Android captures. This checkpoint integrates the revised four maps and four enemy models. No public release or merge.
 
 ## Development and testing
 

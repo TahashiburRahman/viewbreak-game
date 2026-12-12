@@ -16,6 +16,41 @@ func _capture() -> void:
 	var scene := load("res://main.tscn") as PackedScene
 	var game := scene.instantiate()
 	root.add_child(game)
+	if "--astra-views" in OS.get_cmdline_user_args():
+		await _save("ui-title")
+		game.ui.show_page("characters")
+		await _save("ui-character-picker")
+		game.ui.show_page("maps")
+		await _save("ui-sector-picker")
+		game.ui.show_page("settings")
+		await _save("ui-combat-camera-settings")
+		game.state = "loading"
+		game.ui.show_page("loading")
+		await _save("ui-sector-loading")
+		for sector in range(4):
+			game.map_index = sector
+			game.set_combat_view(0)
+			game.start()
+			game.spawn_timer = 90.0
+			await physics_frame
+			await physics_frame
+			game._spawn_bot()
+			var opponent: Dictionary = game.bots[0]
+			opponent.attack = 60.0
+			var eye: Vector3 = game.player.position + Vector3.UP * 1.54
+			for offset: Vector3 in [Vector3(-0.8, 0, -6.2), Vector3(0.8, 0, -6), Vector3(1.4, 0, -4.7), Vector3(-2.4, 0, -5.5), Vector3(0, 0, 6)]:
+				var site: Vector3 = game.player.position + offset
+				if game._ray(eye, site + Vector3.UP * 1.0, 1).is_empty():
+					opponent.body.position = site
+					break
+			var name: String = game.active_map.id
+			await _save(name + "-overhead")
+			game.toggle_mobile_scope()
+			await _save(name + "-first-person")
+			game.set_combat_view(1)
+			await _save(name + "-third-person")
+		quit()
+		return
 	if "--views-only" in OS.get_cmdline_user_args():
 		game.ui.show_page("settings")
 		await _save("00-combat-camera-settings")

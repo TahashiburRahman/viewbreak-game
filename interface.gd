@@ -235,7 +235,9 @@ func _build_hud() -> void:
 	abilities.add_child(ability_text)
 	ability_bar = _progress(1, LILAC)
 	abilities.add_child(ability_bar)
-	notice_text = _label("", 17, CYAN)
+	notice_text = _label("", 17, Color("#eefcfc"))
+	notice_text.add_theme_color_override("font_outline_color", Color("#111c23"))
+	notice_text.add_theme_constant_override("outline_size", 5)
 	notice_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notice_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hud.add_child(notice_text)
