@@ -320,6 +320,8 @@ func _choose(index: int) -> void:
 	story_label.text = entry.story if choose_character else str(beat.get("briefing", entry.description))
 	overview.text = "Pick a survivor. All share the same combat toolkit." if choose_character else "Deploying as %s" % Roster.CHARACTERS[ui.game.character_index].name
 	if not choose_character:
+		var pb: int = ui.game.sprint_records.best(entry.id)
+		overview.text += "    /    Sprint: " + (ui.game.sprint_records.display(pb) + "  " + ui.game.sprint_records.medal(pb) if pb > 0 else "3 relays in 30s")
 		dispatch_hint.text = _record_hint(index)
 		arena_badge.texture = load("res://assets/viewbreak/ui/arena_%s.svg" % entry.id)
 		threat_name.text = entry.faction

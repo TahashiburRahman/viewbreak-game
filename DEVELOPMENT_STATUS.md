@@ -1,4 +1,8 @@
-# Viewbreak 10.0.0 overnight checkpoint
+# Viewbreak 11.0.0 overnight checkpoint
+
+## Cycle 9
+
+Relay Sprint now saves independent personal-best times and medal progress. Overhead keyboard input supports WASD and held direction for Dash. Three separate reticle palettes and accurate transition-lock HUD improve readability. Roof and cover art no longer mimics active health stations.
 
 ## Cycle 8
 

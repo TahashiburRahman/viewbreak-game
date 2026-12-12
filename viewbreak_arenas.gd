@@ -373,8 +373,9 @@ func _bus(p: Vector3, paint: Color, ambulance := false) -> void:
 		for louver in range(-2, 3):
 			_part(p + Vector3(0, 3.025, louver * 0.26), Vector3(1.10, 0.05, 0.10), CONCRETE)
 	if ambulance:
-		_part(p+Vector3.UP*3.03,Vector3(1.3,0.06,0.37),SCARLET)
-		_part(p+Vector3.UP*3.04,Vector3(0.37,0.06,1.33),SCARLET)
+		# In overhead, reserve the plus for working med stations, not solid vehicles.
+		for side in [-1, 1]:
+			_part(p + Vector3(side * 0.31, 3.04, 0), Vector3(0.49, 0.06, 1.11), SCARLET if side < 0 else SEA)
 
 func _floodline() -> void:
 	spawn_points = [Vector3(-22,0,-20),Vector3(22,0,-20),Vector3(-22,0,21),Vector3(22,0,21)]
@@ -404,6 +405,8 @@ func _floodline() -> void:
 			_base(Vector3(s*8,0,z),Vector3(5.0,1.29,1.72),SCARLET)
 			for j in range(-2,3):
 				_part(Vector3(s*8+j,0.72,z),Vector3(0.44,0.68,1.75),CREAM,"box",Vector3(0,0,-0.38))
+				# Continue the barricade stripe across the top, inside its collision footprint.
+				_part(Vector3(s*8+j, 1.305, z), Vector3(0.40, 0.025, 1.51), CREAM, "box", Vector3(0, -0.31, 0))
 		var tower := Vector3(8*s,0,-28)
 		_part(tower+Vector3.UP*8,Vector3(1.63,16,1.4),SCARLET)
 		for i in 10:
@@ -476,6 +479,8 @@ func _orbit() -> void:
 			_dish(site,1.54)
 			# Receiver chassis: an inset band and ceramic end caps, visible at street level.
 			for face in [-1, 1]:
+				# The dark receiver roof merges into the purple apron without the end caps.
+				_part(site + Vector3(0, 1.21, face * 1.46), Vector3(2.85, 0.045, 0.16), SEA)
 				_part(site + Vector3(0, 0.71, face * 1.61), Vector3(2.98, 0.4, 0.04), STEEL_BLUE)
 				_part(site + Vector3(s * 1.07, 0.71, face * 1.635), Vector3(0.55, 0.23, 0.035), CREAM)
 		for i in 2:
@@ -489,6 +494,7 @@ func _orbit() -> void:
 				_part(panel + Vector3(-s * 2.5, 0, face * 0.03), Vector3(0.21, 0.69, 0.04), SEA)
 			for j in range(-2,3):
 				_part(bank+Vector3(j*1.15,1.54,0),Vector3(1.06,0.14,1.54),indigo,"box",Vector3(-0.22,0,0))
+				_part(bank + Vector3(j*1.15, 1.745, 0.56), Vector3(0.91, 0.027, 0.13), SEA, "box", Vector3(-0.22, 0, 0))
 		_dish(Vector3(s*17,0,-32),8.5)
 		for i in 6:
 			_part(Vector3(s*39,3,-34+i*12),Vector3(24,16+sin(i)*8,19),indigo,"rock")
@@ -536,8 +542,15 @@ func _clinic() -> void:
 				var tilt := Vector3(0, 0, -0.34 * side)
 				for strap in [-1.94, 1.94]:
 					_part(p + Vector3(1.53*side, 2.92, strap), Vector3(3.35, 0.06, 0.19), mint, "box", tilt)
-				_part(p + Vector3(1.53*side, 2.93, 0), Vector3(1.45, 0.055, 0.48), mint, "box", tilt)
-				_part(p + Vector3(1.53*side, 2.94, 0), Vector3(0.48, 0.055, 1.45), mint, "box", tilt)
+				# Fixed canvas louvers, not pickup-like roof crosses. The lane-facing slope
+				# has one, two or three stripes, matching the south-to-north road markings.
+				if side == -s:
+					for band in j + 1:
+						_part(p + Vector3(1.53*side, 2.94, (band - j * 0.5) * 0.55), Vector3(1.92, 0.055, 0.29), mint, "box", tilt)
+				else:
+					_part(p + Vector3(1.53*side, 2.94, 0), Vector3(1.81, 0.055, 1.74), mint, "box", tilt)
+					for slat in [-1, 0, 1]:
+						_part(p + Vector3(1.53*side, 2.99, slat * 0.41), Vector3(1.34, 0.055, 0.16), MOSS, "box", tilt)
 				var front := p + Vector3.BACK*side*2.53
 				_part(front+Vector3.UP*1.1,Vector3(1.9,2.2,0.052),INK)
 				_part(front+Vector3.UP*2.26,Vector3(3.5,0.36,0.06),GOLD)
@@ -583,6 +596,8 @@ func _fault() -> void:
 			# A recessed amethyst seam and keystone carry the roof motif down to eye level.
 			_part(p + Vector3.UP * 0.64, Vector3(2.43, 0.13, 2.43), Color("724578"))
 			for face in [-1, 1]:
+				# Inset amethyst rails separate the plinth edges from dark floor rings.
+				_part(p + Vector3(0, 1.28, face * 1.11), Vector3(2.27, 0.036, 0.15), CRYSTAL)
 				_part(p + Vector3(0, 0.64, face * 1.23), Vector3(0.46, 0.46, 0.06), CRYSTAL, "box", Vector3(0, 0, PI/4))
 			_part(p+Vector3.UP*1.38,Vector3(2.22,0.21,2.22),vein,"rock",Vector3.ZERO,true)
 			var h := 1.48+posmod(i*7,5)*0.61

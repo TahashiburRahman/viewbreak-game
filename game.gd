@@ -161,6 +161,7 @@ var touch_travel := 0.0
 var touch_axis := Vector2.ZERO
 var pad_id := -1
 var pad_held: Dictionary = {}
+var walk_keys: Dictionary = {}
 var pad_move := Vector2.ZERO
 var pad_look := Vector2.ZERO
 const PAD_DEAD := 0.22
@@ -173,6 +174,7 @@ var previous_run_best := 0
 var run_difficulty := 0
 var run_format := MISSION
 var sprint := false
+var sprint_records := preload("res://sprint_records.gd").new()
 var wave_index := 1
 var waves_cleared := 0
 var run_shots := 0
@@ -282,6 +284,7 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(_pad_connection)
 	touch_mode = OS.has_feature("android") or "--touch-ui" in OS.get_cmdline_user_args()
 	record.load(RECORD_PATH)
+	sprint_records.load_times(MAPS)
 	if FileAccess.file_exists(STORY_FILE):
 		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(STORY_FILE))
 		if raw is Dictionary:
@@ -614,6 +617,7 @@ func _pad_input(event: InputEvent) -> void:
 			return
 		if pad_id < 0 and (absf(event.axis_value) <= PAD_DEAD or touch_index >= 0):
 			return
+		walk_keys.clear()
 		pad_id = event.device
 		match event.axis:
 			JOY_AXIS_LEFT_X: pad_move.x = event.axis_value
@@ -623,6 +627,7 @@ func _pad_input(event: InputEvent) -> void:
 	elif event is InputEventJoypadButton:
 		if not event.pressed or event.button_index not in [JOY_BUTTON_A, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_START, JOY_BUTTON_B]:
 			return
+		walk_keys.clear()
 		pad_id = event.device
 		_clear_touch()
 		match event.button_index:
@@ -638,7 +643,36 @@ func _pad_input(event: InputEvent) -> void:
 					_interact(true)
 	get_viewport().set_input_as_handled()
 
+func _walk_key(event: InputEventKey) -> bool:
+	# Physical keys preserve the WASD cluster on non-QWERTY layouts.
+	var key := event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+	if key not in [KEY_W, KEY_A, KEY_S, KEY_D]:
+		return false
+	if not event.pressed:
+		if walk_keys.erase(key) and walk_keys.is_empty():
+			# A parked cursor should not immediately drag the player back.
+			motion_lock = true
+			lock_origin = get_viewport().get_mouse_position()
+		return true
+	if event.echo or scoped or event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
+		return true
+	_clear_touch()
+	_clear_pad()
+	walk_keys[key] = true
+	return true
+
+func _move_axis() -> Vector2:
+	if not walk_keys.is_empty():
+		return Vector2(int(walk_keys.has(KEY_D)) - int(walk_keys.has(KEY_A)),
+			int(walk_keys.has(KEY_S)) - int(walk_keys.has(KEY_W))).normalized()
+	return _stick(pad_move) if pad_id >= 0 else touch_axis
+
 func _input(event: InputEvent) -> void:
+	if state == "play" and event is InputEventKey and _walk_key(event):
+		get_viewport().set_input_as_handled()
+		return
+	if touch_mode and event is InputEventScreenTouch and event.pressed:
+		walk_keys.clear()
 	if event is InputEventJoypadMotion or event is InputEventJoypadButton:
 		_pad_input(event)
 		return
@@ -779,6 +813,7 @@ func _shoulder_avatar_covers_aim() -> bool:
 	return Rect2(minimum, maximum - minimum).grow(guard).has_point(aim_screen)
 
 func _set_scope(enabled: bool, deliberate := true) -> void:
+	walk_keys.clear()
 	if not deliberate:
 		_clear_pad()
 	if not is_instance_valid(player):
@@ -940,8 +975,8 @@ func _move_player(delta: float) -> void:
 			dash_left -= delta
 			desired = dash_direction * 17.0
 			animation = "dash"
-		elif touch_mode or pad_id >= 0:
-			var axis := _stick(pad_move) if pad_id >= 0 else touch_axis
+		elif not walk_keys.is_empty() or touch_mode or pad_id >= 0:
+			var axis := _move_axis()
 			desired = (Vector3(axis.x, 0, axis.y) * move_sensitivity).limit_length() * 7.0
 			animation = "run" if desired.length() > 4.8 else "walk" if desired.length() > 0.45 else "idle"
 		elif not motion_lock and not ui.blocks_movement():
@@ -1025,8 +1060,8 @@ func _ability() -> void:
 		shield_left = SHIELD_DURATION
 		_notice("SHIELD ACTIVE", 1.4)
 	elif not scoped and dash_timer <= 0:
-		var axis := _stick(pad_move) if pad_id >= 0 else touch_axis
-		var offset := Vector3(axis.x, 0, axis.y) * 7.0 if touch_mode or pad_id >= 0 else _cursor_offset()
+		var axis := _move_axis()
+		var offset := Vector3(axis.x, 0, axis.y) * 7.0 if not walk_keys.is_empty() or touch_mode or pad_id >= 0 else _cursor_offset()
 		dash_direction = offset.normalized() if offset.length() > dead_zone else -player.basis.z
 		dash_timer = DASH_RECOVERY
 		dash_left = 0.19
@@ -1344,6 +1379,7 @@ func _advance_wave() -> void:
 func _end_sprint(won: bool) -> void:
 	if not sprint or state != "play":
 		return
+	sprint_records.finish(active_map.id, elapsed, won, simulate)
 	if won:
 		sound.cue(&"clear")
 	_set_scope(false, false)

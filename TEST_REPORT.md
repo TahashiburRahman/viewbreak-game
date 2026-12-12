@@ -1,3 +1,18 @@
+# Viewbreak 11.0.0 overnight QA
+
+Godot 4.7.2 on Linux. All touch, keyboard and controller events are synthetic. Native Android/Windows launches remain untested.
+
+| Lane | v11 result |
+| --- | --- |
+| Source | 71/71 smoke assertions twice after integration, clean normal headless launch and staged editor import. |
+| Sprint personal best | 98 checks per desktop and two touch layouts, plus 98 rendered touch checks; ties, timeouts, slower runs, simulations, failed saves and malformed data preserve prior bests. Ranked scores and Recent runs remain isolated. |
+| WASD | 88 lane checks across desktop and wide synthetic touch. Independent routed WASD events finished 12/12 live-physics Sprints, no teleport, all 36 relays and 141/141 combined checks with persisted settings/PBs and return to Mission. Not human completion times. |
+| Reticle | 129 headless and 55 rendered checks, including actual pixel pigment and outline spot checks in all shapes and lock states. Classic is unchanged. |
+| Dash readiness | 168 targeted checks confirm the HUD respects the existing brief return guard while Shield remains immediate. Corrected prior stale QA width assertion; 672 saved-size checks passed. |
+| Graphics and footage | 112 route hashes, 70 colliders and 4,800 scenery motion samples unchanged. Verified actual rendered Gold PB (6.350s scripted touch, no teleport) in fresh Linux profile. |
+| Overload | 1,697 pass, 8 scene loads, 1,024 cumulative actors and 64 view switches in Linux headless; not native performance. |
+| Packages | Both exact embedded packs passed 71 smoke and 7508 additional checks, Android identity/signer/code 110000 and SHA-256 retention verified. Actual Android update and native Windows/Android execution not tested. |
+
 # Viewbreak 10.0.0 overnight QA
 
 Godot 4.7.2 on Linux. Touch and controller events were simulated; native Android and Windows execution remain untested.

@@ -40,7 +40,7 @@ func _run() -> void:
 		var fg: Color = ui.mobile_ability.get_theme_color("font_disabled_color")
 		expect(bg.bg_color.a == 1 and fg.a == 1 and bg.bg_color.get_luminance() < 0.15 and fg.get_luminance() > 0.8, "opaque cooldown contrast")
 		expect(ui.mobile_ability.disabled and ui.mobile_charge.visible and ui.mobile_charge.mouse_filter == Control.MOUSE_FILTER_IGNORE, "locked, meter never eats taps")
-		expect(ui.mobile_ability.size.x <= 178 and ui.mobile_ability.get_global_rect().encloses(ui.mobile_charge.get_global_rect()), "active countdown fits")
+		expect(ui.mobile_ability.size.x == [154, 178, 222][ui.action_size] and ui.mobile_ability.get_global_rect().encloses(ui.mobile_charge.get_global_rect()), "active countdown fits")
 	for i in 132:
 		game._physics_process(1.0 / 60.0)
 	expect(not ui.ability_text.text.contains("UP") and ui.ability_bar.value < 0.4, "shield expires, recharging")

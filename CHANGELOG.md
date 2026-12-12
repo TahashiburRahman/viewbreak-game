@@ -1,5 +1,12 @@
 # Changelog
 
+## 11.0.0 · endurance cycle 9 (Android build 110000)
+
+- Relay Sprint saves a separate personal best per sector and awards Bronze, Silver or Gold for successful times. No ranked scores or Recent runs entries are affected.
+- Added overhead WASD movement with directional dash and safe keyboard, mouse, touch and controller handoff.
+- Added optional Aqua and Lime high-contrast reticle palettes for all three sight shapes. Classic remains unchanged by default.
+- Dash now shows the brief return-to-overhead lock before it is eligible. Removed decorative healing-like markings from solid roofs and improved cover edges.
+
 ## 10.0.0 · endurance cycle 8 (Android build 100000)
 
 - Added Relay Sprint, an unranked race to link three real relays in 30 seconds without enemies. Available beside Deploy; normal Mission and Endless are unchanged.

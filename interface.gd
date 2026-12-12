@@ -36,6 +36,7 @@ var action_size := 1
 var reduce_flash := false
 var reduce_motion := false
 var reticle_style := 0
+var reticle_ink := 0
 var story_on := true
 var reticle: Control
 var health_text: Label
@@ -83,28 +84,37 @@ class ScopeMarks extends Control:
 	var aim_screen := Vector2.INF
 	var preset := 0
 	var preview := false
+	var ink := 0
+
+	func pigment(classic: Color) -> Color:
+		if ink == 1:
+			return Color("#ffbc72") if has_lock else Color("#62faff")
+		if ink == 2:
+			return Color("#ff98de") if has_lock else Color("#dcff49")
+		return classic
+
 	func _draw() -> void:
 		var viewport_rect := get_viewport_rect()
 		var center := get_global_transform().affine_inverse() * viewport_rect.get_center()
 		if preview:
 			center = size * 0.5
 		var middle := center if not aim_screen.is_finite() else get_global_transform().affine_inverse() * aim_screen
-		var tint := Color("#ffd086") if has_lock else Color("#b7fff5")
-		var keyline := Color("#141c28")
+		var tint := pigment(Color("#ffd086") if has_lock else Color("#b7fff5"))
+		var keyline := Color.BLACK if ink else Color("#141c28")
 		var inner := 7.0 if shoulder_on else 9.0
 		var outer := 14.0 if shoulder_on else 19.0
 		if preset == 2:
 			# A closed ring changes to a double ring on lock, independent of hue.
 			var radius := 12.0 if shoulder_on else 15.0
 			draw_circle(middle, radius, Color.BLACK, false, 6.0, true)
-			draw_circle(middle, radius, Color.WHITE, false, 2.5, true)
+			draw_circle(middle, radius, pigment(Color.WHITE), false, 2.5, true)
 			if has_lock:
 				draw_circle(middle, radius + 6.0, Color.BLACK, false, 5.0, true)
-				draw_circle(middle, radius + 6.0, Color.YELLOW, false, 2.0, true)
+				draw_circle(middle, radius + 6.0, pigment(Color.YELLOW), false, 2.0, true)
 			draw_circle(middle, 3.5, Color.BLACK)
-			draw_circle(middle, 1.8, Color.WHITE)
+			draw_circle(middle, 1.8, pigment(Color.WHITE))
 		elif preset == 1:
-			var bold := Color.YELLOW if has_lock else Color.WHITE
+			var bold := pigment(Color.YELLOW if has_lock else Color.WHITE)
 			for axis in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 				var end: Vector2 = middle + axis * (outer + 4.0)
 				draw_line(middle + axis * 5.0, end + axis, Color.BLACK, 8.0, true)
@@ -113,15 +123,19 @@ class ScopeMarks extends Control:
 					draw_circle(end + axis * 5.0, 3.5, Color.BLACK)
 					draw_circle(end + axis * 5.0, 2.0, bold)
 			draw_circle(middle, 4.0, Color.BLACK)
-			draw_circle(middle, 2.0, Color.WHITE)
+			draw_circle(middle, 2.0, pigment(Color.WHITE))
 		else:
 			# The dark keyline keeps the etched engraving readable on sunlit cement
 			# as well as dark territory, without filling the aim point.
 			for axis in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-				draw_line(middle + axis * inner, middle + axis * outer, keyline, 4.0, true)
-				draw_line(middle + axis * inner, middle + axis * outer, tint, 1.5, true)
+				draw_line(middle + axis * inner, middle + axis * outer, keyline, 5.5 if ink else 4.0, true)
+				draw_line(middle + axis * inner, middle + axis * outer, tint, 2.5 if ink else 1.5, true)
+				if ink and has_lock:
+					# Shape feedback remains legible without distinguishing colors.
+					draw_circle(middle + axis * (outer + 5.0), 3.0, keyline)
+					draw_circle(middle + axis * (outer + 5.0), 1.5, tint)
 			draw_circle(middle, 2.25, keyline)
-			draw_circle(middle, 1.10, Color("#fcfefd"))
+			draw_circle(middle, 1.10, pigment(Color("#fcfefd")))
 			if not shoulder_on:
 				for segment in range(4):
 					var start: float = PI * 0.25 + segment * PI * 0.5 - 0.16
@@ -154,6 +168,7 @@ func setup(controller: Node) -> void:
 	reduce_flash = _setting_flag("display", "reduce_flash", false)
 	reduce_motion = _setting_flag("display", "reduce_motion", false)
 	reticle_style = _setting_index("display", "reticle", 0, 2)
+	reticle_ink = _setting_index("display", "reticle_ink", 0, 2)
 	game.sound.muted = _setting_flag("audio", "muted", false)
 	game.sound.level = _setting_index("audio", "level", 1, 2)
 	game.sound.long_cues = _setting_flag("audio", "long_cues", false)
@@ -407,7 +422,9 @@ func blocks_movement() -> bool:
 	return pause_button.visible and pause_button.get_global_rect().grow(9).has_point(root.get_global_mouse_position())
 
 func _refresh_ability() -> void:
-	var cooldown: float = game.shield_timer if game.scoped else game.dash_timer
+	# Dash also waits for the overhead transition. Show the later unlock
+	# without spending a charge or delaying Shield on entry to combat.
+	var cooldown: float = game.shield_timer if game.scoped else maxf(game.dash_timer, game.transition)
 	var recovery: float = game.SHIELD_RECOVERY if game.scoped else game.DASH_RECOVERY
 	var guarding: bool = game.scoped and game.shield_left > 0
 	var remaining: float = game.shield_left if guarding else cooldown
@@ -515,6 +532,7 @@ func refresh() -> void:
 	_refresh_ability()
 	reticle.visible = game.scoped
 	reticle.preset = reticle_style
+	reticle.ink = reticle_ink
 	reticle.shoulder_on = game.shoulder_clear
 	reticle.shield_on = game.shield_left > 0
 	reticle.has_lock = game.aim_lock
@@ -704,7 +722,7 @@ func show_page(name: String) -> void:
 			content.add_child(_button("Exit game", func(): get_tree().quit()))
 		"controls":
 			content.add_child(_label("Controls", 34))
-			var lines := ["Drag on the field to move; lift to stop.", "Tap Scope to enter your selected combat view.", "Swipe to aim; tap the field to fire.", "Tap Overhead to run again.", "Dash on the ground. Shield in the scope.", "Walk across a mint cross to recover health."] if game.touch_mode else ["Move the cursor to walk or run", "Hold right-click to aim in 3D", "Release right-click to return overhead", "Left-click to interact or fire", "Scroll to change zoom", "Middle-click to dash or shield", "Escape or Mouse Back pauses the run"]
+			var lines := ["Drag to move or use WASD on a keyboard.", "Tap Scope to enter your selected combat view.", "Swipe to aim; tap the field to fire.", "Tap Overhead to run again.", "Dash on the ground. Shield in the scope.", "Walk across a mint cross to recover health."] if game.touch_mode else ["Move with WASD or the cursor in overhead", "Hold right-click to aim in 3D", "Release right-click to return overhead", "Left-click to interact or fire", "Scroll to change zoom", "Middle-click to dash or shield", "Escape or Mouse Back pauses the run"]
 			for line in lines:
 				content.add_child(_label(line, 18, MUTED))
 			content.add_child(_label("GAMEPAD   /   MENU & PLAY", 16, CYAN))
@@ -733,12 +751,21 @@ func _results_tile(row: HBoxContainer, title: String, result: String, color: Col
 
 func _build_results(won: bool) -> void:
 	if game.sprint:
-		var summary := _panel(menu, Vector2(0.5, 0.5), Rect2(-280, -178, 560, 356))
-		summary.add_theme_constant_override("separation", 14)
+		var times: RefCounted = game.sprint_records
+		var sector: String = game.active_map.id
+		var summary := _panel(menu, Vector2(0.5, 0.5), Rect2(-316, -236, 632, 472))
+		summary.name = "SprintSummary"
+		summary.add_theme_constant_override("separation", 12)
 		summary.add_child(_label("RELAY SPRINT   /   " + game.active_map.name.to_upper(), 17, CYAN))
-		summary.add_child(_label("Route cleared" if won else "Time up", 35))
-		summary.add_child(_label("%d / 3 linked    •    %.2fs of 30s" % [game.relay_stage, game.elapsed], 23, CYAN if won else LILAC))
-		summary.add_child(_label("Practice only. No scores or history changed.", 17, MUTED))
+		summary.add_child(_label(times.medal(times.result) + "   /   " + times.display(times.result) if won else "Time up   /   30.000s", 34))
+		summary.add_child(_label("%d / 3 linked    •    %s" % [game.relay_stage, times.feedback], 19, CYAN if won else LILAC))
+		var split := HBoxContainer.new()
+		split.add_theme_constant_override("separation", 12)
+		summary.add_child(split)
+		_results_tile(split, "PREVIOUS BEST", times.display(times.previous), WHITE)
+		_results_tile(split, "SECTOR BEST", times.display(times.best(sector)), CYAN)
+		summary.add_child(_label(times.goal(sector), 20, LILAC))
+		summary.add_child(_label("Practice only. No ranked points or run history.", 16, MUTED))
 		summary.add_child(_button("Retry sprint", game.start, true))
 		summary.add_child(_button("Sector select", _results_to_maps))
 		return
@@ -1074,12 +1101,13 @@ func _build_settings(frame: VBoxContainer) -> void:
 	for locked in [false, true]:
 		var swatch := ColorRect.new()
 		swatch.color = Color("#162338") if not locked else Color("#a9b6b0")
-		swatch.custom_minimum_size.y = 92
+		swatch.custom_minimum_size.y = 68
 		swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		samples.add_child(swatch)
 		var mark := ScopeMarks.new()
 		mark.preview = true
 		mark.preset = reticle_style
+		mark.ink = reticle_ink
 		mark.has_lock = locked
 		swatch.add_child(mark)
 		mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1098,7 +1126,21 @@ func _build_settings(frame: VBoxContainer) -> void:
 		choice.button_pressed = index == reticle_style
 		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		options.add_child(choice)
-	access.add_child(_label("Preview: clear   /   target locked", 16, MUTED))
+	var palette := HBoxContainer.new()
+	access.add_child(palette)
+	var ink_names := ["Classic", "Aqua", "Lime"]
+	var caption := _label("Clear   /   Locked", 16, MUTED)
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	palette.add_child(caption)
+	var cycle := _button("Ink: " + ink_names[reticle_ink], func():
+		reticle_ink = (reticle_ink + 1) % ink_names.size()
+		(palette.get_child(1) as Button).text = "Ink: " + ink_names[reticle_ink]
+		for mark in marks:
+			mark.ink = reticle_ink
+			mark.queue_redraw())
+	cycle.custom_minimum_size = Vector2(190, 46 if game.touch_mode else 38)
+	palette.add_child(cycle)
 	var motion := CheckButton.new()
 	motion.text = "Reduce motion"
 	motion.custom_minimum_size.y = 48 if game.touch_mode else 38
@@ -1178,6 +1220,7 @@ func _save_settings() -> void:
 	settings.set_value("display", "reduce_flash", reduce_flash)
 	settings.set_value("display", "reduce_motion", reduce_motion)
 	settings.set_value("display", "reticle", reticle_style)
+	settings.set_value("display", "reticle_ink", reticle_ink)
 	settings.set_value("touch", "left_handed", left_handed)
 	settings.set_value("touch", "action_size", action_size)
 	settings.set_value("audio", "muted", game.sound.muted)

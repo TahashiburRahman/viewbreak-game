@@ -1,4 +1,4 @@
-# Viewbreak 10.0.0
+# Viewbreak 11.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,12 +8,18 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 10.0.0 package |
+| Platform | Viewbreak 11.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-10.0.0-Android.apk` · signed test APK, build 100000 |
-| Windows (x64) | `Viewbreak-10.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-11.0.0-Android.apk` · signed test APK, build 110000 |
+| Windows (x64) | `Viewbreak-11.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
+
+## Sprint medals, WASD and reticle contrast (11.0.0)
+
+[High-contrast reticle comparison](docs/screenshots/v11-reticle-ink.jpg) · [Overhead roof and cover marking comparison](docs/screenshots/v11-roof-markings.jpg)
+
+**Relay Sprint** keeps one local personal best per sector. Finish before timeout for Bronze, in 14 seconds or less for Silver, or in 8 seconds or less for Gold. Regular ranked scores stay separate. **WASD** moves overhead alongside mouse, touch and controller. Choose **Classic**, **Aqua** or **Lime** ink in Settings for the Etched, Bold or Ring sight.
 
 ## Relay Sprint, touch sizes and history filters (10.0.0)
 [Before and after: four arena landmarks](docs/screenshots/v10-landmarks.jpg) · [Large right-handed and compact left-handed touch targets](docs/screenshots/v10-touch-sizes.jpg)
@@ -42,7 +48,13 @@ After a run, choose one optional rematch goal: **Link 2 relays**, **3 takedowns*
 
 Open **Relay Drill** from the survivor picker to practice planning overhead, changing views and clearing a target. It’s replayable and doesn’t affect mission records. **Settings → Reticle** offers Etched, Bold and Ring sights; **Reduced Motion** calms decorative animation while leaving input timing unchanged.
 
-## Current gameplay: a Relay Sprint (10.0.0)
+## Current gameplay: a saved Gold Sprint (11.0.0)
+
+[![Relay Sprint result with Gold and a saved personal best](docs/screenshots/viewbreak-11.0.0-sprint-gold.jpg)](docs/video/viewbreak-11.0.0-sprint-gold.mp4)
+
+[Watch the 10-second Gold Sprint excerpt](docs/video/viewbreak-11.0.0-sprint-gold.mp4): scripted touch movement completed all three relays in 6.350 seconds and saved a local best. Recorded in Linux Godot, not a human record or native phone footage.
+
+## Earlier gameplay: a Relay Sprint (10.0.0)
 
 [![Relay Sprint timer and result from the running game](docs/screenshots/viewbreak-10.0.0-relay-sprint.jpg)](docs/video/viewbreak-10.0.0-relay-sprint.mp4)
 
