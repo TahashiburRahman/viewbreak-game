@@ -1,5 +1,12 @@
 # Changelog
 
+## 17.0.0 · endurance cycle 15 (Android build 170000)
+
+- Daily Sprint picks a local sector and route direction from the UTC date. The eight-day rotation covers all four sectors in both directions; retry retains the displayed pair and uses the existing local route best.
+- Optional Relay compass adds a north-up overhead bearing alongside distance. Default display is unchanged.
+- A distinct original Pulse sound warns once when the violet tell begins, using the existing sound settings.
+- Background controller inputs can no longer resume an inactive run; Floodline has different east/west ferry-hall silhouettes.
+
 ## 16.0.0 · endurance cycle 14 (Android build 160000)
 
 - Every third Endless circuit features the Pulse interceptor, with a violet warning and alternating short and long beats. Standard Mission and other circuits retain their normal cadence.

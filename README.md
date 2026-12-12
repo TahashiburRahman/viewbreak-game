@@ -1,4 +1,4 @@
-# Viewbreak 16.0.0
+# Viewbreak 17.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,18 +8,24 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 16.0.0 package |
+| Platform | Viewbreak 17.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-16.0.0-Android.apk` · signed test APK, build 160000 |
-| Windows (x64) | `Viewbreak-16.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-17.0.0-Android.apk` · signed test APK, build 170000 |
+| Windows (x64) | `Viewbreak-17.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
 
-## Current gameplay: a Pulse circuit (16.0.0)
+## Current gameplay: Daily Sprint (17.0.0)
 
-[![Pulse interceptor in the first-person view](docs/screenshots/viewbreak-16.0.0-pulse-circuit.jpg)](docs/video/viewbreak-16.0.0-pulse-circuit.mp4)
+[![Daily Sprint result shows the selected UTC date and local route](docs/screenshots/viewbreak-17.0.0-daily-sprint.jpg)](docs/video/viewbreak-17.0.0-daily-sprint.mp4)
 
-[Watch the 14-second Pulse excerpt](docs/video/viewbreak-16.0.0-pulse-circuit.mp4). The Linux run stages the third Endless circuit, shows the Pulse warning and a real 12-HP hit without resetting the player or clock, then extracts. Not a native device recording.
+[Watch the 11-second Daily Sprint excerpt](docs/video/viewbreak-17.0.0-daily-sprint.mp4). The December 12 UTC route is a forward Sprint in the Rift; scripted touch movement clears it in 6.367 seconds. Recorded in Linux Godot, not a human or native-device result.
+
+## Daily Sprint, relay compass and Pulse cue (17.0.0)
+
+[Floodline’s ferry halls](docs/screenshots/v17-ferry-halls.jpg)
+
+**Daily Sprint** in the map picker rotates sector and direction by UTC date. Retry keeps the displayed route, with the existing local practice best and no online leaderboard. Turn on **Relay compass** in Settings to show a bearing with the overhead distance. Pulse warnings now have a distinct cue that respects the sound settings.
 
 ## Pulse interceptor, timed rematch and pad dead zones (16.0.0)
 
@@ -85,7 +91,13 @@ After a run, choose one optional rematch goal: **Link 2 relays**, **3 takedowns*
 Open **Relay Drill** from the survivor picker to practice planning overhead, changing views and clearing a target. It’s replayable and doesn’t affect mission records. **Settings → Reticle** offers Etched, Bold and Ring sights; **Reduced Motion** calms decorative animation while leaving input timing unchanged.
 
 <details>
-<summary>Earlier gameplay recordings (2.1.0–15.0.0)</summary>
+<summary>Earlier gameplay recordings (2.1.0–16.0.0)</summary>
+
+## Earlier gameplay: a Pulse circuit (16.0.0)
+
+[![Pulse interceptor in the first-person view](docs/screenshots/viewbreak-16.0.0-pulse-circuit.jpg)](docs/video/viewbreak-16.0.0-pulse-circuit.mp4)
+
+[Watch the 14-second Pulse excerpt](docs/video/viewbreak-16.0.0-pulse-circuit.mp4). The Linux run stages the third Endless circuit, shows the Pulse warning and a real 12-HP hit without resetting the player or clock, then extracts. Not a native device recording.
 
 ## Earlier gameplay: Reverse Relay Sprint (15.0.0)
 

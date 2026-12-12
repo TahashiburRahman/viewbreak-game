@@ -105,7 +105,23 @@ func setup(interface: CanvasLayer, characters: bool) -> void:
 	options.size_flags_stretch_ratio = 1.12
 	options.add_theme_constant_override("separation", 8)
 	body.add_child(options)
-	options.add_child(ui._label("Choose your character" if characters else "Choose your map", 36))
+	if characters:
+		options.add_child(ui._label("Choose your character", 36))
+	else:
+		var heading := HBoxContainer.new()
+		options.add_child(heading)
+		var title: Label = ui._label("Choose your map", 34)
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		heading.add_child(title)
+		# Bind the displayed route, even if the picker stays open past midnight.
+		var today: Dictionary = ui.game.daily_sprint_pair(Time.get_unix_time_from_system())
+		var caption := "Daily Sprint  •  30s UTC\n%s  /  %s" % [entries[today.sector].name, "Reverse" if today.reverse else "Forward"]
+		var daily: Button = ui._button(caption, _daily_sprint.bind(today))
+		daily.name = "DailySprint"
+		daily.add_theme_font_size_override("font_size", 16)
+		daily.add_theme_color_override("font_color", CYAN)
+		heading.add_child(daily)
 	overview = ui._label("", 16, SOFT)
 	options.add_child(overview)
 
@@ -178,6 +194,12 @@ func setup(interface: CanvasLayer, characters: bool) -> void:
 	actions.add_child(next)
 
 	_choose(ui.game.character_index if characters else ui.game.map_index)
+
+func _daily_sprint(pair: Dictionary) -> void:
+	if ui.page != "maps" or ui.game.state == "loading":
+		return
+	ui.game.map_index = pair.sector
+	ui.game.deploy(true, pair.reverse, pair.date)
 
 func _drill_caption() -> void:
 	drill_button.text = "Relay drill" if RelayDrill.completed() else "New here? Try the relay drill"

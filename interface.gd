@@ -30,6 +30,8 @@ var touch_guide: Control
 var goal_text: Label
 var goal_bar: ProgressBar
 var relay_indicator: Label
+var relay_compass := false
+const CARDINALS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 var ability_frame: Control
 var left_handed := false
 # Width, view height, ability height. Default preserves the original touch targets.
@@ -173,6 +175,7 @@ func setup(controller: Node) -> void:
 	reduce_flash = _setting_flag("display", "reduce_flash", false)
 	reduce_motion = _setting_flag("display", "reduce_motion", false)
 	reticle_style = _setting_index("display", "reticle", 0, 2)
+	relay_compass = _setting_flag("display", "relay_compass", false)
 	reticle_ink = _setting_index("display", "reticle_ink", 0, 2)
 	game.sound.muted = _setting_flag("audio", "muted", false)
 	game.sound.level = _setting_index("audio", "level", 1, 2)
@@ -477,6 +480,16 @@ func _refresh_ability() -> void:
 	mobile_charge.value = amount
 	touch_guide.queue_redraw()
 
+func _relay_range() -> String:
+	var offset: Vector3 = game.relay_position() - game.player.position
+	var distance := "%dm" % ceili(offset.length())
+	# The overhead camera is fixed north-up (-Z). Use player position, not
+	# the easing camera or the edge-clamped arrow, for a stable bearing.
+	if not relay_compass or game.scoped or offset.x * offset.x + offset.z * offset.z < 0.0001:
+		return distance
+	var index := posmod(roundi(atan2(offset.x, -offset.z) / (PI / 4.0)), 8)
+	return "%s %s" % [CARDINALS[index], distance]
+
 func _position_relay(rel: Vector2) -> void:
 	# Reserve HUD and mirrored action-button lanes; arrows previously slipped
 	# behind the top status panel and touch controls for off-screen relays.
@@ -546,16 +559,18 @@ func refresh() -> void:
 			rematch_text.add_theme_color_override("font_color", color)
 	if game.sprint:
 		location_text.text = "REVERSE SPRINT" if game.reverse_sprint else "RELAY SPRINT"
+		if not game.daily_sprint_date.is_empty():
+			location_text.text = "DAILY  /  REVERSE" if game.reverse_sprint else "DAILY  /  FORWARD"
 		var count: int = game.sprint_splits.size()
 		if count > 0:
 			location_text.text += "   /   LEG %d  +%.3fs" % [count, game.sprint_leg_ms(count - 1) / 1000.0]
 	elif game.run_format == game.ENDLESS:
 		location_text.text = "%s   /   CIRCUIT %02d" % [game.active_map.name, game.wave_index]
 	if game.relay_stage < 3:
-		var metres := ceili(game.player.position.distance_to(game.relay_position()))
-		goal_text.text = "RELAYS %d / 3  •  %dm  •  HAZARD %d" % [game.relay_stage, metres, game.heat_level]
+		var metres := _relay_range()
+		goal_text.text = "RELAYS %d / 3  •  %s  •  HAZARD %d" % [game.relay_stage, metres, game.heat_level]
 		if game.sprint:
-			goal_text.text = "RELAYS %d / 3  •  %dm  •  PRACTICE" % [game.relay_stage, metres]
+			goal_text.text = "RELAYS %d / 3  •  %s  •  PRACTICE" % [game.relay_stage, metres]
 		goal_bar.value = float(game.relay_stage) / 3.0
 	elif game.interceptor_hp > 0:
 		goal_text.text = game.pulse_label() if game.pulse_circuit() else game.interceptor_name.to_upper()
@@ -855,7 +870,10 @@ func _build_results(won: bool) -> void:
 			var stamp: String = times.display(game.sprint_splits[i]) if reached else "Unlinked"
 			_results_tile(legs, heading, stamp, WHITE if reached else MUTED)
 		summary.add_child(_label(times.goal(sector), 20, LILAC))
-		summary.add_child(_label("Practice only. No ranked points or run history.", 16, MUTED))
+		var practice := "Practice only. No ranked points or run history."
+		if not game.daily_sprint_date.is_empty():
+			practice = "Daily Sprint  /  %s UTC  •  Local route best only" % game.daily_sprint_date
+		summary.add_child(_label(practice, 16, MUTED))
 		summary.add_child(_button("Retry sprint", game.start, true))
 		summary.add_child(_button("Sector select", _results_to_maps))
 		return
@@ -1274,7 +1292,17 @@ func _build_settings(frame: VBoxContainer) -> void:
 	motion.custom_minimum_size.y = 48 if game.touch_mode else 38
 	motion.button_pressed = reduce_motion
 	motion.toggled.connect(func(enabled): reduce_motion = enabled)
-	access.add_child(motion)
+	var visibility_row := HBoxContainer.new()
+	access.add_child(visibility_row)
+	motion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	visibility_row.add_child(motion)
+	var compass := CheckButton.new()
+	compass.text = "Relay compass"
+	compass.custom_minimum_size.y = motion.custom_minimum_size.y
+	compass.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	compass.button_pressed = relay_compass
+	compass.toggled.connect(func(enabled): relay_compass = enabled)
+	visibility_row.add_child(compass)
 	access.add_child(_label("Still previews, markers and first-person gear", 16, MUTED))
 	var flash := CheckButton.new()
 	flash.text = "Reduce screen flashes"
@@ -1350,6 +1378,7 @@ func _save_settings() -> void:
 	settings.set_value("display", "reduce_motion", reduce_motion)
 	settings.set_value("display", "reticle", reticle_style)
 	settings.set_value("display", "reticle_ink", reticle_ink)
+	settings.set_value("display", "relay_compass", relay_compass)
 	settings.set_value("touch", "left_handed", left_handed)
 	settings.set_value("touch", "action_size", action_size)
 	settings.set_value("touch", "action_opacity", action_opacity)

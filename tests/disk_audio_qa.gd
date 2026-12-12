@@ -65,7 +65,7 @@ func _run() -> void:
 		fx.cue(&"relay")
 		expect(fx.stream == null and not fx.playing, "unattended playback gated")
 	else:
-		expect(fx.bank.size() == 4, "prewarmed four cues")
+		expect(fx.bank.size() == 5, "prewarmed five cues")
 	var fingerprints := {}
 	for key in fx.PATTERNS:
 		var clip: AudioStreamWAV = fx.synthesize(key)
@@ -78,7 +78,7 @@ func _run() -> void:
 		expect(clip.get_length() > 0.15 and clip.get_length() < 0.5, "bounded duration")
 		fingerprints[hash(data)] = true
 		fx.bank[key] = clip
-	expect(fingerprints.size() == 4, "four distinct waveforms")
+	expect(fingerprints.size() == 5, "five distinct waveforms")
 	game.start()
 	game.player.position = game.relay_position()
 	game._update_dispatch(0.016)

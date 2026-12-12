@@ -166,6 +166,8 @@ var touch_at := Vector2.ZERO
 var touch_travel := 0.0
 var touch_axis := Vector2.ZERO
 var pad_id := -1
+var pad_focus_lost := false
+var pad_suspended := false
 var pad_held: Dictionary = {}
 var walk_keys: Dictionary = {}
 var pad_move := Vector2.ZERO
@@ -183,6 +185,7 @@ var run_difficulty := 0
 var run_format := MISSION
 var sprint := false
 var reverse_sprint := false
+var daily_sprint_date := ""
 var reverse_records := preload("res://sprint_records.gd").new(true)
 var sprint_splits: Array[int] = []
 var sprint_records := preload("res://sprint_records.gd").new()
@@ -389,11 +392,22 @@ func create_map(index: int) -> Node3D:
 # and start(). Finish the transition on Pause, never into unattended play.
 var pause_on_deploy := false
 
-func deploy(as_sprint: bool = false, reverse_route: bool = false) -> void:
+# Eight UTC days cover all four routes both ways. No seeded gameplay RNG.
+func daily_sprint_pair(unix_seconds: float) -> Dictionary:
+	var day := floori(unix_seconds / 86400.0)
+	var slot := posmod(day, MAPS.size() * 2)
+	return {
+		"date": Time.get_date_string_from_unix_time(day * 86400),
+		"sector": slot % MAPS.size(),
+		"reverse": (slot % 2 == 1) != (slot >= MAPS.size())
+	}
+
+func deploy(as_sprint: bool = false, reverse_route: bool = false, daily_date: String = "") -> void:
 	if ui.page != "maps" or state == "loading":
 		return
 	sprint = as_sprint
 	reverse_sprint = as_sprint and reverse_route
+	daily_sprint_date = daily_date if as_sprint else ""
 	pause_on_deploy = false
 	state = "loading"
 	ui.show_page("loading")
@@ -553,6 +567,7 @@ func pause_game() -> void:
 		dash_left = remaining
 		player.velocity = momentum
 	state = "pause"
+	sound.cancel_pulse()
 	ui.show_page("pause")
 
 func resume_game() -> void:
@@ -564,12 +579,20 @@ func resume_game() -> void:
 func main_menu(target_page: String = "menu") -> void:
 	sprint = false
 	reverse_sprint = false
+	daily_sprint_date = ""
 	sprint_splits.clear()
 	_set_scope(false, false)
 	state = "menu"
+	sound.cancel_pulse()
 	ui.show_page("maps" if target_page == "maps" else "menu")
 
 func _notification(what: int) -> void:
+	# Desktop focus and mobile app suspension can return in either order.
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_OUT: pad_focus_lost = true
+		NOTIFICATION_APPLICATION_FOCUS_IN: pad_focus_lost = false
+		NOTIFICATION_APPLICATION_PAUSED: pad_suspended = true
+		NOTIFICATION_APPLICATION_RESUMED: pad_suspended = false
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(ui):
 		if ui.page == "characters" and is_instance_valid(ui.menu) and ui.menu.get_child_count() > 0:
 			var picker: Node = ui.menu.get_child(0)
@@ -661,6 +684,10 @@ func _stick(value: Vector2) -> Vector2:
 	return value.normalized() * amount
 
 func _pad_input(event: InputEvent) -> void:
+	# A background controller must not navigate menus or undo auto-pause.
+	if state != "play" and (pad_focus_lost or pad_suspended):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventJoypadButton:
 		get_viewport().set_input_as_handled()
 		var mask: int = 1 << event.button_index
@@ -1470,6 +1497,7 @@ func _update_bots(delta: float) -> void:
 		bot.in_range = in_range
 		bot.attack -= delta
 		var marker: MeshInstance3D = bot.marker
+		var was_warning := marker.visible
 		marker.visible = in_range and bot.attack <= tell
 		if marker.visible:
 			marker.scale = Vector3.ONE * lerpf(1.05, 1.54, clampf(1.0 - maxf(0.0, bot.attack) / tell, 0, 1))
@@ -1492,6 +1520,9 @@ func _update_bots(delta: float) -> void:
 					_damage(_enemy_attack_damage())
 					if state != "play":
 						return
+		# Follow only visible rising edges after release/volley arbitration.
+		if pulse and not was_warning and marker.visible and state == "play":
+			sound.cue(&"pulse")
 		Models.animate(bot.model, "walk" if moving else "idle", elapsed, 0.7, delta)
 
 func _update_bolts(delta: float) -> void:

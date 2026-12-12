@@ -562,6 +562,16 @@ func _floodline() -> void:
 			var pole := Vector3(s*29,0,-23+i*9)
 			_part(pole+Vector3.UP*4,Vector3(6,8,7),Color("564047"))
 			_part(pole+Vector3.UP*8,Vector3(6.4,0.6,7.6),BRICK)
+			# The central ferry halls distinguish the two banks without a HUD:
+			# cool glass to the east, sunset panes to the west. Keep the stepped
+			# roof and all glazing beyond the wall's inside edge (25.79 m).
+			if i in [2, 3]:
+				var glass := SEA if s > 0 else Color("ed9562")
+				_part(pole + Vector3(-s * 3.04, 5.45, 0), Vector3(0.06, 1.42, 5.8), INK)
+				for pane in [-1, 0, 1]:
+					_part(pole + Vector3(-s * 3.09, 5.45, 1.87 * pane), Vector3(0.05, 1.07, 1.65), glass)
+				_part(pole + Vector3(0, 8.74, 0), Vector3(4.85, 1.08, 5.25), COAL)
+				_part(pole + Vector3(0, 9.35, 0), Vector3(5.13, 0.24, 5.58), CREAM)
 	# A shallow suspension arch leaves the sunset open between the two pylons.
 	for side in [-1, 1]:
 		var crown := Vector3(side * 8, 16.15, -28)

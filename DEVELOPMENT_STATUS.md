@@ -1,4 +1,8 @@
-# Viewbreak 16.0.0 overnight checkpoint
+# Viewbreak 17.0.0 overnight checkpoint
+
+## Cycle 15
+
+Daily Sprint adds eight offline UTC route pairings; optional relay bearings and Pulse audio give usable visual/audible navigation cues. Background joypad events no longer resume active gameplay while either lifecycle state is inactive.
 
 ## Cycle 14
 

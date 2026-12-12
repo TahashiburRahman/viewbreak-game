@@ -1,10 +1,10 @@
 # Viewbreak overnight state
 
 - Run: `overnight-run`; cutoff 2026-12-13 09:00 Asia/Dhaka (03:00 UTC).
-- Current verified candidate: v16 / 16.0.0 (Android 160000).
-- Current phase: v16 source, mixed Pulse and timed-goal review, rendered evidence and exact packages verified.
+- Current verified candidate: v17 / 17.0.0 (Android 170000).
+- Current phase: v17 source, independent lifecycle review, Daily Sprint footage and both exact packages verified.
 - Done: read branch guide, development status, QA report and brief; inspected PR #2, created isolated branch from development 9f18c6d. Baseline Godot 4.7.2 smoke passed 64 checks and normal headless launch passed. Remote game/runtime file hashes match tested baseline; old documentation and screenshots were not build inputs.
-- Next: Verify refs, then package v17 Daily Sprint, bearing, Pulse audio and background controller guard. Preserve PR #2 and existing tags.
+- Next: Verify refs, then package v18 Sprint retry pace, manual waypoint, Large notices and Memory pad focus. Preserve PR #2 and tags.
 - Known limits: No source blocker from v5 review; some isolated llvmpipe startup fixtures emit driver diagnostics; 238.63 ms worst sampled step with 256 forced concurrent bots. Native Android and Windows execution not yet verified.
 - Current parallel lanes: graphics, accessibility, training, performance, independent QA and packaging (six GPT‑6.3 Astra subagents).
 - Live work lock: see local evidence directory for expiry; resume only once no writer is active. No ongoing continuous-run guarantee; scheduled checkpoints can resume from verified state.

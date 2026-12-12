@@ -1,3 +1,17 @@
+# Viewbreak 17.0.0 overnight QA
+
+Godot 4.7.2 on Linux. Touch and controller inputs were simulated; native runtime, speaker output and hardware were not tested.
+
+| Lane | v17 result |
+| --- | --- |
+| Source | 71/71 smoke, clean staged import and normal menu boot. |
+| Daily Sprint | 96 integrated assertions across three layouts. All eight sector/direction combinations, UTC rollover, retry retaining shown route, and normal Mission restoration verified. No public scoreboard or new personal-best schema. |
+| Relay compass | 828 integrated assertions and separate safe-area cases at 16:9 and 20:9. All direction octants, final relay hides stale bearing, old distance display kept as default. |
+| Pulse audio | 129 integrated assertions; original cue plays only at warning onset, respects mute/volume/length, and does not restart accidentally on resume. Not a device speaker test. |
+| Controller background | 288/288 after fix versus 144 failing assertions in v16's 288-check fixture; actual synthetic Start/B/confirm sequences no longer resume when either lifecycle state is inactive. |
+| Combined and footage | 1,467 independent checks. Real rendered scripted touch run selected December 12 UTC, Rift forward, and finished all relays in 6.367s. Same 220 path, 70 collider and 4,800 motion digests for scene art. |
+| Packages | Both exact Linux game packs passed 71 smoke and 15508 supplemental checks. Signed/aligned build 170000, app ID, prior signer, runtime and delivery SHA verified. Native launch/update untested. |
+
 # Viewbreak 16.0.0 overnight QA
 
 Godot 4.7.2 on Linux. Input was synthetic; no Android, Windows or physical-controller execution was verified.

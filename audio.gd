@@ -6,6 +6,7 @@ const PATTERNS := {
 	&"relay": [523.25, 783.99],
 	&"heal": [659.26, 880.0, 1046.50],
 	&"damage": [196.0, 130.81],
+	&"pulse": [987.77, 698.46, 987.77],
 	&"clear": [392.0, 523.25, 659.26, 1046.50],
 }
 const LEVEL_DB := [-20.0, -10.0, -4.0]
@@ -62,3 +63,8 @@ func cue(key: StringName) -> void:
 		return
 	stream = bank[key]
 	play()
+
+func cancel_pulse() -> void:
+	if stream != null and stream == bank.get(&"pulse"):
+		stop()
+		stream = null
