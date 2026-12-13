@@ -1,18 +1,8 @@
-# Viewbreak 23.0.0 overnight QA
+# Viewbreak 23.0.0 polish QA
 
-Godot 4.7.2 on Linux. Inputs were synthetic, not a physical device or controller test. Android install/upgrade and Windows runtime unverified.
+75/75 built-in Godot 4.7.2 smoke checks passed in Linux. No gameplay added after v22. New visuals were audited in Linux and input layouts use synthetic fixtures; native Android and Windows play is not claimed.
 
-| Lane | v23 result |
-| --- | --- |
-| Source | 77/77 smoke, clean import and normal boot. New built-in tests verify a decoy does not consume the live target and practice cannot mutate normal scores or clock. |
-| Integration | 16,523/16,523 independent checks across adverse aspects, Precision, text, reduced effects, cold boot and paused controls. |
-| Settings safe area | The new header caused a three-pixel Done overflow on short landscapes with asymmetric insets. Changing right-column spacing alone had no effect. Settings-only touch frame spacing fixed it without smaller targets; all 8,759 integrated aspect checks passed. |
-| Precision | 96 integrated checks for desktop/synthetic touch, real keyboard/pad events, decoy mistakes, pace timing and session-local comparisons. |
-| Larger text | 708 integrated checks and 6,339 shared cold-boot/paused-control checks, with Bold relay, mirrored XL actions, extreme numeric labels and unrelated settings preserved. |
-| Lower FX | 621 integrated checks. A controlled burst series used 108 normal versus 24 reduced spark nodes; equivalent gameplay RNG and hit/shield/score behavior. That is not a native FPS claim. |
-| Artwork | Actual matched Linux play renders show Falling Signal’s existing 24 markings redistributed to make four peaks. Both had 67 overhead and 110 street draw calls; all 220 route, 70 collider and 4,800 motion digests unchanged. |
-| Pad menu QA | Updated the test to reach the camera selector semantically after the new header switches; 31/31 in each untouched-layout run. No shipping code changed for this fixture correction. |
-| Packages | Both exact embedded game packs passed 77 smoke and 38736 supplemental assertions each in Linux Godot. Aligned signed ARM64 Android build 230000, same signer and app identity, Windows standalone x64 and paired delivery/runtime SHA verified. Actual Android install/upgrade and Windows runtime not verified. |
+Wider Floodline tide gauges and Signal Fault relay diamonds, retained Falling Signal peaks and Clinic brackets, larger optional HUD text, fewer optional impact sparks, corrected short-screen Done placement. The recovered Precision Sweep prototype was removed to retain v22 gameplay.
 
 # Viewbreak 22.0.0 overnight QA
 

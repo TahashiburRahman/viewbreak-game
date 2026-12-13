@@ -131,26 +131,29 @@ func _relay_inlays() -> void:
 	for point: Vector3 in game.RELAY_ROUTES[game.map_index]:
 		for side in [-1, 1]:
 			var x: float = point.x + side * 1.47
-			if arena_id != "quarantine":
-				_tile(x, point.z, 0.49, 1.96, INK, 0.072)
+			# Match the clinic's high-contrast plate on bare ground. The
+			# orbital pad has its own compass ring and narrower sockets.
+			if arena_id != "orbit":
+				x += side * 0.17
+				_tile(x, point.z, 0.83, 2.74, INK, 0.072)
 			match arena_id:
 				"orbit":
+					_tile(x, point.z, 0.49, 1.96, INK, 0.072)
 					for end in [-1, 1]:
 						_tile(x, point.z + end * 0.49, 0.20, 0.72, SEA, 0.086)
 				"quarantine":
 					# Broad clinic brackets stay distinct from the pale paving
 					# under street-view foreshortening. Leave the centre clear.
-					x += side * 0.17
-					_tile(x, point.z, 0.83, 2.74, INK, 0.072)
 					_tile(x, point.z, 0.35, 2.24, Color("a9e5bf"), 0.086)
 					for end in [-1, 1]:
 						_tile(x - side * 0.42, point.z + end * 1.13, 0.66, 0.44, INK, 0.081)
 				"rift":
 					for cut in [-1, 0, 1]:
-						_part(Vector3(x, 0.086, point.z + cut * 0.60), Vector3(0.28, 0.012, 0.28), CRYSTAL, "box", Vector3(0, PI/4, 0))
+						_part(Vector3(x, 0.086, point.z + cut * 0.80), Vector3(0.45, 0.012, 0.45), CRYSTAL, "box", Vector3(0, PI/4, 0))
 				_:
 					for dash in [-1, 0, 1]:
-						_part(Vector3(x, 0.086, point.z + dash * 0.57), Vector3(0.24, 0.012, 0.39), CREAM, "box", Vector3(0, side * 0.34, 0))
+						var stripe := SEA if dash == 0 else CREAM
+						_part(Vector3(x, 0.086, point.z + dash * 0.78), Vector3(0.61, 0.012, 0.49), stripe, "box", Vector3(0, 0.32, 0))
 
 # Each north skyline has an asymmetric silhouette to recover orientation after
 # a view change. All parts sit beyond the wall, in the existing static box batch.

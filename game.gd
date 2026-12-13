@@ -1844,21 +1844,7 @@ func _smoke_test() -> void:
 	_expect(ui.page == "controls", "controls page")
 	ui.show_page("settings")
 	_expect(ui.page == "settings", "settings page")
-	ui.show_page("sweep")
-	await get_tree().process_frame
-	var sweep: Node = ui.menu.get_child(-1)
-	var saved_menu_state := [state, health, elapsed, score, best_score]
-	sweep._choose_pace(sweep.PRECISION)
-	sweep._start()
-	sweep._select(sweep.ORDER[sweep.position_index])
-	var decoy: int = sweep._decoy_port()
-	var live_port: int = sweep.ORDER[sweep.position_index]
-	if decoy >= 0:
-		sweep._select(decoy)
-	_expect(decoy >= 0 and decoy != live_port and sweep.caught == 1 and sweep.decoy_hits == 1
-		and sweep.streak == 0 and sweep.ORDER[sweep.position_index] == live_port, "Precision Sweep distinguishes decoy from live target")
 	ui.show_page("menu")
-	_expect(saved_menu_state == [state, health, elapsed, score, best_score], "Precision practice leaves normal run untouched")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_click_button("Play")

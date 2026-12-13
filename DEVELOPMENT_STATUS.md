@@ -1,8 +1,10 @@
-# Viewbreak 23.0.0 overnight checkpoint
+# Viewbreak 23.0.0 development status
 
-## Cycle 21
+## Current scope
 
-Precision targets remain self-contained. The two saved options, Larger text and Lower FX, are independent and off by default. An exact integrated QA check caught a three-pixel settings overflow on synthetic short landscape with asymmetric insets; reduced only the touch Settings frame gap, not the button sizes.
+Wider Floodline tide gauges and Signal Fault relay diamonds, retained Falling Signal peaks and Clinic brackets, larger optional HUD text, fewer optional impact sparks, corrected short-screen Done placement. The recovered Precision Sweep prototype was removed to retain v22 gameplay.
+
+Four arenas and ten survivors remain. Gameplay rules are unchanged from v22. Official device installation, native Windows play and physical-controller timing remain unverified. Avoid interpreting forced above-cap enemy tests as normal-device FPS. Next: native launch and Android save-retention checks.
 
 ## Cycle 20
 

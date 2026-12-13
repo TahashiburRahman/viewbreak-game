@@ -6,26 +6,17 @@
 
 Viewbreak is an offline Godot survival game for Android and Windows. Scout from overhead, then drop into first- or third-person combat. All three views share the same survivor, enemies, position, health, and objectives.
 
-## Review builds
+## Arena contrast and HUD polish
 
-| Platform | Viewbreak 23.0.0 package |
-| --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-23.0.0-Android.apk` · signed test APK, build 230000 |
-| Windows (x64) | `Viewbreak-23.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+Wider Floodline tide gauges and Signal Fault relay diamonds, retained Falling Signal peaks and Clinic brackets, larger optional HUD text, fewer optional impact sparks, corrected short-screen Done placement. The recovered Precision Sweep prototype was removed to retain v22 gameplay.
 
-Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
+Build locally from this source checkpoint. Final review packages will be supplied separately with v25.
 
 ## Latest gameplay clip: a personal waypoint (18.0.0)
 
 [![Desktop overhead waypoint shown on the active map](docs/screenshots/viewbreak-18.0.0-waypoint.jpg)](docs/video/viewbreak-18.0.0-waypoint.mp4)
 
 [Watch the 7-second waypoint excerpt](docs/video/viewbreak-18.0.0-waypoint.mp4). A scripted desktop key press places the marker; it hides in combat and returns in overhead without resetting the same run, then clears on G. Recorded in Linux Godot, not native Windows footage.
-
-## Precision Sweep, larger HUD text and Lower FX (23.0.0)
-
-Signal Sweep’s **Precision** pace introduces clearly marked decoys. Catch the live port without touching the decoy to keep your streak. **Larger text** increases core HUD readability without growing touch buttons. **Lower FX** reduces only impact sparks. Both settings are off by default.
-
-[Falling Signal relay markings, overhead and scoped](docs/screenshots/v23-falling-signal-peaks.jpg)
 
 ## No Guide practice, paused controls and Relay chime (22.0.0)
 
