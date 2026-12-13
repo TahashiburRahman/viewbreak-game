@@ -1,4 +1,8 @@
-# Viewbreak 22.0.0 overnight checkpoint
+# Viewbreak 23.0.0 overnight checkpoint
+
+## Cycle 21
+
+Precision targets remain self-contained. The two saved options, Larger text and Lower FX, are independent and off by default. An exact integrated QA check caught a three-pixel settings overflow on synthetic short landscape with asymmetric insets; reduced only the touch Settings frame gap, not the button sizes.
 
 ## Cycle 20
 

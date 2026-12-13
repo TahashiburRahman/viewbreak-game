@@ -43,6 +43,7 @@ const ACTION_ALPHA := [1.0, 0.85, 0.7]
 var action_opacity := 0
 var reduce_flash := false
 var big_notices := false
+var larger_text := false
 var reduce_motion := false
 var reticle_style := 0
 var reticle_ink := 0
@@ -61,6 +62,7 @@ var settings_back := "menu"
 var settings := ConfigFile.new()
 var resolution_index := 1
 var graphics := 1
+var lower_fx := false
 var full := false
 var dimensions := [Vector2i(1024, 576), Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080)]
 
@@ -175,6 +177,7 @@ func setup(controller: Node) -> void:
 	left_handed = _setting_flag("touch", "left_handed", false)
 	action_opacity = _setting_index("touch", "action_opacity", 0, ACTION_ALPHA.size() - 1)
 	action_size = _setting_index("touch", "action_size", 1, ACTION_SIZES.size() - 1)
+	larger_text = _setting_flag("display", "larger_text", false)
 	big_notices = _setting_flag("display", "big_notices", false)
 	reduce_flash = _setting_flag("display", "reduce_flash", false)
 	reduce_motion = _setting_flag("display", "reduce_motion", false)
@@ -182,6 +185,7 @@ func setup(controller: Node) -> void:
 	bold_relay = _setting_flag("display", "bold_relay", false)
 	relay_compass = _setting_flag("display", "relay_compass", false)
 	reticle_ink = _setting_index("display", "reticle_ink", 0, 2)
+	lower_fx = _setting_flag("display", "lower_fx", false)
 	game.sound.muted = _setting_flag("audio", "muted", false)
 	game.sound.level = _setting_index("audio", "level", 1, 2)
 	game.sound.brief_ready = _setting_flag("audio", "brief_ready", false)
@@ -347,6 +351,8 @@ func _build_hud() -> void:
 	mode.add_child(goal_text)
 	goal_bar = _progress(1, LILAC)
 	mode.add_child(goal_bar)
+	if larger_text:
+		_style_core_text()
 	pause_button = _button("Pause", game.pause_game)
 	hud.add_child(pause_button)
 	_pin(pause_button, Vector2(1, 0), Rect2(-166, 15, 124, 58))
@@ -431,6 +437,20 @@ func _build_hud() -> void:
 	mobile_charge.offset_bottom = -7
 	mobile_charge.hide()
 	_layout_touch()
+
+func _style_core_text() -> void:
+	# Use the panels' existing padding, not the space reserved for other HUD.
+	health_text.add_theme_font_size_override("font_size", 19 if larger_text else 16)
+	score_text.add_theme_font_size_override("font_size", 26 if larger_text else 22)
+	goal_text.add_theme_font_size_override("font_size", 18 if larger_text else 14)
+	for label in [health_text, goal_text]:
+		var stack: VBoxContainer = label.get_parent()
+		stack.add_theme_constant_override("separation", 2 if larger_text else 4)
+		var box := stack.get_parent().get_theme_stylebox("panel") as StyleBoxFlat
+		box.content_margin_top = 4 if larger_text else 8
+		box.content_margin_bottom = box.content_margin_top
+		box.content_margin_left = 8 if larger_text else 16
+		box.content_margin_right = box.content_margin_left
 
 func _style_notices() -> void:
 	notice_text.add_theme_font_size_override("font_size", 23 if big_notices else 17)
@@ -607,7 +627,7 @@ func _refresh_vitals() -> void:
 		(hp_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = tint
 	hp_bar.value = game.health
 	if not critical:
-		health_text.text = "VITALS   %03d / 100" % game.health
+		health_text.text = ("HP   %d / 100" if larger_text else "VITALS   %03d / 100") % game.health
 		return
 	var nearest := INF
 	var delay := INF
@@ -621,13 +641,18 @@ func _refresh_vitals() -> void:
 		recovery = "  •  MED %dm" % ceili(sqrt(nearest))
 	elif is_finite(delay):
 		recovery = "  •  MED %ds" % ceili(delay)
-	health_text.text = "LOW %d" % game.health + recovery
+	health_text.text = "LOW %d" % game.health + (recovery.replace("  ", " ") if larger_text else recovery)
 
 func refresh() -> void:
 	if page != "play":
 		return
 	_refresh_vitals()
-	score_text.text = ("%.1fs  LEFT" % (ceilf((game.SPRINT_SECONDS - game.elapsed) * 10.0) / 10.0)) if game.sprint else "%06d  SCORE" % game.score
+	if game.sprint:
+		score_text.text = "%.1fs  LEFT" % (ceilf((game.SPRINT_SECONDS - game.elapsed) * 10.0) / 10.0)
+	elif larger_text:
+		score_text.text = ("%d PTS" % game.score) if game.score < 10000000 else str(game.score)
+	else:
+		score_text.text = "%06d  SCORE" % game.score
 	chain_frame.visible = game.chain_left > 0 and game.chain > 0
 	if chain_frame.visible:
 		chain_text.text = "CHAIN %d   NEXT +%d" % [game.chain, mini(4, game.chain) * 25]
@@ -658,13 +683,12 @@ func refresh() -> void:
 	elif game.run_format == game.ENDLESS:
 		location_text.text = "%s   /   CIRCUIT %02d" % [game.active_map.name, game.wave_index]
 	if game.no_guide:
-		goal_text.text = "RELAYS %d / 3  •  NO GUIDE PRACTICE" % game.relay_stage
+		goal_text.text = ("LINK %d/3 • NO GUIDE PRACTICE" if larger_text else "RELAYS %d / 3  •  NO GUIDE PRACTICE") % game.relay_stage
 		goal_bar.value = float(game.relay_stage) / 3.0
 	elif game.relay_stage < 3:
 		var metres := _relay_range()
-		goal_text.text = "RELAYS %d / 3  •  %s  •  HAZARD %d" % [game.relay_stage, metres, game.heat_level]
-		if game.sprint:
-			goal_text.text = "RELAYS %d / 3  •  %s  •  PRACTICE" % [game.relay_stage, metres]
+		var status := "PRACTICE" if game.sprint else "HAZARD %d" % game.heat_level
+		goal_text.text = ("LINK %d/3 • %s • %s" if larger_text else "RELAYS %d / 3  •  %s  •  %s") % [game.relay_stage, metres, status]
 		goal_bar.value = float(game.relay_stage) / 3.0
 	elif game.interceptor_hp > 0:
 		goal_text.text = game.pulse_label() if game.pulse_circuit() else game.interceptor_name.to_upper()
@@ -873,7 +897,8 @@ func show_page(name: String) -> void:
 		width = 600.0
 		height = 568.0 if game.touch_mode else 478.0
 	var content := _panel(menu, Vector2(0.5, 0.5), Rect2(-width / 2, -height / 2, width, height))
-	content.add_theme_constant_override("separation", 9)
+	# Preserve touch target sizes when the settings header adds height.
+	content.add_theme_constant_override("separation", 5 if name == "settings" and game.touch_mode else 9)
 	match name:
 		"pause":
 			var endless: bool = not game.sprint and game.run_format == game.ENDLESS
@@ -1349,7 +1374,20 @@ func _look_options(content: VBoxContainer) -> void:
 	row.add_child(invert)
 
 func _build_settings(frame: VBoxContainer) -> void:
-	frame.add_child(_label("Settings", 32))
+	var heading := HBoxContainer.new()
+	frame.add_child(heading)
+	var title := _label("Settings", 32)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_child(title)
+	var hint := _label("Fewer sparks", 16, MUTED)
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	heading.add_child(hint)
+	var fx := CheckButton.new()
+	fx.text = "Lower FX"
+	fx.custom_minimum_size.y = 48 if game.touch_mode else 38
+	fx.button_pressed = lower_fx
+	fx.toggled.connect(func(enabled): lower_fx = enabled)
+	heading.add_child(fx)
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 32)
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1538,7 +1576,20 @@ func _build_settings(frame: VBoxContainer) -> void:
 	dispatch.button_pressed = story_on
 	dispatch.toggled.connect(func(enabled): story_on = enabled)
 	dispatch.custom_minimum_size.y = motion.custom_minimum_size.y
-	access.add_child(dispatch)
+	var info := HBoxContainer.new()
+	access.add_child(info)
+	dispatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_child(dispatch)
+	var larger := CheckButton.new()
+	larger.text = "Larger text"
+	larger.tooltip_text = "Enlarge HP, score, Sprint timer and objective"
+	larger.custom_minimum_size.y = motion.custom_minimum_size.y
+	larger.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	larger.button_pressed = larger_text
+	larger.toggled.connect(func(enabled):
+		larger_text = enabled
+		_style_core_text())
+	info.add_child(larger)
 	var toggles := HBoxContainer.new()
 	access.add_child(toggles)
 	var chime := CheckButton.new()
@@ -1622,12 +1673,14 @@ func _save_settings() -> void:
 	settings.set_value("display", "resolution", resolution_index)
 	settings.set_value("display", "fullscreen", full)
 	settings.set_value("display", "big_notices", big_notices)
+	settings.set_value("display", "larger_text", larger_text)
 	settings.set_value("display", "reduce_flash", reduce_flash)
 	settings.set_value("display", "reduce_motion", reduce_motion)
 	settings.set_value("display", "reticle", reticle_style)
 	settings.set_value("display", "reticle_ink", reticle_ink)
 	settings.set_value("display", "relay_compass", relay_compass)
 	settings.set_value("display", "bold_relay", bold_relay)
+	settings.set_value("display", "lower_fx", lower_fx)
 	settings.set_value("touch", "left_handed", left_handed)
 	settings.set_value("touch", "action_size", action_size)
 	settings.set_value("touch", "action_opacity", action_opacity)

@@ -1,4 +1,4 @@
-# Viewbreak 22.0.0
+# Viewbreak 23.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -8,10 +8,10 @@ Viewbreak is an offline Godot survival game for Android and Windows. Scout from 
 
 ## Review builds
 
-| Platform | Viewbreak 22.0.0 package |
+| Platform | Viewbreak 23.0.0 package |
 | --- | --- |
-| Android (ARM64, Android 7+) | `Viewbreak-22.0.0-Android.apk` · signed test APK, build 220000 |
-| Windows (x64) | `Viewbreak-22.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
+| Android (ARM64, Android 7+) | `Viewbreak-23.0.0-Android.apk` · signed test APK, build 230000 |
+| Windows (x64) | `Viewbreak-23.0.0-Windows-x64.zip` · extract the standalone `Viewbreak.exe` |
 
 Review packages are delivered separately. This page does not claim a public release download. See [package checksums](docs/BUILD-SHA256SUMS.txt), [what was tested](TEST_REPORT.md), and the [overnight experiment log](OVERNIGHT_LOG.md).
 
@@ -20,6 +20,12 @@ Review packages are delivered separately. This page does not claim a public rele
 [![Desktop overhead waypoint shown on the active map](docs/screenshots/viewbreak-18.0.0-waypoint.jpg)](docs/video/viewbreak-18.0.0-waypoint.mp4)
 
 [Watch the 7-second waypoint excerpt](docs/video/viewbreak-18.0.0-waypoint.mp4). A scripted desktop key press places the marker; it hides in combat and returns in overhead without resetting the same run, then clears on G. Recorded in Linux Godot, not native Windows footage.
+
+## Precision Sweep, larger HUD text and Lower FX (23.0.0)
+
+Signal Sweep’s **Precision** pace introduces clearly marked decoys. Catch the live port without touching the decoy to keep your streak. **Larger text** increases core HUD readability without growing touch buttons. **Lower FX** reduces only impact sparks. Both settings are off by default.
+
+[Falling Signal relay markings, overhead and scoped](docs/screenshots/v23-falling-signal-peaks.jpg)
 
 ## No Guide practice, paused controls and Relay chime (22.0.0)
 

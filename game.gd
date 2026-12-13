@@ -118,6 +118,7 @@ var weapon: Node3D
 var bots: Array[Dictionary] = []
 var bolts: Array[Dictionary] = []
 var pickups: Array[Dictionary] = []
+const LOW_FX_LIMIT := 24
 var sparks: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
 
@@ -1796,14 +1797,24 @@ func _update_pickups(delta: float) -> void:
 		node.position.y = 0.71 if ui.reduce_motion else 0.71 + sin(elapsed * 2.8) * 0.11
 
 func _burst(at: Vector3, color: Color, count: int) -> void:
-	var shape := BoxMesh.new()
-	shape.size = Vector3.ONE * 0.075
+	var visible_count := count
+	if ui.lower_fx:
+		visible_count = mini(ceili(count / 3.0), maxi(0, LOW_FX_LIMIT - sparks.size()))
+	var shape: BoxMesh
+	if visible_count > 0:
+		shape = BoxMesh.new()
+		shape.size = Vector3.ONE * 0.075
 	for i in range(count):
+		# Simulation shares this generator. Consume every original draw even
+		# at the cap, but allocate only the visible subset of meshes.
+		var velocity := Vector3(rng.randf_range(-3, 3), rng.randf_range(0, 3), rng.randf_range(-3, 3))
+		var life := rng.randf_range(0.16, 0.46)
+		if i >= visible_count:
+			continue
 		var node := _mesh(shape, color)
 		arena.add_child(node)
 		node.position = at
-		var velocity := Vector3(rng.randf_range(-3, 3), rng.randf_range(0, 3), rng.randf_range(-3, 3))
-		sparks.append({"node": node, "velocity": velocity, "life": rng.randf_range(0.16, 0.46)})
+		sparks.append({"node": node, "velocity": velocity, "life": life})
 
 func _update_sparks(delta: float) -> void:
 	for i in range(sparks.size() - 1, -1, -1):
@@ -1833,7 +1844,21 @@ func _smoke_test() -> void:
 	_expect(ui.page == "controls", "controls page")
 	ui.show_page("settings")
 	_expect(ui.page == "settings", "settings page")
+	ui.show_page("sweep")
+	await get_tree().process_frame
+	var sweep: Node = ui.menu.get_child(-1)
+	var saved_menu_state := [state, health, elapsed, score, best_score]
+	sweep._choose_pace(sweep.PRECISION)
+	sweep._start()
+	sweep._select(sweep.ORDER[sweep.position_index])
+	var decoy: int = sweep._decoy_port()
+	var live_port: int = sweep.ORDER[sweep.position_index]
+	if decoy >= 0:
+		sweep._select(decoy)
+	_expect(decoy >= 0 and decoy != live_port and sweep.caught == 1 and sweep.decoy_hits == 1
+		and sweep.streak == 0 and sweep.ORDER[sweep.position_index] == live_port, "Precision Sweep distinguishes decoy from live target")
 	ui.show_page("menu")
+	_expect(saved_menu_state == [state, health, elapsed, score, best_score], "Precision practice leaves normal run untouched")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_click_button("Play")

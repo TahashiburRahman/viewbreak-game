@@ -2,12 +2,15 @@ extends CenterContainer
 
 # A self-contained reaction game. No dispatch state, score or save calls.
 const DURATION := 20.0
-# Every round lasts 20 seconds; only the port window and catch target change.
+const PRECISION := 3
+const ROSE := Color("#ff93ab")
 const PACES := [
 	{"name":"Steady", "window":2.30, "floor":1.40, "ramp":0.08, "goal":8},
 	{"name":"Standard", "window":1.60, "floor":0.78, "ramp":0.09, "goal":12},
 	{"name":"Quick", "window":1.05, "floor":0.48, "ramp":0.06, "goal":18},
+	{"name":"Precision", "window":1.90, "floor":1.00, "ramp":0.08, "goal":10},
 ]
+var decoy_hits := 0
 var pace := 1
 var goal := 12
 var pace_choices: Array[Button] = []
@@ -74,7 +77,9 @@ func setup(interface: CanvasLayer) -> void:
 	var group := ButtonGroup.new()
 	for index in PACES.size():
 		var choice: Button = ui._button(PACES[index].name, _choose_pace.bind(index))
-		choice.custom_minimum_size.x = 135
+		choice.custom_minimum_size.x = 120
+		if index == PRECISION:
+			choice.tooltip_text = "P: select Precision   /   Enter: start   /   1–6: catch LIVE"
 		choice.toggle_mode = true
 		choice.button_group = group
 		choice.add_theme_color_override("font_hover_pressed_color", ui.INK)
@@ -115,10 +120,38 @@ func _choose_pace(index: int) -> void:
 	pace_choices[pace].button_pressed = true
 	if remaining > 0.0:
 		goal = PACES[pace].goal
+		coach.text = _precision_hint() if pace == PRECISION else "Select the amber port marked LIVE before it moves."
 	else:
 		# Preserve the completed run's denominator when choosing a new goal.
 		coach.text = "Last sweep: %s   /   %d of %d caught. Replay to try again." % [PACES[finished_pace].name, caught, goal]
 	_paint()
+
+func _precision_hint() -> String:
+	var hint := "Catch LIVE. Avoid × DECOY: one miss, streak lost."
+	if not ui.game.touch_mode:
+		hint += "   /   Keys 1–6" if running else "   /   Enter starts, 1–6 select"
+	return hint
+
+func _decoy_port() -> int:
+	# Alternate clean and decoy windows on both catches and clock advances.
+	if running and pace == PRECISION and position_index % 2 == 1:
+		return ORDER[(position_index + 2) % ORDER.size()]
+	return -1
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo or event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
+		return
+	if suspended or unfocused or ui.page != "sweep":
+		return
+	if not running and event.keycode == KEY_P:
+		_choose_pace(PRECISION)
+	elif pace == PRECISION and not running and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		_start()
+	elif pace == PRECISION and running and event.keycode >= KEY_1 and event.keycode <= KEY_6:
+		_select(event.keycode - KEY_1)
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 func _window() -> float:
 	var profile: Dictionary = PACES[pace]
@@ -150,13 +183,14 @@ func _start() -> void:
 	position_index = 0
 	caught = 0
 	misses = 0
+	decoy_hits = 0
 	escaped = 0
 	streak = 0
 	best = 0
 	goal = PACES[pace].goal
 	beat = _window()
 	launch.hide()
-	coach.text = "Follow the LIVE port clockwise. A catch moves the signal immediately."
+	coach.text = _precision_hint() if pace == PRECISION else "Follow the LIVE port clockwise. A catch moves the signal immediately."
 	_paint()
 
 func _advance() -> void:
@@ -176,7 +210,11 @@ func _select(index: int) -> void:
 	else:
 		misses += 1
 		streak = 0
-		coach.text = "Watch for LIVE on port %02d. The signal stays there until it moves." % (ORDER[position_index] + 1)
+		if index == _decoy_port():
+			decoy_hits += 1
+			coach.text = "Decoy! Streak reset. Catch the amber LIVE port."
+		else:
+			coach.text = "Watch for LIVE on port %02d. The signal stays there until it moves." % (ORDER[position_index] + 1)
 	_paint()
 
 func _process(delta: float) -> void:
@@ -239,16 +277,22 @@ func _paint() -> void:
 	pace_readout.text = "%s: %d   /   %.2f s %s" % [label, profile.goal, _window() if running else profile.window, "next" if running else "to start"]
 	var rate := "%d%%" % roundi(100.0 * caught / (caught + misses)) if caught + misses > 0 else "—"
 	stats.text = "Caught %d / %d      •      Accuracy %s      •      Best streak %d      •      Slipped past %d" % [caught, goal, rate, best, escaped]
+	if (finished_pace if remaining == 0 else pace) == PRECISION:
+		stats.text = "Caught %d / %d    •    Accuracy %s    •    Streak best %d    •    Decoys hit %d    •    Slipped %d" % [caught, goal, rate, best, decoy_hits, escaped]
+	var decoy := _decoy_port()
 	for i in ports.size():
 		var pad := ports[i]
 		var active: bool = running and ORDER[position_index] == i
 		pad.disabled = not running
 		pad.text = "%02d   /   LIVE" % (i + 1) if active else "%02d" % (i + 1)
-		var ink: Color = ui.INK if active else ui.WHITE
+		if i == decoy:
+			pad.text = "%02d   ×   DECOY" % (i + 1)
+		var face: Color = ROSE if i == decoy else (AMBER if active else ui.PANEL)
+		var ink: Color = ui.INK if active or i == decoy else ui.WHITE
 		pad.add_theme_color_override("font_color", ink)
 		pad.add_theme_color_override("font_hover_color", ink)
 		pad.add_theme_color_override("font_pressed_color", ink)
-		pad.add_theme_stylebox_override("normal", ui._style(AMBER if active else ui.PANEL, AMBER if active else LINE, 2))
-		pad.add_theme_stylebox_override("hover", ui._style(AMBER if active else ui.PANEL, ui.WHITE, 3))
-		pad.add_theme_stylebox_override("pressed", ui._style(AMBER if active else ui.PANEL, MINT, 3))
+		pad.add_theme_stylebox_override("normal", ui._style(face, face if active or i == decoy else LINE, 2))
+		pad.add_theme_stylebox_override("hover", ui._style(face, ui.WHITE, 3))
+		pad.add_theme_stylebox_override("pressed", ui._style(face, MINT, 3))
 		pad.add_theme_stylebox_override("disabled", ui._style(ui.PANEL, LINE))

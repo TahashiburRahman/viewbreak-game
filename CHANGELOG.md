@@ -1,5 +1,14 @@
 # Changelog
 
+## 23.0.0 · endurance cycle 21 (Android build 230000)
+
+- Add a fourth, opt-in Precision Sweep pace with decoy mistakes and separate session comparisons. No normal-run state or files changed.
+- Add optional larger HP, score, timer and objective labels. Preserve the Classic defaults, Bold relay and touch hit targets.
+- Add optional Lower FX, creating fewer cosmetic impact sparks and keeping gameplay RNG, hit attribution, audio and the HUD unchanged.
+- Mark Falling Signal’s relays with recognizable four-peak shapes in both views; no new route, collider, instance or draw-call cost in the paired tests.
+- Fix the settings Done button clipping an inset on short touch-shaped displays; keep button sizes unchanged.
+- Built-in smoke now tests a real Precision decoy and isolation from the main run.
+
 ## 22.0.0 · endurance cycle 20 (Android build 220000)
 
 - Add an unranked No Guide retry for Original and Reverse Relay Sprint. The HUD direction aid is removed; in-world relays and run timing remain. Daily, best times and ghost traces are untouched.

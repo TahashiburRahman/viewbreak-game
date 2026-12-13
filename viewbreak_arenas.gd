@@ -644,14 +644,16 @@ func _orbit() -> void:
 	for p: Vector3 in [Vector3(-3,0.04,2.5),Vector3(0,0.04,-14),Vector3(1.5,0.04,12)]:
 		_part(p,Vector3(7.5,0.016,7.5),INK,"tube")
 		_hoop(p+Vector3.UP*0.018,3.37,0.075,SEA)
-		# A compass rose embedded in each landing pad. The relay stays clear.
+		# Four signal peaks echo the receiver arrays. Keep the 24 existing
+		# marks on the outer rim so the centre reads clearly in both views.
 		for notch in 24:
 			var theta := TAU * notch / 24.0
 			var radial := Vector3(sin(theta), 0, cos(theta))
-			var cardinal := notch % 6 == 0
-			_part(p + Vector3.UP * 0.017 + radial * 2.92,
-				Vector3(0.14 if cardinal else 0.07, 0.012, 0.62 if cardinal else 0.27),
-				CREAM if cardinal else STEEL_BLUE, "box", Vector3(0, theta, 0))
+			var step := absi((notch + 3) % 6 - 3)
+			var length := 0.93 if step == 0 else (0.59 if step == 1 else 0.27)
+			var tint := CREAM if step == 0 else (Color("b6a1dd") if step == 1 else STEEL_BLUE)
+			_part(p + Vector3.UP * 0.017 + radial * (3.23 - length * 0.5),
+				Vector3(0.33 - step * 0.07, 0.012, length), tint, "box", Vector3(0, theta, 0))
 	for s: int in [-1,1]:
 		# Panel seams on the maintenance apron, with recessed conduit rails.
 		for seam in range(-24, 25, 6):

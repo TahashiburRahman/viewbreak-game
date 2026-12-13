@@ -74,7 +74,12 @@ func _run() -> void:
 	check(game.ui.page == "history", "history")
 	tap(JOY_BUTTON_B)
 	select("Settings")
-	check(game.ui.pad_focus is OptionButton, "initial camera option")
+	# Settings may have header switches before the camera selector.
+	for i in game.ui._pad_controls().size():
+		if game.ui.pad_focus is OptionButton and game.ui.pad_focus.get_item_text(0) == "First person":
+			break
+		tap(JOY_BUTTON_DPAD_DOWN)
+	check(game.ui.pad_focus is OptionButton and game.ui.pad_focus.get_item_text(0) == "First person", "camera option reachable")
 	tap(JOY_BUTTON_DPAD_RIGHT)
 	check(game.combat_view == 1, "camera change")
 	tap(JOY_BUTTON_DPAD_DOWN)
