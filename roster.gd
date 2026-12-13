@@ -22,6 +22,7 @@ const FACTION_MODELS := {
 
 static var _paint: StandardMaterial3D
 static var _rift_paint: ShaderMaterial
+static var _survivor_paint: StandardMaterial3D
 
 static func apply_vertex_paint(scene: Node3D, rift := false) -> void:
 	if _paint == null:
@@ -81,6 +82,15 @@ static func _figure(scene: PackedScene, body_name: String, rift := false) -> Nod
 static func character(index: int) -> Node3D:
 	var variant := clampi(index, 0, CHARACTERS.size() - 1)
 	var model := _figure(SURVIVOR_MODELS[variant], "Courier")
+	# A soft fabric edge separates the painted silhouette from dark scenery.
+	# Keep the original vertex palette and a single opaque material pass.
+	if _survivor_paint == null:
+		_survivor_paint = _paint.duplicate() as StandardMaterial3D
+		_survivor_paint.rim_enabled = true
+		_survivor_paint.rim = 0.34
+		_survivor_paint.rim_tint = 0.58
+	for piece in model.find_children("*", "MeshInstance3D", true, false):
+		piece.material_override = _survivor_paint
 	var grip := model.get_node_or_null("Body/ArmR/Grip") as Node3D
 	if grip != null:
 		var kit := Models.blaster()

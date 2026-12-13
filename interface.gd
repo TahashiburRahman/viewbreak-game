@@ -35,6 +35,8 @@ var relay_compass := false
 var bold_relay := false
 const CARDINALS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 var ability_frame: Control
+var both_timers := false
+var timer_strip: Label
 var left_handed := false
 # Width, view height, ability height. Default preserves the original touch targets.
 const ACTION_SIZES := [Vector3(154, 70, 62), Vector3(178, 84, 72), Vector3(222, 106, 90)]
@@ -181,6 +183,7 @@ func setup(controller: Node) -> void:
 	action_opacity = _setting_index("touch", "action_opacity", 0, ACTION_ALPHA.size() - 1)
 	action_size = _setting_index("touch", "action_size", 1, ACTION_SIZES.size() - 1)
 	larger_text = _setting_flag("display", "larger_text", false)
+	both_timers = _setting_flag("display", "both_timers", false)
 	big_notices = _setting_flag("display", "big_notices", false)
 	reduce_flash = _setting_flag("display", "reduce_flash", false)
 	reduce_motion = _setting_flag("display", "reduce_motion", false)
@@ -441,6 +444,14 @@ func _build_hud() -> void:
 	mobile_charge.offset_top = -12
 	mobile_charge.offset_bottom = -7
 	mobile_charge.hide()
+	timer_strip = _label("", 15, WHITE)
+	timer_strip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	timer_strip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var strip_style := _style(INK, Color("#547088"))
+	strip_style.set_content_margin_all(2)
+	timer_strip.add_theme_stylebox_override("normal", strip_style)
+	hud.add_child(timer_strip)
+	timer_strip.hide()
 	_layout_touch()
 
 func _style_core_text() -> void:
@@ -493,6 +504,10 @@ func _layout_touch() -> void:
 		button.add_theme_constant_override("icon_max_width", [22, 28, 34][action_size])
 	_pin(mobile_scope, side, Rect2(start, -22 - dims.y, dims.x, dims.y))
 	_pin(mobile_ability, side, Rect2(start, -35 - dims.y - dims.z, dims.x, dims.z))
+	if game.touch_mode:
+		_pin(timer_strip, side, Rect2(42 if left_handed else -262, -69 - dims.y - dims.z, 220, 28))
+	else:
+		_pin(timer_strip, Vector2(0, 1), Rect2(42, -114, 220, 28))
 
 func mobile_blocks(point: Vector2) -> bool:
 	for button in [pause_button, mobile_scope, mobile_ability]:
@@ -503,7 +518,15 @@ func mobile_blocks(point: Vector2) -> bool:
 func blocks_movement() -> bool:
 	return pause_button.visible and pause_button.get_global_rect().grow(9).has_point(root.get_global_mouse_position())
 
+func _unlock_text(seconds: float) -> String:
+	return "%.1fs" % (ceilf(seconds * 10.0) * 0.1) if seconds > 0 else "OK"
+
 func _refresh_ability() -> void:
+	# Show recovery in both views, separately from active Shield duration.
+	timer_strip.visible = both_timers
+	if both_timers:
+		var dash: float = game.dash_timer if game.scoped else maxf(game.dash_timer, game.transition)
+		timer_strip.text = "Dash %s   /   Shield %s" % [_unlock_text(dash), _unlock_text(game.shield_timer)]
 	# Dash also waits for the overhead transition. Show the later unlock
 	# without spending a charge or delaying Shield on entry to combat.
 	var cooldown: float = game.shield_timer if game.scoped else maxf(game.dash_timer, game.transition)
@@ -551,6 +574,8 @@ func _refresh_waypoint() -> void:
 	var point := target.clamp(Vector2(58, high if target.x < 300 else 134), hud.size - Vector2(58, 104))
 	if relay_indicator.visible and Rect2(point - Vector2(52,16), Vector2(104,32)).intersects(relay_indicator.get_rect()):
 		point.x += 150 if point.x < hud.size.x / 2 else -150
+	if both_timers and point.x < 318:
+		point.y = minf(point.y, hud.size.y - 134)
 	var drift := target - point
 	var glyph := "◆"
 	if drift.length() > 2:
@@ -617,7 +642,13 @@ func _position_relay(rel: Vector2) -> void:
 	var reserved := dims.x + 70.0
 	if game.touch_mode and (rel.x < reserved if left_handed else rel.x > hud.size.x - reserved):
 		bottom = hud.size.y - (44.0 + dims.y + dims.z)
+	if both_timers and (rel.x > hud.size.x - 288 if game.touch_mode and not left_handed else rel.x < 288):
+		bottom = timer_strip.position.y - 8
 	var point := Vector2(clampf(rel.x, 64, hud.size.x - 64), clampf(rel.y - 36, top + 20, bottom - 20))
+	if both_timers and bottom - top < 40:
+		# On the shortest left-handed XL layout the rematch stack meets
+		# the action lane. Move the arrow beside the lane, never behind it.
+		point = Vector2(294, top + 20)
 	var drift := rel - point
 	relay_indicator.text = ("▶" if drift.x > 0 else "◀") if absf(drift.x) > absf(drift.y) else ("▼" if drift.y > 0 else "▲")
 	relay_indicator.position = point - Vector2(20, 20)
@@ -1469,6 +1500,12 @@ func _build_settings(frame: VBoxContainer) -> void:
 	_select(quality, "Graphics", ["Performance", "Quality"], graphics, func(index):
 		graphics = index
 		_apply_graphics())
+	var actions := HBoxContainer.new()
+	var timers := CheckButton.new()
+	timers.text = "Both timers"
+	timers.tooltip_text = "Show Dash and Shield recovery times together"
+	timers.button_pressed = both_timers
+	timers.toggled.connect(func(enabled): both_timers = enabled)
 	if game.touch_mode:
 		var left := CheckButton.new()
 		left.text = "Action buttons on left"
@@ -1476,7 +1513,9 @@ func _build_settings(frame: VBoxContainer) -> void:
 		left.toggled.connect(func(enabled):
 			left_handed = enabled
 			_layout_touch())
-		content.add_child(left)
+		content.add_child(actions)
+		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		actions.add_child(left)
 		content.add_child(_label("Action button size", 16, MUTED))
 		var sizes := HBoxContainer.new()
 		var sizes_group := ButtonGroup.new()
@@ -1524,7 +1563,10 @@ func _build_settings(frame: VBoxContainer) -> void:
 		fullscreen.toggled.connect(func(enabled):
 			full = enabled
 			_apply_window())
-		content.add_child(fullscreen)
+		content.add_child(actions)
+		fullscreen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		actions.add_child(fullscreen)
+	actions.add_child(timers)
 	access.add_child(_label("VISIBILITY   /   RETICLE", 16, CYAN))
 	var samples := HBoxContainer.new()
 	samples.add_theme_constant_override("separation", 2)
@@ -1751,6 +1793,7 @@ func _save_settings() -> void:
 	settings.set_value("display", "resolution", resolution_index)
 	settings.set_value("display", "fullscreen", full)
 	settings.set_value("display", "big_notices", big_notices)
+	settings.set_value("display", "both_timers", both_timers)
 	settings.set_value("display", "larger_text", larger_text)
 	settings.set_value("display", "reduce_flash", reduce_flash)
 	settings.set_value("display", "reduce_motion", reduce_motion)

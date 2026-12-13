@@ -1,8 +1,17 @@
-# Viewbreak 24.0.0 polish QA
+# Viewbreak 25.0.0 polish QA
 
 75/75 built-in Godot 4.7.2 smoke checks passed in Linux. No gameplay added after v22. New visuals were audited in Linux and input layouts use synthetic fixtures; native Android and Windows play is not claimed.
 
-Larger loading typography and a deeper text gradient, pinned Done with a scrolling body on tight landscapes, optional 30 FPS touch presentation, retained arena contrast and tide-gauge detail. Reverse Recall was excluded.
+Subtle opaque rim on all ten courier models without extra meshes or passes, Clinic shelter roof vents, readable optional Dash and Shield timers. Anchor and Guard Drill were excluded.
+
+## Exact v25 delivery checks
+
+- Source, Android game pack and Windows embedded game pack: 75 built-in smoke checks per environment and 43,531 identical supplemental assertions per package using Linux Godot.
+- Android ARM64 APK signature, alignment, build 250000, app ID and signer continuity validated. Windows x64 standalone executable ZIP and the bare executable verified by SHA-256. See [checksums](docs/BUILD-SHA256SUMS.txt).
+- Stress fixture: 16 repeated loads of all four arenas, up to 64 forced enemies, 1024 view switches, 3182 assertions, no orphan nodes and one root after teardown. Median/p95/max headless input+step: 3376.5, 4834, 14734 microseconds. This is not a graphics frame-time comparison or device FPS.
+- Council found no release blocker in gameplay scope, model, loading or HUD/layout review. Replaced a mismatched draft Clinic still with a fresh exact-source render and captured a matched courier comparison.
+- Narrow tests covered loading fit, 16:9/wide/asymmetric safe areas, exact camera continuity, survivor poses, model checks and cosmetic-only impact reduction. No physical device input, native launch or Android on-device upgrade was tested.
+
 
 # Viewbreak 22.0.0 overnight QA
 

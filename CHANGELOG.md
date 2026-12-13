@@ -1,5 +1,9 @@
 # Changelog
 
+## 25.0.0 · Survivor silhouettes and final visual consistency
+
+- Subtle opaque rim on all ten courier models without extra meshes or passes, Clinic shelter roof vents, readable optional Dash and Shield timers. Anchor and Guard Drill were excluded.
+
 ## 24.0.0 · Loading readability and settings layout
 
 - Larger loading typography and a deeper text gradient, pinned Done with a scrolling body on tight landscapes, optional 30 FPS touch presentation, retained arena contrast and tide-gauge detail. Reverse Recall was excluded.

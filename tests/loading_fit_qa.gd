@@ -24,5 +24,5 @@ func _run() -> void:
 				bottom = rect.end.y
 			screen.free()
 		area.free()
-	print("Loading layout: 16 cases, 64 elements, failures=",failures)
+	print("Loading layout: 64 checks, ", failures, " failures")
 	quit(1 if failures else 0)

@@ -1,8 +1,8 @@
-# Viewbreak 24.0.0 development status
+# Viewbreak 25.0.0 development status
 
 ## Current scope
 
-Larger loading typography and a deeper text gradient, pinned Done with a scrolling body on tight landscapes, optional 30 FPS touch presentation, retained arena contrast and tide-gauge detail. Reverse Recall was excluded.
+Subtle opaque rim on all ten courier models without extra meshes or passes, Clinic shelter roof vents, readable optional Dash and Shield timers. Anchor and Guard Drill were excluded.
 
 Four arenas and ten survivors remain. Gameplay rules are unchanged from v22. Official device installation, native Windows play and physical-controller timing remain unverified. Avoid interpreting forced above-cap enemy tests as normal-device FPS. Next: native launch and Android save-retention checks.
 

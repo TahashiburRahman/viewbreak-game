@@ -3,7 +3,7 @@ config_version=5
 [application]
 config/name="Viewbreak"
 config/quit_on_go_back=false
-config/version="24.0.0"
+config/version="25.0.0"
 run/main_scene="res://main.tscn"
 config/icon="res://viewbreak_icon.svg"
 boot_splash/image="res://assets/viewbreak/ui/boot_splash.png"

@@ -751,9 +751,11 @@ func _clinic() -> void:
 					for band in j + 1:
 						_part(p + Vector3(1.53*side, 2.94, (band - j * 0.5) * 0.55), Vector3(1.92, 0.055, 0.29), mint, "box", tilt)
 				else:
-					_part(p + Vector3(1.53*side, 2.94, 0), Vector3(1.81, 0.055, 1.74), mint, "box", tilt)
+					# Lift the flat vent onto the canvas ridge. The capped exhaust
+					# breaks the skyline while leaving the lane-side tent ID visible.
+					_part(p + Vector3(0, 3.46, 0), Vector3(1.04, 0.84, 3.40), COAL)
 					for slat in [-1, 0, 1]:
-						_part(p + Vector3(1.53*side, 2.99, slat * 0.41), Vector3(1.34, 0.055, 0.16), MOSS, "box", tilt)
+						_part(p + Vector3(0, 3.94, slat * 1.14), Vector3(1.46, 0.18, 0.9), mint)
 				var front := p + Vector3.BACK*side*2.53
 				# This face is solid: a fastened canvas flap, not a walk-through doorway.
 				_part(front+Vector3.UP*1.1,Vector3(1.9,2.2,0.052),Color("294843"))

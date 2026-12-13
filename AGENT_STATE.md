@@ -1,10 +1,10 @@
 # Viewbreak overnight state
 
 - Run: overnight-run. Polish-only scope; stop at v25 on main.
-- Current candidate: v24.0.0 / Android 240000; exact release archive verified separately.
-- Current phase: Loading readability and settings layout; source smoke passed.
+- Current candidate: v25.0.0 / Android 250000; both exact release archives verified.
+- Current phase: Final v25 polish, source+package verification and repository handoff complete.
 - Done: read branch guide, development status, QA report and brief; inspected PR #2, created isolated branch from development 9f18c6d. Baseline Godot 4.7.2 smoke passed 64 checks and normal headless launch passed. Remote game/runtime file hashes match tested baseline; old documentation and screenshots were not build inputs.
-- Next: release the verified v25 build, then stop.
+- Next: native Android and Windows user review; no further cycles.
 - Known limits: No source blocker from v5 review; some isolated llvmpipe startup fixtures emit driver diagnostics; 238.63 ms worst sampled step with 256 forced concurrent bots. Native Android and Windows execution not yet verified.
 - Current parallel lanes: graphics, accessibility, training, performance, independent QA and packaging (six GPT‑6.3 Astra subagents).
 - Live work lock: see local evidence directory for expiry; resume only once no writer is active. No ongoing continuous-run guarantee; scheduled checkpoints can resume from verified state.

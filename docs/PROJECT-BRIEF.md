@@ -1,18 +1,9 @@
-# Viewbreak: project brief
+# Viewbreak 25.0.0 project brief
 
-Viewbreak is a new game built around the previous prototype's camera-switching core. Keep one shared 3D world and one live simulation during overhead navigation and first-person action. Rebrand the active project across both platforms, not only the launcher.
+Viewbreak is an offline Godot 4.7.2 survival game for ARM64 Android and x64 Windows. Players scout overhead and switch into first- or third-person without changing the active world, survivor, enemies, health, timer or objective. Its four sectors are Floodline (Digital District), Falling Signal (Kepler Outpost), Cinder Clinic (Quarantine Ward), and Signal Fault (Hollow Rift).
 
-## New work
+The shipped scope includes ten selectable survivors, Mission/Endless, three difficulties, local records, Relay Sprint (Original, Reverse, Daily and No Guide), separate practice boards, responsive touch and controller options and cue/accessibility settings. Versions 23–25 extend visual clarity, lighting, HUD, loading and safe-area behavior only. Prototype gameplay from the superseded pass is not shipped.
 
-- Native Android touch controls and a distinct app ID (`com.tahashiburrahman.viewbreak`); Windows retains mouse controls and ships as a standalone EXE with the game data embedded.
-- A consistent original identity: courier signposting, amber route cues, teal scope cues, and high-contrast UI. Apply across title, selection, loading, HUD, results, icon, screenshots and repository preview.
-- Original low-poly courier and modular 3D arena props first. Check silhouettes, play visibility, collisions and material cost from both camera angles. Add new art to each of the four arenas by its own visual theme, not by stretching one layout.
-- Share actual game captures separately from design artwork and asset renders. Keep the earlier release tag and Git history intact; do not imply the old build is the new game.
+Known limits: Linux exercises the exact game data embedded in both exports. Native Android launch/upgrade, Windows launch, physical controller behavior and device performance still need hands-on review. Forced enemy loads beyond normal gameplay are stress inputs, not target FPS claims.
 
-## Verification gates
-
-- Run all selectable arenas, scope transitions, damage, pause/resume and restart. Check touch cancellation and Android Back in an appropriately sized viewport.
-- Inspect the running game visually from both cameras. Verify signed Android package metadata and run the packaged build on Android if a device is available. Verify Windows PE and its embedded pack; report Windows runtime separately.
-- Do not replace downloads before the redesigned artifacts exist and their limits are documented. Update active documentation, brand assets and links to match what ships.
-
-Public repo renamed to `viewbreak-game`; redesign assets and candidate builds are being prepared separately.
+Next steps: install the signed APK and launch the Windows EXE; check retained Android saves after an update, compare all arenas in overhead and combat, test controller reconnect and observe frame pacing on real hardware. Keep tests and generated cache out of release packages.
