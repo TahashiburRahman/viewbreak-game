@@ -43,6 +43,12 @@ Choose one of ten couriers, a sector and a difficulty. Link three relays, then d
 
 ![Courier comparison: original paint on the left and v25 rim lighting on the right](docs/screenshots/v25-courier-rim-final.jpg)
 
+### All four arena bosses
+
+![In-game screenshots of Signal Warden, Kepler Interceptor, Cordon Breaker, and Vault Colossus](docs/screenshots/v25-all-bosses.jpg)
+
+Top left to bottom right: Signal Warden (Floodline), Kepler Interceptor (Falling Signal), Cordon Breaker (Cinder Clinic), and Vault Colossus (Signal Fault).
+
 Captured in Linux Godot with scripted inputs.
 
 [Loading and runtime coverage](TEST_REPORT.md) · [Overnight record](OVERNIGHT_LOG.md) · [Full changelog](CHANGELOG.md) · [Project brief](docs/PROJECT-BRIEF.md)
