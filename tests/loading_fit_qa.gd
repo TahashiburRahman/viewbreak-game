@@ -11,7 +11,7 @@ func _run() -> void:
 		root.add_child(area)
 		area.size = dims
 		for sector in story.sectors:
-			var screen := preload("res://loading_screen.gd").new()
+			var screen := preload("res://scripts/ui/loading_screen.gd").new()
 			area.add_child(screen)
 			screen.setup("Falling Signal",sector,story.sectors[sector].briefing)
 			for i in 4:

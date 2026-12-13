@@ -1,4 +1,17 @@
-# Viewbreak development playbook
+# Viewbreak: development skills
+
+Read [AGENTS.md](AGENTS.md) for the working contract. Choose a focused test rather than opening the entire project.
+
+| Task | Start here | Minimum evidence |
+| --- | --- | --- |
+| Camera or state continuity | `scripts/gameplay/game.gd`, `scripts/characters/models.gd` | Smoke, camera hysteresis and `tests/view_reload_soak_qa.gd`; verify identity, clock, HP, score and position |
+| Arena visuals or cover | `scripts/gameplay/viewbreak_arenas.gd`, `scripts/gameplay/district.gd` | `tests/map_route_qa.gd`, swept movement and matching overhead/street-level captures |
+| Courier and gear | `scripts/characters/` | Named rig paths, gameplay pose and silhouette checks |
+| HUD, settings or loading | `scripts/ui/` | `tests/aspect_layout_qa.gd`, `tests/loading_fit_qa.gd`, desktop focus and wide touch |
+| Build and release | `project.godot`, `export_presets.cfg`, [test report](TEST_REPORT.md) | Same source for both exports, signature/alignment, Windows ZIP contents, SHA-256 and download checks |
+
+Core smoke: `godot --headless --path . -- --smoke-test`. Headless, rendered Linux captures, and native hardware are different evidence. Only update public download links after checking the asset links and digests on GitHub Releases.
+
 
 ## Art and camera
 - Start with gameplay-scale references, not only the character picker. Compare matched first-, third-person and overhead views with the same arena, lighting and target distance. Check that shoulders and kit do not hide the target or reticle. Use clearly different silhouettes and value contrast so faction identity does not depend on color alone.

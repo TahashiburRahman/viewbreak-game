@@ -37,7 +37,7 @@ func launch() -> void:
 	check(game.dash_left > 0.1 and game.player.velocity.x > 10.0, "dash actually underway")
 
 func _run() -> void:
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	for sector in 4:

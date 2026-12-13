@@ -17,7 +17,7 @@ func boot_fixture() -> void:
 	if is_instance_valid(game):
 		game.queue_free()
 		await frames()
-	game = load("res://main.tscn").instantiate()
+	game = load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	await frames()

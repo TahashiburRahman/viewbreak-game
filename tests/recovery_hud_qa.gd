@@ -14,7 +14,7 @@ func _check(ok: bool, caption: String) -> void:
 
 func _run() -> void:
 	root.size = Vector2i(1600, 720) if "--wide" in OS.get_cmdline_user_args() else Vector2i(1280, 720)
-	var game := (load("res://main.tscn") as PackedScene).instantiate()
+	var game := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	var ui: Node = game.ui

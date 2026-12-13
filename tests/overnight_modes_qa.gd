@@ -138,7 +138,7 @@ func _trial(mode: int, sector: int) -> void:
 	_check(game.bots.size() == cap, label + "opening crowd cap")
 
 func _run() -> void:
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.simulate = true
 	game.record = ConfigFile.new()

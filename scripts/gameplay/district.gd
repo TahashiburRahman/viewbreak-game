@@ -1,7 +1,7 @@
 extends Node3D
 class_name District
 
-const Roster = preload("res://roster.gd")
+const Roster = preload("res://scripts/characters/roster.gd")
 const Relay = preload("res://assets/viewbreak/models/signal_relay.glb")
 const Crate = preload("res://assets/viewbreak/models/power_crate.glb")
 const Barrier = preload("res://assets/viewbreak/models/transit_barrier.glb")

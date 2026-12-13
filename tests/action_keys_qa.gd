@@ -16,7 +16,7 @@ func tap_key(key: Key) -> void:
 	edge(key, false)
 
 func _run() -> void:
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	tap_key(KEY_F)

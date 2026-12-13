@@ -14,7 +14,7 @@ func check(ok: bool, label: String) -> void:
 			printerr("SPAWN FAIL: ", label)
 
 func _run() -> void:
-	var g := (load("res://main.tscn") as PackedScene).instantiate()
+	var g := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(g)
 	g.set_physics_process(false)
 	g.simulate = true

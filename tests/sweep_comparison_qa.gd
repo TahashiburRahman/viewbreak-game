@@ -2,7 +2,7 @@ extends "res://tests/sweep_pace_qa.gd"
 
 func _run() -> void:
 	root.size = Vector2i(1600,720) if "--wide" in OS.get_cmdline_user_args() else Vector2i(1280,720)
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	await frames()

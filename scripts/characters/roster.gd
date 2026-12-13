@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Models = preload("res://models.gd")
+const Models = preload("res://scripts/characters/models.gd")
 const SURVIVOR_MODELS := [
 	preload("res://assets/viewbreak/models/courier.glb"),
 	preload("res://assets/viewbreak/models/aiko.glb"),
@@ -48,8 +48,8 @@ void fragment() {
 		node.material_override = _rift_paint if rift else _paint
 
 
-const Survivor = preload("res://survivor_base.gd")
-const Gear = preload("res://survivor_gear.gd")
+const Survivor = preload("res://scripts/characters/survivor_base.gd")
+const Gear = preload("res://scripts/characters/survivor_gear.gd")
 const CHARACTERS = Gear.CHARACTERS
 # Whole-model proportions preserve attachment alignment and the shared joint hierarchy.
 const SHAPES = [Vector3(0.83, 1.10, 0.87), Vector3(0.91, 1.04, 0.91), Vector3(1.19, 1.09, 1.15), Vector3(1.02, 0.89, 1.09), Vector3(0.91, 0.97, 0.94), Vector3(0.98, 1.02, 0.95), Vector3(1.18, 0.86, 1.10), Vector3(1.09, 1.00, 1.18), Vector3(0.79, 0.93, 0.83), Vector3(1.04, 1.13, 1.07)]

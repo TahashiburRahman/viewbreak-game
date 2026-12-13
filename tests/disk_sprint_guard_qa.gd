@@ -10,7 +10,7 @@ func _run() -> void:
 		if FileAccess.file_exists(path):
 			quit(2)
 			return
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	await frames()

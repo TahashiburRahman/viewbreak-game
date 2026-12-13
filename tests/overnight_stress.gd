@@ -3,7 +3,7 @@ extends SceneTree
 ## godot --headless --fixed-fps 60 --path . --script tests/overnight_stress.gd
 ## Append -- --soak for a longer, denser run. Isolate XDG_DATA_HOME as for camera QA.
 
-const SCENE := preload("res://main.tscn")
+const SCENE := preload("res://scenes/main.tscn")
 var checks := 0
 var failures := 0
 var swaps := 0

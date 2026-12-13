@@ -4,7 +4,7 @@ extends "res://tests/pad_qa.gd"
 func boot() -> void:
 	if is_instance_valid(game):
 		game.free()
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	for i in 3:

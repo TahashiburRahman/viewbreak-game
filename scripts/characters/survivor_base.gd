@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Models = preload("res://models.gd")
+const Models = preload("res://scripts/characters/models.gd")
 
 # Keep profile indices aligned with Roster.CHARACTERS: the first-person hands use the same skin palette.
 # The body and facial proportions below drive the procedural survivor model.

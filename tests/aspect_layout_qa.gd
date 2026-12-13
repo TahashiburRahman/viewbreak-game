@@ -36,7 +36,7 @@ func _run() -> void:
 	check(config.save("user://settings.cfg")==OK,"legacy")
 	for size in [Vector2i(1280,960),Vector2i(1280,800),Vector2i(1680,720)]:
 		root.size = size
-		game = load("res://main.tscn").instantiate()
+		game = load("res://scenes/main.tscn").instantiate()
 		root.add_child(game)
 		game.set_physics_process(false)
 		await frames()

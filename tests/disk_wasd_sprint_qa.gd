@@ -43,7 +43,7 @@ func press(title: String) -> void:
 func _run() -> void:
 	root.size = Vector2i(1600,720) if "--wide" in OS.get_cmdline_user_args() else Vector2i(1280,720)
 	var data := OS.get_environment("XDG_DATA_HOME").simplify_path()
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	if OS.get_name() != "Linux" or not data.begins_with("/tmp/") or not OS.get_user_data_dir().simplify_path().begins_with(data + "/") or FileAccess.file_exists(PATH) or FileAccess.file_exists(PATH + ".tmp") or FileAccess.file_exists(game.RECORD_PATH) or FileAccess.file_exists("user://settings.cfg") or FileAccess.file_exists("user://sprint-times-v1.json") or FileAccess.file_exists("user://sprint-times-v1.json.tmp"):
 		printerr("Use a fresh /tmp profile.")
 		game.free()
@@ -108,7 +108,7 @@ func _run() -> void:
 		else: game._test_mouse(MOUSE_BUTTON_MIDDLE,true)
 		check(game.dash_left>0,"dash activated")
 	game.free()
-	game=(load("res://main.tscn") as PackedScene).instantiate()
+	game=(load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	check(game.ui.reticle_ink==2 and game.ui.reticle_style==2,"persisted ink")

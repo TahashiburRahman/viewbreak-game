@@ -117,3 +117,7 @@ Daily dispatch, low-score practice and rank progress shipped together with live 
   test remains important for launcher masks, touch reach, lifecycle and frame
   pacing; any unverified platform limitations must stay visible on handoff.
 - Develop in `overnight-run`. Promote only a green checkpoint with both matching verified packages. Do not overwrite the open PR or existing tags.
+
+## 25.0.0 source follow-up
+
+The entry scene and code are grouped under `scenes/` and `scripts/`, preserving Godot IDs. A reproduced shoulder-camera cover issue now uses the first-person fallback without changing the live game state. See [the test report](TEST_REPORT.md) for the before/after captures and stress coverage.

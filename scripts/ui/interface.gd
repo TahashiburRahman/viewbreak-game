@@ -1,7 +1,7 @@
 extends CanvasLayer
 
-const Selection = preload("res://selection.gd")
-const LoadingScreen = preload("res://loading_screen.gd")
+const Selection = preload("res://scripts/ui/selection.gd")
+const LoadingScreen = preload("res://scripts/ui/loading_screen.gd")
 const INK = Color("#101722")
 const PANEL = Color("#192433")
 const CYAN = Color("#62dad2")
@@ -920,12 +920,12 @@ func show_page(name: String) -> void:
 	menu.add_child(scrim)
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if name == "sweep":
-		var sweep := preload("res://signal_sweep.gd").new()
+		var sweep := preload("res://scripts/practice/signal_sweep.gd").new()
 		menu.add_child(sweep)
 		sweep.setup(self)
 		return
 	if name == "memory":
-		var exercise := preload("res://signal_memory.gd").new()
+		var exercise := preload("res://scripts/practice/signal_memory.gd").new()
 		menu.add_child(exercise)
 		exercise.setup(self)
 		return

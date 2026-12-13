@@ -13,7 +13,7 @@ func _expect(ok: bool, label: String) -> void:
 		failures += 1
 
 func _run() -> void:
-	var game := (load("res://main.tscn") as PackedScene).instantiate()
+	var game := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	await process_frame
 	for note in [Node.NOTIFICATION_APPLICATION_PAUSED, Node.NOTIFICATION_APPLICATION_FOCUS_OUT]:

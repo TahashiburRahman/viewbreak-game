@@ -151,7 +151,7 @@ func _run() -> void:
 	var long_run := "--long" in OS.get_cmdline_user_args()
 	var count := 120 if long_run else 24
 	var ticks := 720 if long_run else 300
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.simulate = true
 	if not game.touch_mode:

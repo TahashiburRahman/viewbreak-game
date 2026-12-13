@@ -18,7 +18,7 @@ func step() -> void:
 
 func _run() -> void:
 	root.size = Vector2i(1600,720)
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.map_index = 3

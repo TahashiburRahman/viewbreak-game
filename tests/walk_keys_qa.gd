@@ -29,7 +29,7 @@ func step(count: int) -> void:
 		game._physics_process(1.0 / 60.0)
 
 func _run() -> void:
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	key(KEY_W, true)

@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Roster = preload("res://roster.gd")
+const Roster = preload("res://scripts/characters/roster.gd")
 
 var passes := 0
 var failures := 0
@@ -16,7 +16,7 @@ func _check(value: bool, label: String) -> void:
 		failures += 1
 
 func _run() -> void:
-	var scene := load("res://main.tscn") as PackedScene
+	var scene := load("res://scenes/main.tscn") as PackedScene
 	var game := scene.instantiate()
 	root.add_child(game)
 	var saved_before := FileAccess.get_file_as_bytes("user://settings.cfg")

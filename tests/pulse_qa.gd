@@ -19,7 +19,7 @@ func frames() -> void:
 # Stage each sector at the third circuit and drive its real update functions.
 func _run() -> void:
 	root.size = Vector2i(1280,720)
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.simulate = true
 	game.set_physics_process(false)

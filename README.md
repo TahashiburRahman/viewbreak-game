@@ -1,11 +1,17 @@
 # Viewbreak 25.0.0
 
+Built by [**Tahashibur Rahman**](https://github.com/TahashiburRahman), a web developer, with AI assistance.
+
 **Plan from above. Fight at street level.** Viewbreak is an offline survival game built in Godot 4.7.2. Switch between overhead, first-person and third-person views without resetting your survivor, enemies, position, health, clock or objectives.
+
+[Downloads](#download-and-play) · [Screenshots](#v25-screenshots) · [Controls](#controls) · [Build from source](#build-run-and-test) · [Changelog](CHANGELOG.md)
 
 ## Download and play
 
-- **[Android APK (ARM64)](https://github.com/TahashiburRahman/viewbreak-game/releases/download/v25/Viewbreak-25.0.0-Android.apk)**: download the signed APK and install it on your Android device.
-- **[Windows ZIP (x64)](https://github.com/TahashiburRahman/viewbreak-game/releases/download/v25/Viewbreak-25.0.0-Windows-x64.zip)**: extract the ZIP and run `Viewbreak.exe`.
+| Platform | Download | How to play |
+| --- | --- | --- |
+| Android (ARM64) | [Signed APK](https://github.com/TahashiburRahman/viewbreak-game/releases/download/v25/Viewbreak-25.0.0-Android.apk) | Download and install on your Android device. |
+| Windows (x64) | [ZIP containing Viewbreak.exe](https://github.com/TahashiburRahman/viewbreak-game/releases/download/v25/Viewbreak-25.0.0-Windows-x64.zip) | Extract the ZIP, then run `Viewbreak.exe`. |
 
 [Release notes](https://github.com/TahashiburRahman/viewbreak-game/releases/tag/v25) · [SHA-256 checksums](docs/BUILD-SHA256SUMS.txt)
 
@@ -40,6 +46,10 @@ Choose one of ten couriers, a sector and a difficulty. Link three relays, then d
 Captured in Linux Godot with scripted inputs.
 
 [Loading and runtime coverage](TEST_REPORT.md) · [Overnight record](OVERNIGHT_LOG.md) · [Full changelog](CHANGELOG.md) · [Project brief](docs/PROJECT-BRIEF.md)
+
+## Source layout
+
+Open `scenes/main.tscn` to inspect the entry scene. Game code lives under `scripts/`, with separate gameplay, characters, UI, practice, and systems folders. See [AGENTS.md](AGENTS.md) and [SKILLS.md](SKILLS.md) for the source map and test commands.
 
 ## Build, run and test
 

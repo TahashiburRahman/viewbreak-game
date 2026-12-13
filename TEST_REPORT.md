@@ -385,3 +385,11 @@ round-trips, modes, results, HUD, view-switch and prior camera/relay/navigation
 lanes in Linux Godot. Development APK signing/alignment and Windows PE/PCK were
 verified. The prior launcher-themed compatibility warning does not indicate a
 native install test. Native operating system launch and performance remain open.
+
+## 25.0.0 source follow-up: layout and shoulder-camera cover
+
+- Moved 17 scripts, their 17 UID files, and the entry scene. Updated 90 tracked paths in place. The shader materials, arena geometry, control mappings and save keys were not changed by the move.
+- Reproduced a Floodline case where the offset shoulder camera projected a lock onto the opaque bus hiding its target. The existing first-person cover fallback now also checks visibility from the shoulder camera. A focused regression went from 6 failures to 25/25 checks passing. Aim lock, selected combat preference, and normal overhead exit are intact.
+- [Before](docs/screenshots/v25-shoulder-cover-before.jpg) and [after](docs/screenshots/v25-shoulder-cover-after.jpg) are genuine rendered Linux Godot captures with synthetic touch. Another 20 rendered camera states were visually unchanged.
+- Independent Linux input stress passed 2,847 checks: 90 pause/settings cycles, 30 controller disconnections/reconnections, and 100 touch-drag/focus cycles. No stuck input or blocked resume reproduced. Physical-device behavior remains untested.
+- The organized source with the fix passed 10,766 checks across smoke and the targeted camera, reload, route, pause, touch, controller-retry, loading, and aspect suites. The soak forced 64 bots over 16 deployments and 1,024 view switches; teardown returned to the root with no orphans. Its Linux timings are headless input/step timings, not device FPS.

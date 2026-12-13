@@ -1,12 +1,12 @@
 extends Node3D
 
-const RunHistory = preload("res://run_history.gd")
+const RunHistory = preload("res://scripts/systems/run_history.gd")
 var history_error := false
-const Models = preload("res://models.gd")
-const District = preload("res://district.gd")
-const Arenas = preload("res://viewbreak_arenas.gd")
-const Roster = preload("res://roster.gd")
-const Interface = preload("res://interface.gd")
+const Models = preload("res://scripts/characters/models.gd")
+const District = preload("res://scripts/gameplay/district.gd")
+const Arenas = preload("res://scripts/gameplay/viewbreak_arenas.gd")
+const Roster = preload("res://scripts/characters/roster.gd")
+const Interface = preload("res://scripts/ui/interface.gd")
 const CYAN = Color("#00e5ff")
 const PURPLE = Color("#a78bfa")
 const PLAYER_RADIUS = 0.37
@@ -96,7 +96,7 @@ var map_index := 0
 var loaded_map_index := 0
 var active_map: Dictionary = MAPS[0]
 var ui: CanvasLayer
-var sound := preload("res://audio.gd").new()
+var sound := preload("res://scripts/systems/audio.gd").new()
 var arena: Node3D
 var player: CharacterBody3D
 var avatar: Node3D
@@ -192,13 +192,13 @@ var sprint := false
 var no_guide := false
 var reverse_sprint := false
 var daily_sprint_date := ""
-var reverse_records := preload("res://sprint_records.gd").new(true)
+var reverse_records := preload("res://scripts/systems/sprint_records.gd").new(true)
 var sprint_splits: Array[int] = []
 # Session only: one completed or timed-out attempt for each sector/direction.
 var last_sprint_attempts := {}
 var sprint_reference: Array[int] = []
-var sprint_ghost := preload("res://sprint_ghost.gd").new()
-var sprint_records := preload("res://sprint_records.gd").new()
+var sprint_ghost := preload("res://scripts/gameplay/sprint_ghost.gd").new()
+var sprint_records := preload("res://scripts/systems/sprint_records.gd").new()
 var wave_index := 1
 var waves_cleared := 0
 # Only the most recent clear can be redeemed. Unused charges never stack.
@@ -982,6 +982,11 @@ func _update_aim_camera(delta := 0.0) -> void:
 		shoulder.position = eye + offset * maxf(0.0, safe_fraction - 0.035)
 		shoulder.basis = aim_basis
 		shoulder.fov = scope.fov
+		# A clear camera arm can still look across the corner of cover.
+		# Never project a live lock onto a wall hiding its target.
+		if shoulder_clear and aim_lock and not _ray(shoulder.position, aim_point, 1).is_empty():
+			shoulder_wall_cover = true
+			shoulder_clear = false
 		if shoulder_clear:
 			var distance := eye.distance_to(aim_point)
 			var blocked := distance < CLOSE_CAMERA_RELEASE and _shoulder_avatar_covers_aim()

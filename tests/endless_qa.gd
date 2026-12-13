@@ -79,7 +79,7 @@ func _wave(sector: int, n: int) -> void:
 	await process_frame
 
 func _run() -> void:
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.simulate = true
 	game.set_physics_process(false)

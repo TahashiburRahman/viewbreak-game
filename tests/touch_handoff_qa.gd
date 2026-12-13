@@ -28,7 +28,7 @@ func touch(pos: Vector2, pressed: bool, index: int = 5, canceled: bool = false) 
 
 func _run() -> void:
 	root.size = Vector2i(1600,720) if "--wide" in OS.get_cmdline_user_args() else Vector2i(1280,720)
-	game = load("res://main.tscn").instantiate()
+	game = load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.sound.muted = true

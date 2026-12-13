@@ -1,4 +1,4 @@
-extends "res://district.gd"
+extends "res://scripts/gameplay/district.gd"
 ## Viewbreak's four original environments. Data IDs stay stable for saved selection.
 ## Tall scenic silhouettes sit outside the playable boundary. All navigable cover uses
 ## the same mesh, solid collision, and navigation extent through District._solid.

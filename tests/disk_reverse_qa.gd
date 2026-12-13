@@ -68,7 +68,7 @@ func _run() -> void:
 	seed.store_string('{"digital":7000,"quarantine":7999,"rift":5300,"orbit":6010}')
 	seed.close()
 	var original := FileAccess.get_sha256(normal)
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	await frames()

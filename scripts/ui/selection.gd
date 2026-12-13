@@ -1,8 +1,8 @@
 extends Control
 
-const RelayDrill = preload("res://relay_drill.gd")
-const Roster = preload("res://roster.gd")
-const Models = preload("res://models.gd")
+const RelayDrill = preload("res://scripts/practice/relay_drill.gd")
+const Roster = preload("res://scripts/characters/roster.gd")
+const Models = preload("res://scripts/characters/models.gd")
 const INK = Color("#151f2b")
 const CARD = Color("#192737")
 const BORDER = Color("#3d6267")

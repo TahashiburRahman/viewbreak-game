@@ -14,7 +14,7 @@ func expect(value: bool, caption: String) -> void:
 		failures += 1
 
 func _run() -> void:
-	var scene := load("res://main.tscn") as PackedScene
+	var scene := load("res://scenes/main.tscn") as PackedScene
 	var game := scene.instantiate()
 	root.add_child(game)
 	game.simulate = true

@@ -41,7 +41,7 @@ func tap(pos: Vector2) -> void:
 
 func _run() -> void:
     root.size = Vector2i(1600, 720) if "--wide" in OS.get_cmdline_user_args() else Vector2i(1280, 720)
-    var scene := load("res://main.tscn") as PackedScene
+    var scene := load("res://scenes/main.tscn") as PackedScene
     if not scene:
         expect(false, "load current project")
         quit(1)

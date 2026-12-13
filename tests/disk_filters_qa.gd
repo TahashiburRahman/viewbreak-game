@@ -53,7 +53,7 @@ func press(title: String) -> void:
 func _run() -> void:
 	root.size = Vector2i(1600,720) if "--wide" in OS.get_cmdline_user_args() else Vector2i(1280,720)
 	var data := OS.get_environment("XDG_DATA_HOME").simplify_path()
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	if OS.get_name() != "Linux" or not data.begins_with("/tmp/") or not OS.get_user_data_dir().simplify_path().begins_with(data + "/") or FileAccess.file_exists(PATH) or FileAccess.file_exists(PATH + ".tmp") or FileAccess.file_exists(game.RECORD_PATH):
 		printerr("Use a fresh /tmp profile.")
 		game.free()

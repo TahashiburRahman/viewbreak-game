@@ -16,7 +16,7 @@ func show(s:String):
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("../"+s+".png")
 func _run() -> void:
-	var game := (load("res://main.tscn") as PackedScene).instantiate()
+	var game := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.simulate = true
 	var unique:={}

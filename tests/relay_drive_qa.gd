@@ -17,7 +17,7 @@ func aim(path_delta: Vector3) -> void:
 	root.push_input(e, true)
 func _run() -> void:
 	root.size = Vector2i(1600,720)
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	for map in range(4):
 		game.map_index = map

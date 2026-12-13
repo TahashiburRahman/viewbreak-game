@@ -14,7 +14,7 @@ func _check(ok: bool, label: String) -> void:
 		printerr("FAIL ", label)
 
 func _run() -> void:
-	var game := (load("res://main.tscn") as PackedScene).instantiate()
+	var game := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	var data := OS.get_environment("XDG_DATA_HOME").simplify_path()
 	if OS.get_name() != "Linux" or not data.begins_with("/tmp/") or not OS.get_user_data_dir().simplify_path().begins_with(data + "/") or FileAccess.file_exists(game.RECORD_PATH):
 		printerr("Use a fresh XDG_DATA_HOME under /tmp; refusing to touch an existing save.")

@@ -7,7 +7,7 @@ func check(ok: bool, label: String) -> void:
 	if not ok:
 		failures += 1
 func _run() -> void:
-	var game := (load("res://main.tscn") as PackedScene).instantiate()
+	var game := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.simulate = true
 	game.set_physics_process(false)

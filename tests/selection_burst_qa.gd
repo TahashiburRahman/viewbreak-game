@@ -20,7 +20,7 @@ func _run() -> void:
 		printerr("Rendered display required for GL texture counters")
 		quit(2)
 		return
-	var game := (load("res://main.tscn") as PackedScene).instantiate()
+	var game := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.simulate = true
 	await _settle()

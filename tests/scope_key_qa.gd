@@ -39,7 +39,7 @@ func pad() -> void:
 		root.push_input(event, true)
 
 func _run() -> void:
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	q(true)

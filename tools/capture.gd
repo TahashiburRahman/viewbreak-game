@@ -13,7 +13,7 @@ func _save(label: String) -> void:
 
 func _capture() -> void:
 	root.size = Vector2i(1600, 720)
-	var scene := load("res://main.tscn") as PackedScene
+	var scene := load("res://scenes/main.tscn") as PackedScene
 	var game := scene.instantiate()
 	root.add_child(game)
 	if "--combat-pose-demo" in OS.get_cmdline_user_args():

@@ -21,7 +21,7 @@ func frames() -> void:
 func boot() -> void:
 	if is_instance_valid(game):
 		game.free()
-	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.simulate = true
 	game.set_physics_process(false)

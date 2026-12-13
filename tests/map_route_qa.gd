@@ -4,7 +4,7 @@ func _initialize() -> void:
 	call_deferred("run")
 
 func run() -> void:
-	var arena_script: Script = load("res://viewbreak_arenas.gd")
+	var arena_script: Script = load("res://scripts/gameplay/viewbreak_arenas.gd")
 	var failures := 0
 	for id in ["digital", "orbit", "quarantine", "rift"]:
 		var arena: Node3D = arena_script.new(id)

@@ -46,7 +46,7 @@ func _run() -> void:
 	var population := 64 if heavy else 24
 	var steps := 64 if heavy else 40
 	root.size = Vector2i(1600 if "--wide" in args else 1280,720)
-	game = load("res://main.tscn").instantiate()
+	game = load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
 	game.simulate = true
 	game.sound.muted = true

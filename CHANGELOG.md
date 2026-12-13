@@ -1,8 +1,26 @@
 # Changelog
 
-## 25.0.0 · Survivor silhouettes and final visual consistency
+## 25.0.0: Arena and courier polish · 2026-12-13
 
-- Subtle opaque rim on all ten courier models without extra meshes or passes, Clinic shelter roof vents, readable optional Dash and Shield timers. Anchor and Guard Drill were excluded.
+**[Public v25 playtest](https://github.com/TahashiburRahman/viewbreak-game/releases/tag/v25).** Signed ARM64 APK and Windows x64 ZIP are available on GitHub Releases.
+
+### Changed
+
+- Refined Cinder Clinic's shelter roofs and the relay markers across the arenas.
+- Added subtle rim lighting to all ten couriers without adding meshes or draw passes.
+- Improved loading text, short-screen Settings, and the optional Dash and Shield timer readouts.
+- Embedded current screenshots and linked both playable builds from the README. No new gameplay rules or modes.
+
+### Verified
+
+- 75 smoke checks and 43,531 additional checks per public package in Linux Godot. The GitHub asset digests match [the original build checksums](docs/BUILD-SHA256SUMS.txt).
+- Native Android/Windows launches and an on-device Android update remain untested.
+
+### Source-only follow-up
+
+- Grouped the game scene and scripts by responsibility; preserved 17 Godot script IDs and updated fixtures and resource paths.
+- Fixed a shoulder-camera edge case where a locked target could be hidden behind cover. The view briefly falls back to first person when needed, without changing the selected camera or aim lock.
+- The version name stays 25.0.0. The original tag and binaries are preserved.
 
 ## 24.0.0 · Loading readability and settings layout
 

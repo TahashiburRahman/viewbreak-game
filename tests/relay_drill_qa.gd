@@ -31,7 +31,7 @@ func motion(at: Vector2, dragging: bool, delta := Vector2.ZERO) -> void:
 	root.push_input(e, true)
 
 func _run() -> void:
-	var game := (load("res://main.tscn") as PackedScene).instantiate()
+	var game := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.simulate = true
 	game.character_index = 7

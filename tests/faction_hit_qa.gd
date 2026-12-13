@@ -12,7 +12,7 @@ func _expect(result: bool, label: String) -> void:
 	print("PASS " if result else "FAIL ", label)
 
 func _run() -> void:
-	var scene := load("res://main.tscn") as PackedScene
+	var scene := load("res://scenes/main.tscn") as PackedScene
 	var game := scene.instantiate()
 	root.add_child(game)
 	game.simulate = true
