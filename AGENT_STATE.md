@@ -1,8 +1,8 @@
 # Viewbreak overnight state
 
 - Run: overnight-run. Polish-only scope; stop at v25 on main.
-- Current candidate: v23.0.0 / Android 230000; exact release archive verified separately.
-- Current phase: Arena contrast and HUD polish; source smoke passed.
+- Current candidate: v24.0.0 / Android 240000; exact release archive verified separately.
+- Current phase: Loading readability and settings layout; source smoke passed.
 - Done: read branch guide, development status, QA report and brief; inspected PR #2, created isolated branch from development 9f18c6d. Baseline Godot 4.7.2 smoke passed 64 checks and normal headless launch passed. Remote game/runtime file hashes match tested baseline; old documentation and screenshots were not build inputs.
 - Next: release the verified v25 build, then stop.
 - Known limits: No source blocker from v5 review; some isolated llvmpipe startup fixtures emit driver diagnostics; 238.63 ms worst sampled step with 256 forced concurrent bots. Native Android and Windows execution not yet verified.

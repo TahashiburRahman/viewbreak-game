@@ -1,8 +1,8 @@
-# Viewbreak 23.0.0 development status
+# Viewbreak 24.0.0 development status
 
 ## Current scope
 
-Wider Floodline tide gauges and Signal Fault relay diamonds, retained Falling Signal peaks and Clinic brackets, larger optional HUD text, fewer optional impact sparks, corrected short-screen Done placement. The recovered Precision Sweep prototype was removed to retain v22 gameplay.
+Larger loading typography and a deeper text gradient, pinned Done with a scrolling body on tight landscapes, optional 30 FPS touch presentation, retained arena contrast and tide-gauge detail. Reverse Recall was excluded.
 
 Four arenas and ten survivors remain. Gameplay rules are unchanged from v22. Official device installation, native Windows play and physical-controller timing remain unverified. Avoid interpreting forced above-cap enemy tests as normal-device FPS. Next: native launch and Android save-retention checks.
 

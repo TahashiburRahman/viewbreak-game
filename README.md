@@ -1,4 +1,4 @@
-# Viewbreak 23.0.0
+# Viewbreak 24.0.0
 
 **Plan from above. Fight at street level.**
 
@@ -6,9 +6,9 @@
 
 Viewbreak is an offline Godot survival game for Android and Windows. Scout from overhead, then drop into first- or third-person combat. All three views share the same survivor, enemies, position, health, and objectives.
 
-## Arena contrast and HUD polish
+## Loading readability and settings layout
 
-Wider Floodline tide gauges and Signal Fault relay diamonds, retained Falling Signal peaks and Clinic brackets, larger optional HUD text, fewer optional impact sparks, corrected short-screen Done placement. The recovered Precision Sweep prototype was removed to retain v22 gameplay.
+Larger loading typography and a deeper text gradient, pinned Done with a scrolling body on tight landscapes, optional 30 FPS touch presentation, retained arena contrast and tide-gauge detail. Reverse Recall was excluded.
 
 Build locally from this source checkpoint. Final review packages will be supplied separately with v25.
 

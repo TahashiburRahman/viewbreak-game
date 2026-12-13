@@ -59,9 +59,12 @@ var ability_bar: ProgressBar
 var notice_text: Label
 var page := "menu"
 var settings_back := "menu"
+var settings_body: ScrollContainer
 var settings := ConfigFile.new()
 var resolution_index := 1
 var graphics := 1
+var battery_saver := false
+var _original_limit := -1
 var lower_fx := false
 var full := false
 var dimensions := [Vector2i(1024, 576), Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080)]
@@ -204,6 +207,8 @@ func setup(controller: Node) -> void:
 	resolution_index = _setting_index("display", "resolution", 1, dimensions.size() - 1)
 	graphics = _setting_index("display", "graphics", 0 if game.touch_mode else 1, 1)
 	full = _setting_flag("display", "fullscreen", false)
+	battery_saver = _setting_flag("display", "battery_saver", false)
+	_apply_presentation_limit()
 	_apply_graphics()
 	if not game.touch_mode and DisplayServer.get_name() != "headless" and settings.has_section("display"):
 		_apply_window()
@@ -775,6 +780,8 @@ func _pad_mark(item: Control) -> void:
 	if is_instance_valid(pad_guidance):
 		pad_guidance.text = "D-pad: move    A: choose    B: back"
 	pad_focus = item
+	if page == "settings" and settings_body.is_ancestor_of(item):
+		settings_body.ensure_control_visible(item)
 	pad_frame = Panel.new()
 	pad_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad_frame.z_index = 8
@@ -784,6 +791,9 @@ func _pad_mark(item: Control) -> void:
 	pad_frame.add_theme_stylebox_override("panel", outline)
 	item.add_child(pad_frame)
 	pad_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Keep the whole outline inside scroll clipping at the first/last row.
+	if page == "settings" and settings_body.is_ancestor_of(item):
+		return
 	pad_frame.offset_left = -3
 	pad_frame.offset_top = -3
 	pad_frame.offset_right = 3
@@ -1373,6 +1383,23 @@ func _look_options(content: VBoxContainer) -> void:
 	invert.toggled.connect(func(enabled): game.invert_y = enabled)
 	row.add_child(invert)
 
+func _fit_settings() -> void:
+	if page != "settings" or not is_instance_valid(settings_body):
+		return
+	var panel: Control = settings_body.get_parent().get_parent()
+	# Preserve the normal 720p layout including the expanded touch stack.
+	var natural := 654.0 if game.touch_mode else 626.0
+	var compact := root.size.y < natural + 16.0
+	var height := minf(natural, root.size.y - 16.0)
+	var width := 880.0 if compact else 840.0
+	var top := -313.0 if root.size.y >= 700.0 else -height * 0.5
+	_pin(panel, Vector2(0.5, 0.5), Rect2(-width * 0.5, top, width, height))
+	if compact:
+		for item in _pad_controls():
+			item.focus_mode = Control.FOCUS_ALL
+	if is_instance_valid(pad_focus) and settings_body.is_ancestor_of(pad_focus):
+		settings_body.call_deferred("ensure_control_visible", pad_focus)
+
 func _build_settings(frame: VBoxContainer) -> void:
 	var heading := HBoxContainer.new()
 	frame.add_child(heading)
@@ -1388,10 +1415,28 @@ func _build_settings(frame: VBoxContainer) -> void:
 	fx.button_pressed = lower_fx
 	fx.toggled.connect(func(enabled): lower_fx = enabled)
 	heading.add_child(fx)
+	if game.touch_mode:
+		var saver := CheckButton.new()
+		saver.text = "Battery saver: 30 FPS"
+		saver.tooltip_text = "Limit display frames only. Physics and timers stay unchanged."
+		saver.custom_minimum_size.y = 48
+		saver.button_pressed = battery_saver
+		saver.toggled.connect(func(enabled):
+			battery_saver = enabled
+			_apply_presentation_limit())
+		heading.add_child(saver)
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 32)
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	frame.add_child(columns)
+	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	settings_body = ScrollContainer.new()
+	settings_body.name = "SettingsBody"
+	settings_body.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	settings_body.follow_focus = true
+	settings_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	settings_body.get_v_scroll_bar().custom_minimum_size.x = 32 if game.touch_mode else 20
+	frame.add_child(settings_body)
+	settings_body.add_child(columns)
 	var content := VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 6)
@@ -1644,6 +1689,8 @@ func _build_settings(frame: VBoxContainer) -> void:
 	frame.add_child(_button("Done", func():
 		_save_settings()
 		show_page(settings_back), true))
+	menu.resized.connect(_fit_settings, CONNECT_DEFERRED)
+	_fit_settings()
 
 func _apply_window() -> void:
 	if DisplayServer.get_name() == "headless":
@@ -1654,6 +1701,36 @@ func _apply_window() -> void:
 		var area := DisplayServer.screen_get_usable_rect()
 		window.size = dimensions[resolution_index].min(area.size)
 		window.position = area.position + (area.size - window.size) / 2
+
+static func _presentation_limit(original: int, enabled: bool) -> int:
+	return 30 if enabled and original == 0 else original
+
+func _apply_presentation_limit() -> void:
+	if not game.touch_mode or DisplayServer.get_name() == "headless" or "--smoke-test" in OS.get_cmdline_user_args():
+		return
+	# Godot can strip engine flags from get_cmdline_args. Preserve every
+	# existing cap and leave scripted runs alone unless explicitly probed.
+	if "--script" in OS.get_cmdline_args() and "--validate-render-cap" not in OS.get_cmdline_user_args():
+		return
+	for arg in OS.get_cmdline_args():
+		if arg.get_slice("=", 0) in ["--fixed-fps", "--max-fps"]:
+			return
+	if not battery_saver:
+		_restore_presentation_limit()
+		return
+	if _original_limit < 0:
+		var target := _presentation_limit(Engine.max_fps, true)
+		if target != Engine.max_fps:
+			_original_limit = Engine.max_fps
+			Engine.max_fps = target
+
+func _restore_presentation_limit() -> void:
+	if _original_limit >= 0 and Engine.max_fps == 30:
+		Engine.max_fps = _original_limit
+	_original_limit = -1
+
+func _exit_tree() -> void:
+	_restore_presentation_limit()
 
 func _apply_graphics() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_2X if graphics == 1 else Viewport.MSAA_DISABLED
@@ -1669,6 +1746,7 @@ func _save_settings() -> void:
 	settings.set_value("mouse", "dead_zone", game.dead_zone)
 	settings.set_value("gamepad", "zone", game.pad_zone)
 	settings.set_value("gamepad", "speed", game.pad_speed)
+	settings.set_value("display", "battery_saver", battery_saver)
 	settings.set_value("display", "graphics", graphics)
 	settings.set_value("display", "resolution", resolution_index)
 	settings.set_value("display", "fullscreen", full)
