@@ -1,5 +1,6 @@
 extends RefCounted
 
+# This order is shared with the survivor profiles and the imported courier models.
 const CHARACTERS = [
 	{"name": "Rafiq Hasan", "role": "Courier", "region": "Dhaka, Bangladesh", "story": "When the power failed, he kept delivering messages between shelters. The hand-painted arrow on his jacket marks the old courier route.", "accent": Color("#36B7C3"), "jacket": Color("#244D61"), "pants": Color("#343A45")},
 	{"name": "Aiko Nakamura", "role": "Samurai", "region": "Kyoto, Japan", "story": "Aiko practiced traditional sword forms for years before the collapse. She still starts her mornings with those forms before guiding people through the old lanes.", "accent": Color("#E8C47B"), "jacket": Color("#633A79"), "pants": Color("#292E4A")},

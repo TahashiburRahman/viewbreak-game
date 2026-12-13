@@ -1,4 +1,6 @@
+# Godot rebuilds this editor/import cache locally.
 .godot/
+# Keep local exports and test logs out of source control.
 Builds/
 *.zip
 *.log

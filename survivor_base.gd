@@ -2,7 +2,8 @@ extends RefCounted
 
 const Models = preload("res://models.gd")
 
-# The two profile vectors hold shoulder/hip/depth and jaw/cheek/nose proportions.
+# Keep profile indices aligned with Roster.CHARACTERS: the first-person hands use the same skin palette.
+# The body and facial proportions below drive the procedural survivor model.
 const PROFILES = [
 	{"skin": "#bc8468", "hair": "#241b1e", "eyes": "#4d615a", "build": Vector3.ONE, "face": Vector3.ONE, "features": Vector3.ONE, "brow": 0.11, "cut": "crop"},
 	{"skin": "#c29a82", "hair": "#282123", "eyes": "#433a30", "build": Vector3(0.96, 0.95, 0.97), "face": Vector3(0.94, 0.98, 0.99), "features": Vector3(0.84, 1.03, 0.91), "brow": 0.21, "cut": "bun"},

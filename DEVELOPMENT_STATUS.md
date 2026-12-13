@@ -1,5 +1,7 @@
 # Viewbreak 25.0.0 development status
 
+[Public v25 playtest downloads](https://github.com/TahashiburRahman/viewbreak-game/releases/tag/v25) are available for Android and Windows.
+
 ## Current scope
 
 Subtle opaque rim on all ten courier models without extra meshes or passes, Clinic shelter roof vents, readable optional Dash and Shield timers. Anchor and Guard Drill were excluded.
