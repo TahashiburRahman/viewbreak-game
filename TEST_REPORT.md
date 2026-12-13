@@ -393,3 +393,9 @@ native install test. Native operating system launch and performance remain open.
 - [Before](docs/screenshots/v25-shoulder-cover-before.jpg) and [after](docs/screenshots/v25-shoulder-cover-after.jpg) are genuine rendered Linux Godot captures with synthetic touch. Another 20 rendered camera states were visually unchanged.
 - Independent Linux input stress passed 2,847 checks: 90 pause/settings cycles, 30 controller disconnections/reconnections, and 100 touch-drag/focus cycles. No stuck input or blocked resume reproduced. Physical-device behavior remains untested.
 - The organized source with the fix passed 10,766 checks across smoke and the targeted camera, reload, route, pause, touch, controller-retry, loading, and aspect suites. The soak forced 64 bots over 16 deployments and 1,024 view switches; teardown returned to the root with no orphans. Its Linux timings are headless input/step timings, not device FPS.
+
+### Final public builds (tag v25.0.0)
+
+- 75 smoke checks and 43,606 supplemental checks per exact Android and Windows game pack in Linux Godot, including the shoulder-camera regression.
+- Android package name and signing identity are unchanged. Android build 250001 is newer than the original 250000 package. This is static upgrade verification, not an on-device upgrade test.
+- The original v25 playtest report above applies to the old tag; its checksum file remains frozen in that tag. Current downloads use the new checksums.

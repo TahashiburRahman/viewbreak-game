@@ -10,10 +10,10 @@ Built by [**Tahashibur Rahman**](https://github.com/TahashiburRahman), a web dev
 
 | Platform | Download | How to play |
 | --- | --- | --- |
-| Android (ARM64) | [Signed APK](https://github.com/TahashiburRahman/viewbreak-game/releases/download/v25/Viewbreak-25.0.0-Android.apk) | Download and install on your Android device. |
-| Windows (x64) | [ZIP containing Viewbreak.exe](https://github.com/TahashiburRahman/viewbreak-game/releases/download/v25/Viewbreak-25.0.0-Windows-x64.zip) | Extract the ZIP, then run `Viewbreak.exe`. |
+| Android (ARM64) | [Signed APK](https://github.com/TahashiburRahman/viewbreak-game/releases/download/v25.0.0/Viewbreak-25.0.0-Android.apk) | Download and install on your Android device. |
+| Windows (x64) | [ZIP containing Viewbreak.exe](https://github.com/TahashiburRahman/viewbreak-game/releases/download/v25.0.0/Viewbreak-25.0.0-Windows-x64.zip) | Extract the ZIP, then run `Viewbreak.exe`. |
 
-[Release notes](https://github.com/TahashiburRahman/viewbreak-game/releases/tag/v25) · [SHA-256 checksums](docs/BUILD-SHA256SUMS.txt)
+[Release notes](https://github.com/TahashiburRahman/viewbreak-game/releases/tag/v25.0.0) · [SHA-256 checksums](docs/BUILD-SHA256SUMS.txt)
 
 ## Play
 
@@ -61,4 +61,4 @@ godot --headless --path . --export-release "Android" /absolute/path/Viewbreak-25
 godot --headless --path . --export-release "Windows Desktop" /absolute/path/Viewbreak.exe
 ```
 
-The exact game data inside both release downloads was tested in Linux Godot. Native Android and Windows launches, and on-device Android upgrades, were not tested.
+Release tag: `v25.0.0`. Android build: `250001`. The exact game data inside both current downloads was tested in Linux Godot. Native Android and Windows launches, and on-device Android upgrades, were not tested.

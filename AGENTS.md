@@ -4,7 +4,7 @@ Start with the [README](README.md), [changelog](CHANGELOG.md), and [development 
 
 ## Public release
 
-[Viewbreak 25.0.0](https://github.com/TahashiburRahman/viewbreak-game/releases/tag/v25) is the current public playtest: signed ARM64 Android APK and Windows x64 ZIP containing `Viewbreak.exe`. Preserve the tag, original binaries, and [checksums](docs/BUILD-SHA256SUMS.txt). Source-only follow-ups on main do not replace a published build. There is no store or browser build listed.
+[Viewbreak 25.0.0](https://github.com/TahashiburRahman/viewbreak-game/releases/tag/v25.0.0) is the current public playtest: signed ARM64 Android APK and Windows x64 ZIP containing `Viewbreak.exe`. Preserve the current tag, the earlier `v25` playtest, all public binaries, and [checksums](docs/BUILD-SHA256SUMS.txt). Source-only follow-ups on main do not replace a published build. There is no store or browser build listed.
 
 **Viewbreak** is an original offline 3D survival game built by [Tahashibur Rahman](https://github.com/TahashiburRahman), a web developer, with AI assistance. Scout overhead, then enter the same live run at street level. The public version has ten couriers and four arenas.
 

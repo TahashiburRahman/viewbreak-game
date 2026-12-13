@@ -122,3 +122,5 @@
 - Six distinct specialist agents contributed across the whole experiment. The final polish used at most four in parallel and a three-member council review. A mismatching draft screenshot was excluded; its replacement and the courier comparison came from the exact final source.
 
 - 2026-12-13 · Follow-up: published the exact v25 Android APK and Windows ZIP on GitHub Releases under tag v25. Both GitHub asset digests matched the tested build checksums. The README now embeds the v25 screenshots and links to both public downloads.
+
+- 2026-12-13 · Organized the runtime and fixed the reproduced shoulder-camera cover issue. The final public 25.0.0 release uses tag v25.0.0 and Android build 250001. Both exact Linux game packs passed 75 smoke and 43,606 supplemental checks. The original v25 tag and binaries remain available.

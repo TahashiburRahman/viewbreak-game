@@ -1,7 +1,7 @@
 # Viewbreak overnight state
 
 - Run: overnight-run. Polish-only scope; stop at v25 on main.
-- Current candidate: v25.0.0 / Android 250000; both exact release archives verified.
+- Current candidate: v25.0.0 / Android 250001; both exact release archives verified.
 - Current phase: Final v25 polish, source+package verification and repository handoff complete.
 - Done: read branch guide, development status, QA report and brief; inspected PR #2, created isolated branch from development 9f18c6d. Baseline Godot 4.7.2 smoke passed 64 checks and normal headless launch passed. Remote game/runtime file hashes match tested baseline; old documentation and screenshots were not build inputs.
 - Next: native Android and Windows user review; no further cycles.

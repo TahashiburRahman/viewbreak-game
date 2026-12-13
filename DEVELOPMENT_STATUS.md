@@ -1,6 +1,6 @@
 # Viewbreak 25.0.0 development status
 
-[Public v25 playtest downloads](https://github.com/TahashiburRahman/viewbreak-game/releases/tag/v25) are available for Android and Windows.
+[Public v25 playtest downloads](https://github.com/TahashiburRahman/viewbreak-game/releases/tag/v25.0.0) are available for Android and Windows.
 
 ## Current scope
 

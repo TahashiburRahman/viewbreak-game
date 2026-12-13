@@ -2,7 +2,7 @@
 
 ## 25.0.0: Arena and courier polish · 2026-12-13
 
-**[Public v25 playtest](https://github.com/TahashiburRahman/viewbreak-game/releases/tag/v25).** Signed ARM64 APK and Windows x64 ZIP are available on GitHub Releases.
+**[Public 25.0.0 release](https://github.com/TahashiburRahman/viewbreak-game/releases/tag/v25.0.0).** Signed ARM64 APK and Windows x64 ZIP are available on GitHub Releases.
 
 ### Changed
 
@@ -13,7 +13,7 @@
 
 ### Verified
 
-- 75 smoke checks and 43,531 additional checks per public package in Linux Godot. The GitHub asset digests match [the original build checksums](docs/BUILD-SHA256SUMS.txt).
+- 75 smoke checks and 43,606 additional checks per final public package in Linux Godot. The GitHub asset digests match [the build checksums](docs/BUILD-SHA256SUMS.txt).
 - Native Android/Windows launches and an on-device Android update remain untested.
 
 ### Source-only follow-up
